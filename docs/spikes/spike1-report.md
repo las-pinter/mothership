@@ -1,155 +1,218 @@
 # Spike 1 report: Unity Editor on the GPU in the sandbox
 
-Date: 2026-11-30. Branch: `spike1`. Container: `mothership` (Ubuntu 24.04, agent uid 1000,
-CapEff 0, default-deny outbound firewall).
+Branch: `spike1`. Container: `mothership` (Ubuntu 24.04, agent uid 1000, CapEff 0,
+default-deny outbound firewall). Editor: Unity 6000.3.10f1 LTS (`e35f0c77bd8e`) in
+`/opt/unity/editors/6000.3.10f1`.
 
-**Outcome: blocked at step 1.** The GPU is passed through, but the image has no Vulkan
-loader, no X server, no desktop and no Unity runtime libraries. Installing any of them needs
-root (`apt-get`), and the Ubuntu package mirrors are blocked by the firewall. Per the spike's
-rules the work stopped there; nothing was bypassed. The Unity 6 LTS Editor was downloaded
-and unpacked into `/opt/unity`, since that needs neither root nor a blocked host.
+## Run 2 (2026-11-30, rebuilt image)
 
-`docs/` did not exist before this spike; this file creates `docs/spikes/`.
+The image now carries the Vulkan loader, vulkan-tools, the Editor runtime libraries,
+openbox, xterm and KasmVNC 1.5.0.
 
-## Results
+**Outcome: stopped at the licence gate, as planned.** Vulkan sees the RTX 4070, the Editor has
+every library it needs, KasmVNC serves an openbox desktop on `127.0.0.1:8444` with a
+password, and a Vulkan app (`vkcube`) renders on the RTX 4070 onto that desktop. The Editor
+starts on the desktop with `-force-vulkan` and stops at the "Unity Editor Software Terms"
+dialog. A person must accept those terms and then sign in. The graphics device is created
+after that gate, so the log has no device line yet.
+
+### Results
 
 | item | result | evidence |
 |---|---|---|
-| GPU visible to the container | PASS | `nvidia-smi`: `NVIDIA GeForce RTX 4070`, driver 620.73.04, CUDA UMD 13.5, 12282 MiB. `/dev/nvidia0`, `/dev/nvidiactl`, `/dev/nvidia-modeset`, `/dev/dri/card1`, `/dev/dri/renderD128` present. `NVIDIA_DRIVER_CAPABILITIES=all`. |
-| NVIDIA Vulkan ICD injected | PASS | `/etc/vulkan/icd.d/nvidia_icd.json` → `libGLX_nvidia.so.0`, `api_version 1.4.357`. `libGLX_nvidia.so.0`, `libEGL_nvidia.so.0`, `libnvidia-glcore.so` in `ldconfig -p`. |
-| Vulkan sees the RTX 4070 (`vulkaninfo --summary`) | NOT TESTED (blocked) | `vulkaninfo` is not installed, and there is no Vulkan loader: `ldconfig -p \| grep libvulkan` is empty. `vulkan-tools` and `libvulkan1` need `apt-get` (root) from `archive.ubuntu.com` (blocked). No compiler (`gcc`, `cc`, `make`, `cmake` missing) to build the loader from source. |
-| Unity Hub installed | NO (blocked) | Hub downloads come from `hub-dist.unity3d.com`: BLOCKED. The Hub `.deb`/apt repo also needs root. Not required for the spike: the Editor was installed directly (next row). |
-| Unity 6 LTS Editor installed | PASS | 6000.3.10f1 (changeset `e35f0c77bd8e`) from the Hub release feed `https://public-cdn.cloud.unity3d.com/hub/prod/releases-linux.json`, downloaded from `download.unity3d.com`, `md5sum -c` → `OK`, unpacked to `/opt/unity/editors/6000.3.10f1` (8.1 GB). The 4.4 GB tarball is kept in `/opt/unity/downloads` and can be deleted. |
-| Editor can start | NO (blocked) | `Unity -version` → `error while loading shared libraries: libGL.so.1`. 17 libraries missing, see "Editor runtime libraries" below. |
-| Streamed desktop (KasmVNC) | NO (blocked) | KasmVNC 1.5.2 noble `.deb` downloads from GitHub, but `Xkasmvnc` is missing 10 shared libraries (`libpng16`, `libunwind`, `libpixman-1`, `libXfont2`, `libXau`, `libxshmfence`, `libXdmcp`, `libGL`, `libgbm`, `libfreetype`), and the package depends on `xauth`, `x11-xkb-utils`, `xkb-data`, `ssl-cert` and 8 Perl modules. All come from the Ubuntu archive (blocked) and install with root. |
-| Streamed desktop (Selkies fallback) | NOT TRIED | Needs an X server (Xvfb or similar), which has the same apt/root problem as KasmVNC. |
-| Editor on GPU, screenshot, device name in log | NOT REACHED | Depends on the three rows above. |
-| License activation | NOT REACHED | See "Licence steps" for what a person will need to do later. |
+| Vulkan sees the RTX 4070 | PASS | `vulkaninfo --summary`: one device, `GPU0 deviceName = NVIDIA GeForce RTX 4070`, `PHYSICAL_DEVICE_TYPE_DISCRETE_GPU`, `DRIVER_ID_NVIDIA_PROPRIETARY`, driver 620.73.04, apiVersion 1.4.357, loader 1.3.275. No software (llvmpipe) device listed. |
+| Editor libraries | PASS, none missing | `ldd /opt/unity/editors/6000.3.10f1/Editor/Unity \| grep 'not found'` prints nothing. Nothing to add to the image. |
+| Streamed desktop (KasmVNC) | PASS | KasmVNC 1.5.0, display `:1`, openbox session. The only listening TCP socket is `127.0.0.1:8444` (`/proc/net/tcp`: `0100007F:20FC`); the RFB port 5901 does not listen. HTTPS with a self-signed cert. `curl -k https://127.0.0.1:8444/` → `401` without credentials, `200` with them. |
+| Vulkan presents on the streamed desktop | PASS | `vkcube` on `DISPLAY=:1`: `Selected GPU 0: NVIDIA GeForce RTX 4070, type: DiscreteGpu`, runs until killed, two framebuffer captures 1 s apart differ. Screenshot: `img/spike1-vkcube-kasmvnc.png`. |
+| Editor starts on the desktop with `-force-vulkan` | PASS (to the licence gate) | `Unity -force-vulkan -createProject /workspace/sandbox/EmptyProject -logFile /workspace/sandbox/editor.log`. Log: `Unity Editor version: 6000.3.10f1 (e35f0c77bd8e)`, Licensing Client 1.17.4 started. The window `Unity Editor Software Terms` is mapped and active. Screenshot: `img/spike1-editor-terms.png`. |
+| Empty project created and open | NOT REACHED | `-createProject` runs after the terms; `/workspace/sandbox/EmptyProject` does not exist yet. |
+| Graphics device line in the Editor log | NOT REACHED | 0 matches for `vulkan\|GfxDevice\|Renderer:` in `editor.log`. The Editor stops at the terms dialog before it creates the graphics device. |
+| Licence activation | STOPPED for a person | Licensing log: `Access token is unavailable`, `No ULF license found`, `Found 0 entitlement groups and 0 free entitlements`. Steps below. |
 
-## Editor runtime libraries
+The screenshots below are not committed: Git LFS uploads go to
+`github-cloud.s3.amazonaws.com`, which the sandbox firewall blocks. They are kept in the
+container at `/workspace/mothership/docs/spikes/img/` (excluded through `.git/info/exclude`)
+and can be copied out with
+`docker cp mothership:/workspace/mothership/docs/spikes/img ./docs/spikes/`.
 
-`ldd /opt/unity/editors/6000.3.10f1/Editor/Unity | grep 'not found'`:
+![Editor waiting at the terms dialog on the KasmVNC desktop](img/spike1-editor-terms.png)
 
-`libGL.so.1`, `libX11.so.6`, `libXcursor.so.1`, `libXrandr.so.2`, `libatk-1.0.so.0`,
-`libcairo-gobject.so.2`, `libcairo.so.2`, `libfontconfig.so.1`, `libgdk-3.so.0`,
-`libgdk_pixbuf-2.0.so.0`, `libgio-2.0.so.0`, `libglib-2.0.so.0`, `libgobject-2.0.so.0`,
-`libgtk-3.so.0`, `libharfbuzz.so.0`, `libpango-1.0.so.0`, `libpangocairo-1.0.so.0`.
+![vkcube on the RTX 4070, presented to the KasmVNC desktop](img/spike1-vkcube-kasmvnc.png)
 
-`libgtk-3-0t64` and `libgl1` pull in all of these. Unity also loads `libvulkan.so.1`
-at run time (`dlopen`, so `ldd` does not list it); `libvulkan1` provides it.
+### KasmVNC: port and password
 
-## Blocked hostnames
+- Port: **8444**, bound to `127.0.0.1` only (`network.interface: 127.0.0.1`).
+  URL inside the container: `https://127.0.0.1:8444`. User: `agent`.
+- Password: 24 random bytes from `openssl rand -base64 24`, written to
+  `~/.vnc/stream-password` (mode 600) and piped into `kasmvncpasswd -u agent -ow`
+  (owner + write rights), which stores the hash in `~/.kasmpasswd`. The password was never
+  printed. To read it: `docker exec -u agent mothership cat /home/agent/.vnc/stream-password`.
+  Both files are on the `mothership-home` volume.
+- TLS: the agent user is not in the `ssl-cert` group, so it cannot read the image's
+  snakeoil key. A self-signed cert was made with
+  `openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=localhost` into
+  `~/.vnc/self.pem` and `~/.vnc/self.key`.
+- Config `~/.vnc/kasmvnc.yaml`:
 
-Probed with `scripts/denied-hosts.sh <host>` (any HTTPS answer = OK):
+  ```yaml
+  network:
+    protocol: http
+    interface: 127.0.0.1
+    websocket_port: 8444
+    use_ipv4: true
+    use_ipv6: false
+    ssl:
+      pem_certificate: /home/agent/.vnc/self.pem
+      pem_key: /home/agent/.vnc/self.key
+      require_ssl: true
+    udp:
+      public_ip: 127.0.0.1
+  ```
 
-| host | needed for | status |
+- `~/.vnc/xstartup` runs `openbox-session` (with `XDG_RUNTIME_DIR` set);
+  `~/.vnc/.de-was-selected` skips KasmVNC's desktop picker.
+- Start: `vncserver :1 -select-de manual`. Stop: `vncserver -kill :1`.
+
+Viewing from the host browser still needs the port published on the host's loopback
+(`-p 127.0.0.1:8444:8444` in `scripts/run-sandbox.sh`) and `ALLOW_INPUT_TCP_PORTS=8444`.
+Not changed here; `scripts/` is the owner's.
+
+### Hosts the Editor tried
+
+From `~/.config/unity3d/Unity/Unity.Licensing.Client.log` and `editor.log`:
+
+| host | what | result |
 |---|---|---|
-| `archive.ubuntu.com` | every apt package (Vulkan loader, vulkan-tools, X, desktop, Unity libs) | BLOCKED |
-| `security.ubuntu.com` | apt security updates | BLOCKED |
-| `hub-dist.unity3d.com` | Unity Hub download | BLOCKED |
-| `services.api.unity.com` | Unity release API (the Hub uses it; the CDN feed worked instead) | BLOCKED |
-| `sdk.lunarg.com` | Vulkan SDK (alternative source of `vulkaninfo`) | BLOCKED |
-| `codeload.github.com` | in the allowlist, but probe fails (GitHub source tarballs) | BLOCKED |
-| `api.nuget.org` | in the allowlist, but probe fails | BLOCKED |
-| `cdn.unity.com` | probed, not needed so far | NO DNS |
+| `license.unity3d.com` | licence requests | reached (allowlisted) |
+| `public-cdn.cloud.unity3d.com` | config | reached (allowlisted) |
+| `cdp.cloud.unity3d.com:443` | licensing analytics (`BigQueryExporter`) | **BLOCKED** (`Connection refused`, twice) |
 
-Reachable and used: `public-cdn.cloud.unity3d.com`, `download.unity3d.com`, `github.com`,
-`api.github.com`, `release-assets.githubusercontent.com`.
+That is the full list so far: the Editor has not gone past the terms. Sign-in will open
+the Unity ID login and is likely to need more hosts. These were probed with
+`scripts/denied-hosts.sh` and are blocked, **but the Editor has not tried them yet**:
+`unity.com`, `unity3d.com`, `login.unity.com`, `core.cloud.unity3d.com`,
+`config.uca.cloud.unity3d.com`, `perf-events.cloud.unity3d.com`. Rerun the hostname check
+after sign-in rather than adding them in advance.
 
-`codeload.github.com` and `api.nuget.org` are listed in `allowlist.txt` but fail the probe.
-That suggests stale resolved addresses: run `scripts/run-sandbox.sh firewall-refresh`
-and probe again.
+### Licence steps (for a person)
 
-## Needs root
+1. Read the password: `docker exec -u agent mothership cat /home/agent/.vnc/stream-password`.
+2. Open the desktop. From inside the container network it is `https://127.0.0.1:8444`
+   (user `agent`). From the host browser, the port must be published first (see above).
+   The browser warns about the self-signed cert.
+3. The Editor is already waiting (PID in `pgrep -x Unity`). If it is gone, start it in an
+   xterm on the desktop:
+   `/opt/unity/editors/6000.3.10f1/Editor/Unity -force-vulkan -createProject /workspace/sandbox/EmptyProject -logFile /workspace/sandbox/editor.log`
+4. In "Unity Editor Software Terms", read the terms, tick
+   "I have read and agree to the Unity Editor Software Terms", click **Accept and Continue**.
+5. Sign in with the Unity ID when asked and choose the Personal licence (or the team's
+   seat). If the login page or activation hangs, the firewall is blocking a host: collect
+   them with
+   `grep -oE '[a-z0-9.-]+\.(com|net|io)(:[0-9]+)?' ~/.config/unity3d/Unity/Unity.Licensing.Client.log | sort -u`
+   and `scripts/denied-hosts.sh <host>`, then extend `allowlist.txt`.
+6. The licence lands in `~/.local/share/unity3d/Unity/` (on the `mothership-home` volume).
+7. Then hand back for the rest of step 4: the project opens, and the agent takes the
+   screenshot and greps `editor.log` for the device line (`Vulkan API version`, `Renderer:`).
 
-| what | why |
-|---|---|
-| `apt-get install` of any package | The agent has no capabilities and no sudo. `dpkg -x` into a user directory works for single files, but the dependency tree is large and comes from a blocked host. |
+### Findings and risks
 
-## Commands that worked
+- **`vulkaninfo` (full mode) fails on the KasmVNC display** with
+  `X Error ... BadMatch (X_CreateWindow)` during its surface probe. It is not a blocker:
+  `vkcube` creates a Vulkan swapchain on the same display and renders on the RTX 4070.
+  `--summary` (no surface probe) works.
+- **Xvnc has no DRI3** (`xdpyinfo` lists `Present` and `GLX`, not `DRI3`). With
+  `drinode /dev/dri/renderD128` it logs `libEGL warning: failed to open /dev/dri/card1:
+  Permission denied` (card1 is `0660 nobody:nogroup`). Setting
+  `GBM_BACKENDS_PATH=/lib/gbm` (where the NVIDIA GBM backend is) clears those warnings
+  but does not add DRI3. Vulkan works without it (re-tested with and without the variable),
+  so it is not needed. The likely cost is how frames reach the VNC framebuffer
+  (a CPU copy), which may matter for frame rate in large scenes. Not measured.
+- KasmVNC logs `ffmpeg: Could not open libavformat.so` and
+  `Hardware video encoding acceleration capability: unavailable`: the stream is
+  CPU-encoded. Fine for Editor work; add `libavformat60` (Ubuntu 24.04) to the image if
+  smoother video is wanted.
+- openbox logs `openbox-xdg-autostart requires PyXDG`; harmless (`python3-xdg` silences it).
+- The container's PID 1 is `sleep infinity`, which does not reap orphans. Killed GUI
+  processes stay as zombies. Harmless at this scale; `docker run --init` fixes it
+  (a change to `scripts/run-sandbox.sh`).
+- KasmVNC's screenshot API (`/api/get_screenshot`) returned a black frame with no viewer
+  connected. Screenshots here were taken from the X framebuffer with a small Xlib script
+  (no extra packages). Adding `x11-apps` (`xwd`) or `imagemagick` to the image would
+  make this simpler.
+
+### Commands that worked (run 2)
 
 ```bash
-nvidia-smi
-cat /etc/vulkan/icd.d/nvidia_icd.json
-ldconfig -p | grep -Ei 'libvulkan|libGLX_nvidia|libEGL_nvidia'
-bash scripts/denied-hosts.sh <host> ...
+export XDG_RUNTIME_DIR=/tmp/claude-1000/xdg; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+vulkaninfo --summary | sed -n '/^Devices:/,$p'
+ldd /opt/unity/editors/6000.3.10f1/Editor/Unity | grep 'not found'
 
-# Unity release feed (no Hub needed)
+# KasmVNC (files described above)
+umask 077; mkdir -p ~/.vnc
+openssl rand -base64 24 | tr -d '\n' > ~/.vnc/stream-password
+p=$(cat ~/.vnc/stream-password); printf '%s\n%s\n' "$p" "$p" | kasmvncpasswd -u agent -ow ~/.kasmpasswd >/dev/null; unset p
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=localhost \
+  -keyout ~/.vnc/self.key -out ~/.vnc/self.pem
+touch ~/.vnc/.de-was-selected
+vncserver :1 -select-de manual
+awk 'NR>1 && $4=="0A"{print $2}' /proc/net/tcp     # 0100007F:20FC = 127.0.0.1:8444
+curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1:8444/   # 401
+
+# Vulkan on the desktop
+DISPLAY=:1 vkcube
+
+# Editor
+DISPLAY=:1 setsid /opt/unity/editors/6000.3.10f1/Editor/Unity -force-vulkan \
+  -createProject /workspace/sandbox/EmptyProject -logFile /workspace/sandbox/editor.log &
+```
+
+### Recommendation
+
+**Go**, pending the licence step. Vulkan on the RTX 4070 works in the container and
+renders onto the loopback-only, password-protected KasmVNC desktop, and the Editor runs
+there. Next: a person accepts the terms and signs in (steps above). The agent then
+finishes step 4 and records the `editor.log` device line, which confirms the Editor itself
+chose Vulkan on the RTX 4070 rather than a fallback. Watch frame rate in the Editor once it
+is open, because of the missing DRI3. Fallback, if the Editor will not use the GPU through
+Xvnc: run the Editor on the host and use the container for code and headless
+(`-batchmode -nographics`) builds.
+
+Proposed changes, all optional, none applied:
+- `scripts/run-sandbox.sh`: `-p 127.0.0.1:8444:8444`, `ALLOW_INPUT_TCP_PORTS=8444`, `--init`.
+- `.devcontainer/Containerfile`: `libavformat60`, `python3-xdg`, `x11-apps`.
+- `allowlist.txt`: `cdp.cloud.unity3d.com` only if the Unity analytics errors bother you
+  (licensing went on without it). Add the sign-in hosts once the Editor has tried them.
+
+## Run 1 (2026-11-30, original image)
+
+**Outcome: blocked at step 1.** The GPU was passed through, but the image had no Vulkan
+loader, no X server, no desktop and no Editor runtime libraries. Installing them needed
+root (`apt-get`), and the Ubuntu mirrors were blocked. Fixed by the image rebuild for run 2.
+
+| item | result | evidence |
+|---|---|---|
+| GPU visible | PASS | `nvidia-smi`: `NVIDIA GeForce RTX 4070`, driver 620.73.04, 12282 MiB. `/dev/nvidia*`, `/dev/dri/card1`, `/dev/dri/renderD128` present. |
+| NVIDIA Vulkan ICD | PASS | `/etc/vulkan/icd.d/nvidia_icd.json` → `libGLX_nvidia.so.0`, `api_version 1.4.357`. |
+| `vulkaninfo` | NOT TESTED | No loader (`libvulkan.so.1`) and no `vulkaninfo`; `apt-get` needs root, `archive.ubuntu.com` blocked, no compiler. |
+| Unity Hub | NO | `hub-dist.unity3d.com` blocked. Not needed: the Editor installs without it. |
+| Unity 6 LTS Editor | PASS | 6000.3.10f1 from the Hub release feed `https://public-cdn.cloud.unity3d.com/hub/prod/releases-linux.json`, downloaded from `download.unity3d.com`, `md5sum -c` OK, unpacked to `/opt/unity/editors/6000.3.10f1` (8.1 GB). Tarball in `/opt/unity/downloads` (4.4 GB, can be deleted). |
+| Editor start | NO | `error while loading shared libraries: libGL.so.1`; 17 libraries missing (GTK 3, X11, GL, Pango, Cairo, GLib). |
+| KasmVNC | NO | `Xkasmvnc` missing 10 libraries plus Perl/X packages from the Ubuntu archive. |
+
+Blocked hosts found in run 1: `archive.ubuntu.com`, `security.ubuntu.com`,
+`hub-dist.unity3d.com`, `services.api.unity.com`, `sdk.lunarg.com`. Allowlisted but failing
+the probe (stale addresses, try `firewall-refresh`): `codeload.github.com`, `api.nuget.org`.
+
+Editor install commands:
+
+```bash
 curl -sS -o rel.json https://public-cdn.cloud.unity3d.com/hub/prod/releases-linux.json
-
-# Unity 6 LTS Editor into the persistent volume
 mkdir -p /opt/unity/downloads && cd /opt/unity/downloads
 curl -fsS --retry 3 -C - -o Unity-6000.3.10f1.tar.xz \
   https://download.unity3d.com/download_unity/e35f0c77bd8e/LinuxEditorInstaller/Unity.tar.xz
 echo "d575da705f9f8d9d6bc4bf70546eca04  Unity-6000.3.10f1.tar.xz" | md5sum -c -
 mkdir -p /opt/unity/editors/6000.3.10f1
 tar -xJf Unity-6000.3.10f1.tar.xz -C /opt/unity/editors/6000.3.10f1
-
-# KasmVNC inspection (no install)
-curl -fsSL -o kasmvnc.deb \
-  https://github.com/kasmtech/KasmVNC/releases/download/v1.5.2/kasmvncserver_ubuntu_noble_1.5.2_amd64.deb
-dpkg-deb -f kasmvnc.deb Depends
-dpkg-deb -x kasmvnc.deb x && ldd x/usr/bin/Xkasmvnc | grep 'not found'
 ```
 
-## Proposed changes (not applied: `.devcontainer/` is out of scope for the agent)
-
-Install the system packages **at image build time**, when the network is open and the
-build runs as root. That keeps the runtime firewall unchanged and needs no Ubuntu mirror
-in the allowlist. Add to `.devcontainer/Containerfile`:
-
-```dockerfile
-# Vulkan loader + tools (GPU check), X server deps, Unity Editor runtime deps
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      libvulkan1 vulkan-tools mesa-utils \
-      libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libgl1 libglu1-mesa \
-      libxcursor1 libxrandr2 libxinerama1 libxi6 libxtst6 libxss1 libcap2 \
-      libsecret-1-0 libnotify4 libcanberra-gtk3-module \
-      xfce4 xfce4-terminal dbus-x11 x11-xserver-utils xdotool imagemagick \
-    && rm -rf /var/lib/apt/lists/*
-
-# KasmVNC (pin the version; it pulls its own deps through apt)
-ARG KASMVNC_VER=1.5.2
-RUN curl -fsSL -o /tmp/kasmvnc.deb \
-      https://github.com/kasmtech/KasmVNC/releases/download/v${KASMVNC_VER}/kasmvncserver_ubuntu_noble_${KASMVNC_VER}_amd64.deb \
-    && apt-get update && apt-get install -y /tmp/kasmvnc.deb \
-    && rm -rf /tmp/kasmvnc.deb /var/lib/apt/lists/* \
-    && usermod -aG ssl-cert agent
-```
-
-The library list for the Editor should be checked against the `ldd` output in the
-next run (see "Editor runtime libraries"). KasmVNC's default web port is 8444;
-start it bound to `127.0.0.1` with a password set by `kasmvncpasswd`.
-
-Host access to the desktop: `run-sandbox.sh` publishes no ports today. Viewing the stream
-from the host browser needs a loopback-only publish such as
-`-p 127.0.0.1:8444:8444` in `run_container` plus `ALLOW_INPUT_TCP_PORTS=8444`.
-That is a change to `scripts/` and is left to the owner.
-
-`allowlist.txt`: no addition is needed for this spike if the packages are baked in.
-Unity Hub needs `hub-dist.unity3d.com` only if the Hub is wanted; the Editor installs
-without it. Run `firewall-refresh` for the two stale entries above.
-
-## Licence steps (for later)
-
-Not reached. When the Editor starts, a person must sign in once:
-
-1. In the streamed desktop, start the Editor:
-   `/opt/unity/editors/6000.3.10f1/Editor/Unity -projectPath /workspace/sandbox-empty`.
-2. Choose "Sign in" and finish the Unity ID login in the browser window the Editor opens
-   inside the desktop (or copy the URL to the host browser).
-3. Pick the Personal licence (or the team's Pro seat) and accept the terms.
-4. The licence file is written to `~/.local/share/unity3d/Unity/Unity_lic.ulf`, which lives
-   on the `mothership-home` volume and survives container recreation.
-
-Expect the licensing step to reach hosts not in the allowlist yet; probe them with
-`scripts/denied-hosts.sh` when it happens.
-
-## Recommendation
-
-**Fallback now, retry after the image change.** The GPU passthrough and the NVIDIA
-Vulkan ICD are in place, so the plan is likely to work once the image carries the Vulkan
-loader, X, KasmVNC and the Editor libraries. Apply the Containerfile change above,
-rebuild, recreate (the `/opt/unity` volume keeps the Editor), then rerun Spike 1 from
-step 1. If the GPU path then fails, the fallback is Editor work on the host, with the
-container used for code and headless (`-batchmode -nographics`) builds only.
+Nothing in run 1 needed root beyond `apt-get install`, which the image rebuild covered.
