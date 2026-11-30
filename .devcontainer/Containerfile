@@ -1,0 +1,35 @@
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl git git-lfs openssh-client iptables \
+      dnsutils jq less procps util-linux netcat-openbsd unzip xz-utils nano \
+    && rm -rf /var/lib/apt/lists/*
+
+# Ubuntu 24.04 ships a default "ubuntu" user on uid 1000; replace it.
+RUN userdel -r ubuntu 2>/dev/null || true \
+    && useradd -m -u 1000 -s /bin/bash agent \
+    && git lfs install --system \
+    && mkdir -p /workspace /opt/unity \
+    && chown agent:agent /workspace /opt/unity
+
+# Sandbox scripts are root-owned so the agent cannot edit the firewall or allowlist.
+COPY init-firewall.sh entrypoint.sh allowlist.txt /opt/sandbox/
+RUN chown root:root /opt/sandbox/* \
+    && chmod 755 /opt/sandbox/init-firewall.sh /opt/sandbox/entrypoint.sh \
+    && chmod 644 /opt/sandbox/allowlist.txt
+
+# Claude Code, installed at build time as the agent user (network is open during build).
+# Verify this install command against https://code.claude.com/docs/en/setup before building.
+USER agent
+RUN curl -fsSL https://claude.ai/install.sh | bash
+USER root
+
+ENV PATH=/home/agent/.local/bin:$PATH
+WORKDIR /workspace
+
+# The entrypoint runs as root only long enough to apply the firewall and install the
+# deploy key, then drops to the unprivileged agent user with no capabilities.
+ENTRYPOINT ["/opt/sandbox/entrypoint.sh"]
+CMD ["sleep", "infinity"]

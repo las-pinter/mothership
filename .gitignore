@@ -1,0 +1,47 @@
+# Unity generated
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+MemoryCaptures/
+Recordings/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+sysinfo.txt
+crashlytics-build.properties
+*.apk
+*.aab
+
+# Editors
+.vs/
+.idea/
+
+# Blender backups
+*.blend1
+*.blend2
+
+# Secrets and licenses: never commit (this repo is public)
+.env
+.env.*
+*.pem
+*.key
+id_ed25519*
+id_rsa*
+.credentials.json
+*.ulf
+
+# Agent local state
+.claude/settings.local.json

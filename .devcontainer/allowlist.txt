@@ -1,0 +1,32 @@
+# Hostnames the sandbox may reach. Resolved to IPv4 addresses when the firewall
+# starts and on "scripts/run-sandbox.sh firewall-refresh". Edit, then rebuild.
+# A line "@github-meta" adds GitHub's published address ranges (git, web, api).
+
+@github-meta
+github.com
+api.github.com
+codeload.github.com
+objects.githubusercontent.com
+media.githubusercontent.com
+github-cloud.githubusercontent.com
+
+# Anthropic API and login
+api.anthropic.com
+claude.ai
+console.anthropic.com
+
+# Package registries
+registry.npmjs.org
+pypi.org
+files.pythonhosted.org
+api.nuget.org
+
+# Unity licensing and packages: starter list, incomplete. Run
+# scripts/denied-hosts.sh to probe a host, and add what the editor needs.
+license.unity3d.com
+api.unity.com
+id.unity.com
+hub.unity3d.com
+public-cdn.cloud.unity3d.com
+download.unity3d.com
+packages.unity.com
