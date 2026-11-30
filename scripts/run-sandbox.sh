@@ -9,11 +9,13 @@ cd "$(dirname "$0")/.."
 NAME=${NAME:-mothership}
 IMAGE=${IMAGE:-mothership-dev:latest}
 KEY=${DEPLOY_KEY:-$HOME/.config/mothership/deploy_key}
-INPUT_PORTS=${ALLOW_INPUT_TCP_PORTS:-}
+INPUT_PORTS=${ALLOW_INPUT_TCP_PORTS:-8444}   # inbound: streamed desktop (KasmVNC)
+STREAM_PORT=${STREAM_PORT:-8444}              # published on host loopback ONLY
 
 run_container() {
   [ -f "$KEY" ] || { echo "Deploy key not found at $KEY" >&2; exit 1; }
-  docker run -d --name "$NAME" --hostname mothership --restart unless-stopped \
+  docker run -d --name "$NAME" --hostname mothership --restart unless-stopped --init \
+    -p "127.0.0.1:${STREAM_PORT}:8444" \
     --gpus all -e NVIDIA_DRIVER_CAPABILITIES=all \
     --cap-drop=ALL --cap-add=NET_ADMIN --cap-add=NET_RAW \
     --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID --cap-add=SETPCAP \
