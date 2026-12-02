@@ -1,0 +1,26 @@
+# Decisions
+
+Newest at the bottom. Add an entry whenever you make a choice a later agent would otherwise have to rediscover.
+Format: date, decision, who decided, why.
+
+| Date | Decision | Decided by | Why |
+|---|---|---|---|
+| 2026-11-30 | Engine: **Unity 6** (over Unreal and Godot) | Las, after research | Best fit for the swarm (ECS/DOTS) and tooling; official Linux editor on Ubuntu |
+| 2026-11-30 | Agents use Claude Code or opencode over APIs; no local LLM agents | Las | Preference |
+| 2026-11-30 | Simulation logic in a separate assembly without Unity references | Agreed in design | Fast deterministic tests without a GPU |
+| 2026-11-30 | Git LFS for `.blend` and other binaries | Agreed in design | Repo size |
+| 2026-11-30 | Repo `las-pinter/mothership` is **public** | Las | "Does not matter that much." Consequence: no secrets, no licensed assets |
+| 2026-12-01 | Dropped the Docker dev-container route. Licensing Unity Personal needs the Unity Hub and a browser, which the locked-down container lacked | Las | Simpler: run the agent and Unity in his existing Ubuntu 24 VM |
+| 2026-12-01 | No GPU in the VM | Las | Not worth the passthrough effort; agents verify by batchmode and tests, Las judges visuals on his host |
+| 2026-12-02 | Agents use a **fine-grained GitHub personal access token** limited to selected repos, not a personal SSH key | Las | Non-personal credential with limited scope |
+| 2026-12-02 | Token permissions: Contents and Pull requests read/write, Metadata read; **no** Workflows, Administration, Actions or Secrets | Recommended by an agent, Las to confirm | Without Workflows, a push cannot change `.github/workflows/` |
+| 2026-12-02 | Releases stay a manual step by Las | Recommended, Las to confirm | Publishing should be deliberate |
+
+## Facts that came out of the container attempt (may still be useful)
+- Unity Personal licensing needs the Unity Hub sign-in; manual `.alf`/`.ulf` activation does not work for Personal.
+- Unity Editor 6000.3.10f1 started in the container, saw the RTX 4070 via Vulkan and had no missing libraries,
+  but it never got past the licence prompt, so no project was opened.
+- GitHub LFS uploads go to a separate storage host; a locked-down network can block LFS pushes.
+- Analytics host `cdp.cloud.unity3d.com` is not needed for licensing.
+- The old container files (`.devcontainer/`, `scripts/run-sandbox.sh`, `scripts/denied-hosts.sh`, `tests/env/test_sandbox.sh`) are legacy.
+  Las may delete them.
