@@ -12,7 +12,7 @@ The dev VM has **no GPU and no live editor access for agents**. Agents verify lo
 | Blender output | Headless Blender: export a glTF, count triangles, render a preview with Cycles on CPU |
 
 Use `-batchmode -nographics -runTests -testPlatform EditMode|PlayMode -testResults <file>` for Unity runs.
-Check the exact flags against the installed Editor version and record the working command in `docs/environment-notes.md`.
+Check the exact flags against the installed Editor version and record the working command in the agent notes.
 Batchmode on Linux can be flaky; if a run hangs, kill it, record the symptom and retry once before reporting.
 
 ## What an agent cannot check
@@ -22,7 +22,7 @@ Batchmode on Linux can be flaky; if a run hangs, kill it, record the symptom and
 ## Definition of done for a task
 1. Compiles in batchmode with no errors.
 2. All tests pass; new sim logic has tests that failed first.
-3. Docs updated (`roadmap.md` status, `decisions.md`, `environment-notes.md`).
+3. Docs updated (`roadmap.md` status, `decisions.md`).
 4. Report: what changed, how it was verified, what could not be verified, whether `dev` has unpushed commits.
 
 ## Before Las pulls to his host

@@ -7,8 +7,8 @@ Read this first, then `docs/vision.md`, `docs/architecture.md`, `docs/roadmap.md
 A hobby space RTS in Unity 6, inspired by Homeworld. The focus is the **mothership** and how the
 **fleet ships** interact with it and each other. Owner: Las. Made for his own amusement.
 You are one of several agents working in his development VM. You figure out the local
-environment (Unity install, Blender, test runner) yourself and record what you learn in
-`docs/environment-notes.md` so the next agent does not rediscover it.
+environment (Unity install, Blender, test runner) yourself. Environment facts live in the agent notes
+outside this repo, not in the repo.
 
 ## Who decides what
 | Topic | Decider |
@@ -41,7 +41,7 @@ environment (Unity install, Blender, test runner) yourself and record what you l
 1. The project compiles with no errors in batchmode.
 2. All EditMode and PlayMode tests pass (`docs/verification.md`).
 3. For anything visual: say so plainly. **You cannot judge look and feel**; the VM has no GPU. Describe what Las should check.
-4. Update the relevant doc (`roadmap.md` status, `decisions.md`, `environment-notes.md`).
+4. Update the relevant doc (`roadmap.md` status, `decisions.md`).
 
 ## Reporting
 End each task with: what changed, how you verified it, what you could not verify, and whether `dev` has unpushed commits.

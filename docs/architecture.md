@@ -42,7 +42,7 @@ Assets/
   Content/          data: ship classes, modules, research (data-driven)
   Spikes/           throwaway experiments, clearly labelled
 blender/            Blender sources and export scripts
-docs/               vision, architecture, roadmap, decisions, verification, environment notes
+docs/               vision, architecture, roadmap, decisions, verification
 scripts/            build/test helpers
 ```
 
