@@ -20,7 +20,9 @@ environment (Unity install, Blender, test runner) yourself and record what you l
 ## Hard rules
 - **The repo is public.** Never commit secrets, tokens, `.env`, licence files (`*.ulf`), or Unity credentials.
   Never commit paid or licensed assets (Asset Store content, fonts, sounds) or anything you cannot redistribute.
-- Work on a **branch** per task (`feat/...`, `spike/...`). Never push to `main`. Never force-push. Open a PR or tell Las the branch name.
+- Two branches: **`dev`** and **`main`**. All work is committed to `dev`. Do not create other branches.
+  `main` is protected and stable: never commit, merge or push to it. Never force-push.
+- Push `dev` only when Las asks. A release is a PR from `dev` to `main`, opened only when Las asks; Las merges it.
 - Small commits with clear messages. Run the tests before every commit.
 - Do not change `.github/`, `.githooks/`, `.claude/`, `.mcp.json`, `Packages/manifest.json` or `Packages/packages-lock.json`,
   or add `Editor/` scripts or `*.asmdef` files, without Las's approval in the task. Las reviews these paths before pulling.
@@ -42,4 +44,4 @@ environment (Unity install, Blender, test runner) yourself and record what you l
 4. Update the relevant doc (`roadmap.md` status, `decisions.md`, `environment-notes.md`).
 
 ## Reporting
-End each task with: what changed, how you verified it, what you could not verify, and the branch name.
+End each task with: what changed, how you verified it, what you could not verify, and whether `dev` has unpushed commits.

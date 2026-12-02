@@ -23,8 +23,8 @@ Batchmode on Linux can be flaky; if a run hangs, kill it, record the symptom and
 1. Compiles in batchmode with no errors.
 2. All tests pass; new sim logic has tests that failed first.
 3. Docs updated (`roadmap.md` status, `decisions.md`, `environment-notes.md`).
-4. Report: what changed, how it was verified, what could not be verified, branch name.
+4. Report: what changed, how it was verified, what could not be verified, whether `dev` has unpushed commits.
 
 ## Before Las pulls to his host
-Las reviews the branch before he pulls it. He looks closely at changes to packages, `Editor/` scripts, hooks,
+Las reviews `dev` before he pulls it. He looks closely at changes to packages, `Editor/` scripts, hooks,
 `.github/`, `.claude/`, `.mcp.json`, assembly definitions and anything that looks like a secret. Expect to explain such changes.

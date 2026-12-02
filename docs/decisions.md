@@ -15,6 +15,7 @@ Format: date, decision, who decided, why.
 | 2026-12-02 | Agents use a **fine-grained GitHub personal access token** limited to selected repos, not a personal SSH key | Las | Non-personal credential with limited scope |
 | 2026-12-02 | Token permissions: Contents and Pull requests read/write, Metadata read; **no** Workflows, Administration, Actions or Secrets | Recommended by an agent, Las to confirm | Without Workflows, a push cannot change `.github/workflows/` |
 | 2026-12-02 | Releases stay a manual step by Las | Recommended, Las to confirm | Publishing should be deliberate |
+| 2026-12-03 | Branching: all work on `dev`, pushed now and then; a release is a PR from `dev` to `main`. `main` is protected and stable. No feature branches | Las | Sole developer; feature branches add overhead without benefit |
 | 2026-12-02 | Removed the container route's files (`.devcontainer/`, sandbox scripts and tests, Spike 1 report) and the `review-pull.sh` / `unpushed-check.sh` scripts | Las | Legacy; Las reviews pulls himself |
 
 ## Facts that came out of the container attempt (may still be useful)

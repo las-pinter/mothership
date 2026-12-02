@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: **proposed order, Las decides and reorders.** One milestone per branch/PR. Update the status column as you go.
+Status: **proposed order, Las decides and reorders.** One milestone at a time, committed to `dev`. Update the status column as you go.
 
 | # | Milestone | Done when | Status |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Status: **proposed order, Las decides and reorders.** One milestone per branch/P
 | M6 | **Research.** Unlock modules and ship parts | Sim tests for the research tree | todo |
 | M7 | **Journey and combat.** Leave the hub, fight, escape the genesis | Depends on Las's answers to the open design questions | later |
 
-## Side spikes (any time, each on its own branch)
+## Side spikes (any time, on `dev`, code under `Assets/Spikes/`)
 | Spike | Question | Done when |
 |---|---|---|
 | Blender export | Can an agent script a simple hull, export glTF and render a preview headless? | `.glb` and a PNG are produced; triangle count under 5,000 |
