@@ -13,7 +13,7 @@ outside this repo, not in the repo.
 ## Who decides what
 | Topic | Decider |
 |---|---|
-| Game design (mechanics, rules, balance, look and feel, story) | **Las.** Propose options, do not invent and build. See "Open design questions" in `docs/vision.md` |
+| Game design (mechanics, rules, balance, look and feel, story) | **Las.** Propose options, do not invent and build. See "Deferred" in `docs/vision.md` |
 | Architecture inside the agreed boundaries (`docs/architecture.md`) | You, and record it in `docs/decisions.md` |
 | New packages, Editor scripts, build/CI config, `.github/` | **Ask Las first** (see "Protected paths") |
 

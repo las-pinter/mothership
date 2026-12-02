@@ -1,62 +1,100 @@
 # Vision
 
-Owner: Las. Sections marked **(Las)** come from him directly. Sections marked **(proposal)** are an agent's
-suggestion and are not decided.
+Owner: Las. Settled in a design interview on 2026-12-03 (see `decisions.md`). Game design is Las's call;
+agents propose, do not invent.
 
-## The game (Las)
-Mothership is a space RTS inspired by the Homeworld series. The main focus is the **mothership** and the
-**interactions between the ships of the fleet**. Compared with Homeworld, ship customisation is much more
-detailed, and the player can also control **individual ships**.
+## The game
+Mothership is a space RTS in the spirit of **Frostpunk, but building a ship**. The mothership is the city:
+it grows part by part over time. Around it lives a fleet of player-controlled ships and a swarm of
+autonomous civilian ships that use whatever the player builds. Inspired by Homeworld in setting, not in controls.
 
-## What the player does (Las)
-- Builds, extends, configures and researches on the mothership.
-- Builds fleet ships that the player controls.
-- Then takes the fleet on a journey, including battle.
+Later the game adds an external threat and a journey: the fleet has to survive and escape a "genesis" caused
+by a hostile faction, and during missions the player faces moral questions, as in Frostpunk.
+Mechanics and the sandbox come first.
 
-## The mothership (Las)
-A big ship with:
-- **docks**,
-- **resource drop-off points**,
-- **refuelling points**.
+## Pillars
+1. **The mothership is the city.** It grows part by part, and most interactions happen at and around it.
+2. **A living hub.** Autonomous ships use whatever facilities the player builds.
+3. **Ships are individuals.** Any of the player's ships can be selected and ordered, alone or in groups.
+4. **Readable 3D.** The game looks 3D but plays on a thin plane, so the whole map stays readable.
 
-## Civilian swarm (Las)
-Swarms of civilian ships fly around on **paths** and are **not controllable** by the player.
+## First target: the sandbox tech demo
+One open area around a **stationary** mothership. No journey, no automatic threat, one faction.
+Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship builder for testing the mechanics.
 
-## Story seed (Las)
-The fleet has to survive and escape a "genesis" caused by a hostile faction. Mechanics and the scaffold come first.
+### Space, camera and time
+- **3D look, 2D control.** The play space is a thin slab: wide on the plane, with a small height band
+  (starting guess: about 1/10 of the map width, tuned later).
+- Orders are given on the plane. Ship height is **fully automatic** (separation, layering, dock approaches).
+- The camera orbits freely in 3D and zooms from a top-down map view to close-up detail.
+- **Real time with pause**; orders can be given while paused; speed controls.
 
-## Glossary (proposal)
-| Term | Meaning |
+### Ships and parts
+- A ship is a **hull** (faction, class) plus a **tree of parts**. Parts attach at **physical snap points** on the
+  hull or on other parts, so the ship visibly grows.
+- **Slot kinds:** part, weapon, utility, and hybrid (also accepts a weapon, but a big one).
+- The player starts by choosing a faction's base mothership and upgrades it with compatible parts.
+- Customisation depth scales with the class: a fighter tweaks only weapon and engine; the mothership and
+  capital ships (frigate, later carrier, battlecruiser, shipyard) use the full part tree.
+- The same system builds the mothership, capital ships and enemy ships.
+- Parts carry **gadgets**: cosmetic detail (e.g. maintenance drones) visible only at close zoom.
+
+### Building
+- In the sandbox, building is **free and unlimited** (no cost, no budgets), but it **takes time**.
+- New ships are built in queues at **shipyard parts**.
+- A placed part becomes a **construction site** that construction drones build over time.
+
+### The living hub
+- Parts provide **facilities**: docks, drop-offs, refuel points, maintenance docks.
+- **Autonomous ships** (civilian, maintenance, construction drones) use installed facilities automatically.
+- The civilian population **grows with the size of the mothership and the fleet**. About 2,000 autonomous ships
+  is the load target for a large mothership; the scaling formula is a tuning detail.
+
+### Player ships
+- Classes in the sandbox: **fighter**, **miner**, **tanker**, one **frigate/gunship**.
+- Up to about **100** player ships at once, each individually selectable.
+
+### Resources and fuel
+- One generic resource, mined from asteroids by civilian miners and player miners, unloaded at drop-off
+  parts. In the sandbox it is only counted.
+- Moving and fighting use **fuel**. At zero a ship **stops**. Maintenance ships rescue it automatically when a
+  maintenance dock part is installed, and the player can send a tanker.
+
+### Combat
+- Enemies are placed on demand with a sandbox tool, are built from the same part system, and use simple AI.
+- Each ship has **one hull HP pool**; it is destroyed at zero.
+
+## Deferred (decide later)
+| Topic | Note |
 |---|---|
-| Mothership | The player's main ship; a composition of modules and bays |
-| Module | A buildable part attached to the mothership (dock, refinery, lab, ...) |
-| Dock | A slot where a ship can land to drop off, refuel or be serviced |
-| Drop-off | A point where ships deposit gathered resources |
-| Refuel point | A point where ships restore fuel |
-| Fleet ship | A buildable ship the player commands, as a group or individually |
-| Civilian ship | An autonomous ship on a path; not player-controlled |
-| Path / trail | The route civilians follow |
-| Hardpoint | A slot on a ship where a module is attached (customisation) |
-| Research | Unlocks new modules, ship parts or rules |
+| Threat | Form of the pressure (raids, advancing hazard, ...); none in the sandbox |
+| Journey | Moving mothership, leaving the area, escaping the genesis |
+| Story and moral choices | Frostpunk-style decisions during missions |
+| Economy | Spending resources, costs, budgets (power, mass, crew), resource types |
+| Research | Unlocking parts and classes |
+| Factions | More than one faction |
+| Per-part damage | Knocking out individual parts |
+| Manual height control | Only if automatic height feels lacking |
+| Art direction | Placeholder visuals until mechanics are fun |
 
-## Pillars (proposal, Las to confirm or change)
-1. **The mothership is the star.** Most interesting interactions happen at and around it.
-2. **Ships are individuals.** Any ship can be selected and ordered, not just anonymous groups.
-3. **Customisation has consequences.** Parts change what a ship or the mothership can do.
-4. **A living hub.** Civilian traffic and fleet traffic share the same docks and routes.
-
-## Non-goals (proposal)
+## Non-goals
 - No multiplayer, no campaign content, no polished art before the mechanics are fun.
 
-## Open design questions (Las decides; agents ask, do not guess)
-| Question | Why it matters |
+## Glossary
+| Term | Meaning |
 |---|---|
-| Movement space: full 3D like Homeworld, or a plane? | Affects camera, pathing, selection, everything |
-| Camera and control scheme: Homeworld-style orbit camera, or something else? | Input and UI design |
-| What are the resources, and how do they flow (gather, drop-off, spend)? | Economy and dock logic |
-| What does fuel do, and what happens at zero? | Refuel points, range, risk |
-| What can a "module" be on a ship vs the mothership? Shared system or two? | Core data model |
-| How detailed is customisation: slots and parts, or free-form building? | Biggest cost driver |
-| Is combat in the first playable, or later? | Scope of milestones M3-M6 |
-| Real-time with pause, or pure real-time? | Sim and UI |
-| Art direction: stylised, realistic, abstract? | Blender workload |
+| Mothership | The player's main ship; a hull with a large part tree; stationary in the sandbox |
+| Hull | The base of a ship: faction, class, and its own snap points |
+| Part | A buildable piece attached at a snap point; may have its own snap points, facilities and gadgets |
+| Part tree | The hull plus all parts attached to it, directly or through other parts |
+| Snap point / slot | A physical attachment point with position, orientation, size and kind |
+| Slot kind | Part, weapon, utility, or hybrid (accepts a big weapon) |
+| Facility | A service a part provides: dock, drop-off, refuel point, maintenance dock, shipyard |
+| Shipyard part | A part with a build queue for ships |
+| Construction site | A placed part that is not built yet; construction drones build it over time |
+| Gadget | Cosmetic detail on a part, visible only at close zoom |
+| Fleet ship | A ship the player commands, alone or in a group |
+| Autonomous ship | A ship the player cannot control: civilian, maintenance ship, construction drone |
+| Civilian ship | An autonomous ship that flies paths and uses facilities, e.g. civilian miners |
+| Maintenance ship | An autonomous ship that services ships and rescues ships out of fuel |
+| Thin slab | The play space: wide plane with a small height band |

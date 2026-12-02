@@ -8,7 +8,8 @@ can be changed, but record changes in `decisions.md`.
 |---|---|
 | Unity 6 (6000.x), Linux editor on Ubuntu 24 | (decided) |
 | ECS/DOTS (Entities) for the large civilian swarm | (direction decided, confirm with the swarm spike, M1) |
-| Scale target: about 2,000 civilian ships as a plausible real load | (decided, Las: "just an example, but it pretty much can be") |
+| Scale target: about 2,000 autonomous ships for a large mothership, plus up to about 100 player ships | (decided) |
+| Play space: thin slab, navigation on a plane, automatic height in a small band | (decided, see `vision.md`) |
 | Blender for models | (decided) |
 | Export format glTF (`.glb`) | (proposal) |
 | Git LFS for binaries | (decided) |
@@ -46,15 +47,21 @@ docs/               vision, architecture, roadmap, decisions, verification
 scripts/            build/test helpers
 ```
 
-## Core domain sketch (proposal, to be validated with Las's answers in `vision.md`)
+## Core domain sketch (proposal, follows the design in `vision.md`)
 | Concept | Notes |
 |---|---|
-| Ship | Class + installed modules at hardpoints; has fuel, cargo, orders |
-| Module | Data-defined part (stats, hardpoint type, build cost) |
-| Mothership | A ship with many hardpoints and bays; same module system if Las agrees |
-| Dock / Drop-off / Refuel | Bays on the mothership with a queue and capacity; ships request, wait, use, leave |
-| Order | Move, dock, refuel, drop off, attack...; individual or group |
-| Civilian | Autonomous agent following a path graph; shares dock queues with fleet ships |
+| Position | Plane coordinates plus a height clamped to the slab band; pathing is 2D, height is set by the sim |
+| Hull | Data: faction, class, snap points, base stats |
+| Part | Data: slot kind it fits, size, its own snap points, facilities, gadgets, build time |
+| Snap point | Position, orientation, size and kind (part, weapon, utility, hybrid) on a hull or part |
+| Ship | Hull + part tree; has hull HP, fuel, cargo, orders, owner side. Mothership, frigate and enemies are all ships |
+| Facility | Provided by a part: dock, drop-off, refuel, maintenance dock, shipyard; has a queue and capacity |
+| Construction site | A placed, unbuilt part; construction drones add progress until it is complete |
+| Build queue | On a shipyard part; produces ships over time |
+| Order | Move, dock, refuel, mine, attack...; individual or group; can be given while paused |
+| Autonomous agent | Civilian, maintenance ship or construction drone; picks jobs from installed facilities; shares their queues with fleet ships |
+| Population | Civilian count derived from mothership and fleet size |
 
 ## Do not do yet
 - No networking, no save system, no UI polish, no art pipeline beyond the Blender export spike.
+- Nothing from the deferred list in `vision.md` (economy spending, threat, journey, research, more factions).

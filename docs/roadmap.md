@@ -1,17 +1,19 @@
 # Roadmap
 
-Status: **proposed order, Las decides and reorders.** One milestone at a time, committed to `dev`. Update the status column as you go.
+Status: **accepted by Las on 2026-12-03.** One milestone at a time, committed to `dev`. Update the status column as you go.
+The design behind these milestones is in `vision.md`.
 
 | # | Milestone | Done when | Status |
 |---|---|---|---|
+| Env | **Development environment.** Unity Hub and Editor, `git-lfs`, Blender installed in the VM; batchmode works | Unity opens a project in batchmode; Las has signed in to the Hub | next |
 | M0 | **Bootstrap.** Create the Unity 6 project, `Mothership.Sim` + tests assemblies, batchmode test script, empty scene | A smoke test passes in batchmode; failing tests make the script exit non-zero | todo |
-| M1 | **Swarm spike.** About 2,000 civilian ships on looping paths around a dock | Tests `Swarm_2000Ships_NoShipStuck` and `Swarm_Deterministic` pass; frame rate noted by Las on his machine | todo |
-| M2 | **Mothership shell and docks.** Mothership with dock, drop-off and refuel bays; ships queue, use a bay, leave | Sim tests for queueing, capacity, fuel refill and resource deposit | todo |
-| M3 | **Fleet ship control.** Select a ship, issue orders (move, dock, refuel), individual and group | Sim tests for the order system; basic selection in the Unity view | todo |
-| M4 | **Build and economy.** Build queue on the mothership, resources gathered and spent | Sim tests for the economy; one buildable ship class | todo |
-| M5 | **Customisation.** Hardpoints and modules on ships, data-driven | Sim tests that modules change ship stats; at least three modules | todo |
-| M6 | **Research.** Unlock modules and ship parts | Sim tests for the research tree | todo |
-| M7 | **Journey and combat.** Leave the hub, fight, escape the genesis | Depends on Las's answers to the open design questions | later |
+| M1 | **Swarm spike.** About 2,000 autonomous ships on paths in the thin slab around a stationary mothership | Tests `Swarm_2000Ships_NoShipStuck` and `Swarm_Deterministic` pass; frame rate noted by Las on his host | todo |
+| M2 | **Hull and part tree.** Data model, snap points, slot compatibility, builder with placeholder visuals (instant placement) | Sim tests for attach, detach and compatibility rules | todo |
+| M3 | **Facilities and autonomous use.** Docks, drop-off, refuel and maintenance facilities from parts; civilian population scales with mothership and fleet size; civilian mining and the resource counter | Sim tests for queueing, capacity, deposit, refuel, population scaling | todo |
+| M4 | **Player control.** Selection, orders (move, dock, refuel, mine), pause and speed, fuel drain and stop, tanker and maintenance rescue; fighter, miner, tanker | Sim tests for orders, fuel and rescue; up to 100 player ships | todo |
+| M5 | **Production.** Shipyard part queues; placed parts become construction sites built by drones; frigate with its own part tree | Sim tests for queues and build times | todo |
+| M6 | **Combat.** Enemy spawn tool, weapons, hull HP, simple AI | Sim tests for damage, destruction and targeting | todo |
+| M7 | **Later.** Economy spending, threat, journey, story and moral choices, research, factions, art | Needs new design rounds with Las | later |
 
 ## Side spikes (any time, on `dev`, code under `Assets/Spikes/`)
 | Spike | Question | Done when |
@@ -21,6 +23,7 @@ Status: **proposed order, Las decides and reorders.** One milestone at a time, c
 | Rendering check | How does the swarm look and run on Las's host? | Las opens the project on the host after reviewing the pull |
 
 ## Notes
-- M0 comes first and is a good first task for an agent. Do not start M1 before M0's test script works.
+- Do not start M0 before the environment works, or M1 before M0's test script works.
 - Anything visual is Las's call. Agents verify logic; Las judges look and feel.
-- Do not start M7 or art-heavy work before the design questions in `vision.md` are answered.
+- Placeholder parts are simple primitives whose snap points are defined in data, not in models.
+- Do not start M7 work before Las settles the deferred topics in `vision.md`.

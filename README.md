@@ -1,15 +1,15 @@
 # Mothership
 
-A hobby space RTS in Unity 6, inspired by Homeworld. The game centres on a customisable **mothership**
-and the fleet around it: docks, resource drop-offs, refuelling, a swarm of civilian traffic, and
-buildable ships you can command one by one.
+A hobby space RTS in Unity 6, inspired by Homeworld. Think Frostpunk, but the city is a **mothership** that
+grows part by part. Around it live a swarm of civilian traffic that uses the docks, drop-offs and refuel
+points you build, and a fleet of ships you can command one by one.
 
 Made for fun by [Las](https://github.com/las-pinter), developed with AI coding agents.
 Status: **pre-alpha, no playable build yet.** The Unity project has not been created.
 
 | Doc | What it is |
 |---|---|
-| [`docs/vision.md`](docs/vision.md) | What the game is, pillars, glossary, open design questions |
+| [`docs/vision.md`](docs/vision.md) | What the game is, pillars, the sandbox design, deferred topics, glossary |
 | [`docs/architecture.md`](docs/architecture.md) | Code boundaries and repo layout |
 | [`docs/roadmap.md`](docs/roadmap.md) | Milestones, in proposed order |
 | [`docs/decisions.md`](docs/decisions.md) | Decisions made so far and who made them |
