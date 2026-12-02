@@ -43,7 +43,7 @@ Assets/
   Spikes/           throwaway experiments, clearly labelled
 blender/            Blender sources and export scripts
 docs/               vision, architecture, roadmap, decisions, verification, environment notes
-scripts/            build/test helpers (review-pull.sh and unpushed-check.sh already exist)
+scripts/            build/test helpers
 ```
 
 ## Core domain sketch (proposal, to be validated with Las's answers in `vision.md`)

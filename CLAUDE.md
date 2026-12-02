@@ -24,7 +24,6 @@ environment (Unity install, Blender, test runner) yourself and record what you l
 - Small commits with clear messages. Run the tests before every commit.
 - Do not change `.github/`, `.githooks/`, `.claude/`, `.mcp.json`, `Packages/manifest.json` or `Packages/packages-lock.json`,
   or add `Editor/` scripts or `*.asmdef` files, without Las's approval in the task. Las reviews these paths before pulling.
-- `.devcontainer/` and the `scripts/run-sandbox.sh` family are **legacy** from an abandoned container route. Ignore them.
 - Binaries (`.blend`, `.fbx`, `.glb`, images, audio) are Git LFS tracked. If an LFS push fails, stop and tell Las; do not work around it.
 
 ## Code rules

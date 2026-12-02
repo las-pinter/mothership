@@ -10,7 +10,6 @@ The dev VM has **no GPU and no live editor access for agents**. Agents verify lo
 | Swarm and scene behaviour that needs the engine | PlayMode tests in batchmode with `-nographics` |
 | Determinism | Run the same seed twice, assert identical final state |
 | Blender output | Headless Blender: export a glTF, count triangles, render a preview with Cycles on CPU |
-| Repo hygiene | `scripts/review-pull.sh <base> <head>` and `scripts/unpushed-check.sh` |
 
 Use `-batchmode -nographics -runTests -testPlatform EditMode|PlayMode -testResults <file>` for Unity runs.
 Check the exact flags against the installed Editor version and record the working command in `docs/environment-notes.md`.
@@ -27,5 +26,5 @@ Batchmode on Linux can be flaky; if a run hangs, kill it, record the symptom and
 4. Report: what changed, how it was verified, what could not be verified, branch name.
 
 ## Before Las pulls to his host
-Las runs `scripts/review-pull.sh` on the branch. It flags changes to packages, `Editor/` scripts, hooks,
-`.github/`, `.claude/`, `.mcp.json`, assembly definitions and secret-looking content. Expect to explain such changes.
+Las reviews the branch before he pulls it. He looks closely at changes to packages, `Editor/` scripts, hooks,
+`.github/`, `.claude/`, `.mcp.json`, assembly definitions and anything that looks like a secret. Expect to explain such changes.
