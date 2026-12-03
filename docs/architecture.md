@@ -11,6 +11,7 @@ can be changed, but record changes in `decisions.md`.
 | Scale target: about 2,000 autonomous ships for a large mothership, plus up to about 100 player ships | (decided) |
 | Play space: thin slab, navigation on a plane, automatic height in a small band | (decided, see `vision.md`) |
 | Render pipeline: URP (`com.unity.render-pipelines.universal` 17.6.0); settings in `Assets/Game/Settings` | (decided) |
+| Input: Input System package 1.20.1 only | (decided; controls not designed yet) |
 | Blender for models | (decided) |
 | Export format glTF (`.glb`) | (proposal) |
 | Git LFS for binaries | (decided) |

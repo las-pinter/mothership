@@ -1,5 +1,0 @@
-﻿<Solution>
-  <Project Path="Mothership.Sim.Tests.csproj" />
-  <Project Path="Mothership.Game.PlayModeTests.csproj" />
-  <Project Path="Mothership.Sim.csproj" />
-</Solution>
