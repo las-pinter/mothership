@@ -24,6 +24,8 @@ outside this repo, not in the repo.
   `main` is protected and stable: never commit, merge or push to it. Never force-push.
 - Push `dev` only when Las asks. A release is a PR from `dev` to `main`, opened only when Las asks; Las merges it.
 - Small commits with clear messages. Run the tests before every commit.
+- Every commit made by an AI agent has its message heading prefixed with `ai:`, for example
+  `ai: docs: update the roadmap`. No exceptions. Commits without the prefix are Las's own.
 - Do not change `.github/`, `.githooks/`, `.claude/`, `.mcp.json`, `Packages/manifest.json` or `Packages/packages-lock.json`,
   or add `Editor/` scripts or `*.asmdef` files, without Las's approval in the task. Las reviews these paths before pulling.
 - Binaries (`.blend`, `.fbx`, `.glb`, images, audio) are Git LFS tracked. If an LFS push fails, stop and tell Las; do not work around it.
