@@ -5,7 +5,7 @@ The design behind these milestones is in `vision.md`.
 
 | # | Milestone | Done when | Status |
 |---|---|---|---|
-| Env | **Development environment.** Unity Hub and Editor, `git-lfs`, Blender installed in the VM; batchmode works | Unity opens a project in batchmode; Las has signed in to the Hub | done on the VM (Unity 6000.6.12f1, Blender 5.2.5); Las's host pending |
+| Env | **Development environment.** Unity Hub and Editor, `git-lfs`, Blender installed in the VM; batchmode works | Unity opens a project in batchmode; Las has signed in to the Hub | done (VM and host on Unity 6000.6.12f1; Blender 5.2.5 on the VM) |
 | M0 | **Bootstrap.** Create the Unity 6 project, `Mothership.Sim` + tests assemblies, batchmode test script, empty scene | A smoke test passes in batchmode; failing tests make the script exit non-zero | next |
 | M1 | **Swarm spike.** About 2,000 autonomous ships on paths in the thin slab around a stationary mothership | Tests `Swarm_2000Ships_NoShipStuck` and `Swarm_Deterministic` pass; frame rate noted by Las on his host | todo |
 | M2 | **Hull and part tree.** Data model, snap points, slot compatibility, builder with placeholder visuals (instant placement) | Sim tests for attach, detach and compatibility rules | todo |
