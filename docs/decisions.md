@@ -25,6 +25,7 @@ Format: date, decision, who decided, why.
 | 2026-12-02 | Removed the container route's files (`.devcontainer/`, sandbox scripts and tests, Spike 1 report) and the `review-pull.sh` / `unpushed-check.sh` scripts | Las | Legacy; Las reviews pulls himself |
 | 2026-12-03 | M0 layout: Unity project at the repo root; `Mothership.Sim` asmdef in `Assets/Sim` with `noEngineReferences: true` and a guard test; EditMode tests in `Assets/Sim/Tests`; PlayMode tests in `Assets/Game/Tests`; scene `Assets/Game/Scenes/Main.unity`; `scripts/test.sh` as the single test entry point | Agent; asmdefs and `com.unity.test-framework` 1.8.0 approved by Las | Matches the proposed layout; one command for agents and Las |
 | 2026-12-03 | Kept the Unity 6.6 template's IDE packages (`com.unity.ide.rider`, `com.unity.ide.visualstudio`) | Agent | Las edits code on his host; the packages do nothing in batchmode |
+| 2026-12-03 | Render pipeline: URP 17.6.0 replaces the deprecated Built-in pipeline that `-createProject` produced; a PlayMode test guards it | Las | Built-in is deprecated in Unity 6.6; Entities Graphics (likely for the swarm) needs URP or HDRP; HDRP is too heavy |
 
 ## Facts that came out of the container attempt (may still be useful)
 - Unity Personal licensing needs the Unity Hub sign-in; manual `.alf`/`.ulf` activation does not work for Personal.

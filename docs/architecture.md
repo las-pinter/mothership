@@ -10,6 +10,7 @@ can be changed, but record changes in `decisions.md`.
 | ECS/DOTS (Entities) for the large civilian swarm | (direction decided, confirm with the swarm spike, M1) |
 | Scale target: about 2,000 autonomous ships for a large mothership, plus up to about 100 player ships | (decided) |
 | Play space: thin slab, navigation on a plane, automatic height in a small band | (decided, see `vision.md`) |
+| Render pipeline: URP (`com.unity.render-pipelines.universal` 17.6.0); settings in `Assets/Game/Settings` | (decided) |
 | Blender for models | (decided) |
 | Export format glTF (`.glb`) | (proposal) |
 | Git LFS for binaries | (decided) |
