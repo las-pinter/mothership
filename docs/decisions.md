@@ -23,6 +23,8 @@ Format: date, decision, who decided, why.
 | 2026-12-03 | Unity changed to the 6.6 Update release, 6000.6.12f1, replacing 6.3 LTS; move to 6.7 LTS once it is released. Las's host must match | Las | Unity recommends Update releases for new productions; upgrading is cheapest before the project exists |
 | 2026-12-03 | AI commits carry the heading prefix `ai:` (as in tarragon). The 9 earlier AI commits on `main` and `dev` were rewritten with the prefix and force-pushed once, a one-time exception to the no-force-push rule | Las | AI and human work stay distinguishable in the history |
 | 2026-12-02 | Removed the container route's files (`.devcontainer/`, sandbox scripts and tests, Spike 1 report) and the `review-pull.sh` / `unpushed-check.sh` scripts | Las | Legacy; Las reviews pulls himself |
+| 2026-12-03 | M0 layout: Unity project at the repo root; `Mothership.Sim` asmdef in `Assets/Sim` with `noEngineReferences: true` and a guard test; EditMode tests in `Assets/Sim/Tests`; PlayMode tests in `Assets/Game/Tests`; scene `Assets/Game/Scenes/Main.unity`; `scripts/test.sh` as the single test entry point | Agent; asmdefs and `com.unity.test-framework` 1.8.0 approved by Las | Matches the proposed layout; one command for agents and Las |
+| 2026-12-03 | Kept the Unity 6.6 template's IDE packages (`com.unity.ide.rider`, `com.unity.ide.visualstudio`) | Agent | Las edits code on his host; the packages do nothing in batchmode |
 
 ## Facts that came out of the container attempt (may still be useful)
 - Unity Personal licensing needs the Unity Hub sign-in; manual `.alf`/`.ulf` activation does not work for Personal.

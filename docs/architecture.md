@@ -35,16 +35,16 @@ can be changed, but record changes in `decisions.md`.
 - Fixed timestep, seeded RNG owned by the sim, stable iteration order, no wall-clock time. Determinism is tested.
 - Commands in, state out. A replay is a seed plus a command log.
 
-## Repo layout (proposal)
+## Repo layout (decided at M0 for `Assets/Sim`, `Assets/Game`, `scripts/`; the rest is a proposal)
 ```
 Assets/
   Sim/              Mothership.Sim (asmdef, no engine references) + Sim/Tests
-  Game/             presentation: scenes, prefabs, input, UI
+  Game/             presentation: scenes (Scenes/Main.unity), prefabs, input, UI + Game/Tests (PlayMode)
   Content/          data: ship classes, modules, research (data-driven)
   Spikes/           throwaway experiments, clearly labelled
 blender/            Blender sources and export scripts
 docs/               vision, architecture, roadmap, decisions, verification
-scripts/            build/test helpers
+scripts/            build/test helpers (test.sh runs all Unity tests in batchmode)
 ```
 
 ## Core domain sketch (proposal, follows the design in `vision.md`)

@@ -5,7 +5,7 @@ grows part by part. Around it live a swarm of civilian traffic that uses the doc
 points you build, and a fleet of ships you can command one by one.
 
 Made for fun by [Las](https://github.com/las-pinter), developed with AI coding agents.
-Status: **pre-alpha, no playable build yet.** The Unity project has not been created.
+Status: **pre-alpha, no playable build yet.** Unity 6.6 project skeleton (M0); run the tests with `scripts/test.sh`.
 
 | Doc | What it is |
 |---|---|
