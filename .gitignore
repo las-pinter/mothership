@@ -45,3 +45,6 @@ id_rsa*
 
 # Agent local state
 .claude/settings.local.json
+
+# Test runs
+TestResults/
