@@ -27,6 +27,9 @@ Format: date, decision, who decided, why.
 | 2026-12-03 | Kept the Unity 6.6 template's IDE packages (`com.unity.ide.rider`, `com.unity.ide.visualstudio`) | Agent | Las edits code on his host; the packages do nothing in batchmode |
 | 2026-12-03 | Render pipeline: URP 17.6.0 replaces the deprecated Built-in pipeline that `-createProject` produced; a PlayMode test guards it | Las | Built-in is deprecated in Unity 6.6; Entities Graphics (likely for the swarm) needs URP or HDRP; HDRP is too heavy |
 | 2026-12-03 | Input: `com.unity.inputsystem` 1.20.1 only (Active Input Handling = Input System Package); the old Input Manager is off; a PlayMode test guards it. The control scheme itself is still Las's to design | Las | The Input Manager is marked for deprecation in Unity 6.6 |
+| 2026-12-03 | Civilian swarm in plain C# `Mothership.Sim` (struct-of-arrays, `System.Numerics`), not ECS; drawn with `Graphics.RenderMeshInstanced` | Las | 2,000 ships step in about 0.3 ms on the VM, far below the 33 ms tick; keeps the sim engine-free and testable |
+| 2026-12-03 | Swarm rules: closed-loop lanes where ships keep a minimum gap and never overtake; 20 % of ships fly point-to-point trips by polar interpolation (never through the hull); no interaction between trip ships | Las | Simplest traffic that looks busy; details in the M1 study |
+| 2026-12-03 | Sim ticks at a fixed 30 Hz, decoupled from the frame rate; the renderer interpolates between the last two steps | Las | Determinism and stable test results independent of FPS |
 
 ## Facts that came out of the container attempt (may still be useful)
 - Unity Personal licensing needs the Unity Hub sign-in; manual `.alf`/`.ulf` activation does not work for Personal.
