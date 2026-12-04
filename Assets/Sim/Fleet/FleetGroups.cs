@@ -61,7 +61,8 @@ namespace Mothership.Sim
             _active.Clear();
             for (var ship = 0; ship < Count; ship++)
             {
-                if (_state[ship] == PlayerShipState.Idle || _state[ship] == PlayerShipState.Moving)
+                if (_state[ship] == PlayerShipState.Idle || _state[ship] == PlayerShipState.Moving
+                    || _state[ship] == PlayerShipState.Following)
                 {
                     _active.Add(ship);
                     _push[ship] = Vector3.Zero;

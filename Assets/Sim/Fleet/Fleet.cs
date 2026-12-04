@@ -26,8 +26,7 @@ namespace Mothership.Sim
         private readonly Vector3[] _avoid;
         private readonly Vector3[] _push;
         private readonly List<int> _active = new List<int>();
-        private readonly List<(OrderKind Kind, int[] Ships, Vector3 Point, FormationKind Formation)> _orders =
-            new List<(OrderKind, int[], Vector3, FormationKind)>();
+        private readonly List<PendingOrder> _orders = new List<PendingOrder>();
 
         internal Fleet(World world, HubConfig config)
         {
@@ -47,6 +46,19 @@ namespace Mothership.Sim
             _formation = new FormationKind[capacity];
             _avoid = new Vector3[capacity];
             _push = new Vector3[capacity];
+            _mission = new ShipMission[capacity];
+            _waypoints = new Vector3[capacity][];
+            _waypoint = new int[capacity];
+            _target = new int[capacity];
+            _offset = new Vector3[capacity];
+            _angle = new float[capacity];
+            _angularSpeed = new float[capacity];
+            _rock = new Vector3[capacity];
+            _cargo = new int[capacity];
+            _fuelCargo = new float[capacity];
+            _timer = new float[capacity];
+            _trip = new byte[capacity];
+            _routeGoal = new Vector3[capacity];
         }
 
         public int Count { get; private set; }
@@ -88,25 +100,55 @@ namespace Mothership.Sim
             var ship = Count++;
             _class[ship] = def;
             _fuel[ship] = 1f;
+            _fuelCargo[ship] = def.FuelCargoTanks;
             _state[ship] = PlayerShipState.Docked;
             RequestLaunch(ship);
             return ship;
         }
 
-        /// <summary>Queues an order for the given ships; it applies at the start of the next step. A move sends the
-        /// group to the slots of its formation (the first ship's) around the point, facing the way it travels.</summary>
+        /// <summary>Queues a move, dock, launch, guard or mine order for the given ships; it applies at the start of the
+        /// next step. A move sends the group to the slots of its formation (the first ship's) around the point, facing
+        /// the way it travels. Formation, patrol and on-ship orders have their own methods.</summary>
         public void Order(OrderKind kind, IReadOnlyList<int> ships, Vector3 point = default)
         {
-            Queue(kind, ships, point, default);
+            if (kind == OrderKind.Formation || kind == OrderKind.Patrol || kind == OrderKind.OnShip)
+            {
+                throw new ArgumentException($"{kind} needs its own method (SetFormation, Patrol, OrderOnShip).", nameof(kind));
+            }
+
+            Queue(new PendingOrder { Kind = kind, Point = point }, ships);
         }
 
         /// <summary>Queues a formation change for the given ships.</summary>
         public void SetFormation(IReadOnlyList<int> ships, FormationKind formation)
         {
-            Queue(OrderKind.Formation, ships, default, formation);
+            Queue(new PendingOrder { Kind = OrderKind.Formation, Formation = formation }, ships);
         }
 
-        private void Queue(OrderKind kind, IReadOnlyList<int> ships, Vector3 point, FormationKind formation)
+        /// <summary>Queues a patrol. One waypoint patrols between each ship's spot and the point; more loop through
+        /// them, the last back to the first. Each ship keeps its formation offset.</summary>
+        public void Patrol(IReadOnlyList<int> ships, IReadOnlyList<Vector3> waypoints)
+        {
+            if (waypoints == null || waypoints.Count == 0)
+            {
+                throw new ArgumentException("A patrol needs at least one waypoint.", nameof(waypoints));
+            }
+
+            Queue(new PendingOrder { Kind = OrderKind.Patrol, Points = new List<Vector3>(waypoints).ToArray() }, ships);
+        }
+
+        /// <summary>Queues the context order for a right click on an own ship: tankers refuel it, others escort it.</summary>
+        public void OrderOnShip(IReadOnlyList<int> ships, int target)
+        {
+            if (target < 0 || target >= Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(target), target, "No such ship.");
+            }
+
+            Queue(new PendingOrder { Kind = OrderKind.OnShip, Target = target }, ships);
+        }
+
+        private void Queue(PendingOrder order, IReadOnlyList<int> ships)
         {
             if (ships == null)
             {
@@ -124,7 +166,8 @@ namespace Mothership.Sim
                 copy[i] = ships[i];
             }
 
-            _orders.Add((kind, copy, point, formation));
+            order.Ships = copy;
+            _orders.Add(order);
         }
 
         public int CountState(PlayerShipState state)
@@ -144,24 +187,33 @@ namespace Mothership.Sim
         internal void BeginStep()
         {
             Array.Copy(Positions, PreviousPositions, Count);
-            foreach (var (kind, ships, point, formation) in _orders)
+            foreach (var order in _orders)
             {
-                if (kind == OrderKind.Move)
+                switch (order.Kind)
                 {
-                    MoveGroup(ships, point);
-                    continue;
-                }
+                    case OrderKind.Move:
+                        MoveGroup(order.Ships, order.Point);
+                        break;
+                    case OrderKind.Formation:
+                        foreach (var ship in order.Ships)
+                        {
+                            _formation[ship] = order.Formation;
+                        }
 
-                foreach (var ship in ships)
-                {
-                    if (kind == OrderKind.Formation)
-                    {
-                        _formation[ship] = formation;
-                    }
-                    else
-                    {
-                        Apply(kind, ship, point);
-                    }
+                        break;
+                    case OrderKind.Patrol:
+                    case OrderKind.OnShip:
+                    case OrderKind.Guard:
+                    case OrderKind.Mine:
+                        ApplyMission(order);
+                        break;
+                    default:
+                        foreach (var ship in order.Ships)
+                        {
+                            Apply(order.Kind, ship, order.Point);
+                        }
+
+                        break;
                 }
             }
 
@@ -184,7 +236,7 @@ namespace Mothership.Sim
                 {
                     var ship = id - _world.PlayerBase;
                     _state[ship] = PlayerShipState.Docked;
-                    if (_hasGoal[ship])
+                    if (_hasGoal[ship] || _mission[ship] != ShipMission.None)
                     {
                         RequestLaunch(ship); // another bay, if any
                     }
@@ -204,6 +256,12 @@ namespace Mothership.Sim
                 return;
             }
 
+            if (_mission[ship] != ShipMission.None)
+            {
+                StartMission(ship);
+                return;
+            }
+
             // Straight out of the bay to a spot just in front of it, then hold.
             var exit = launch + _world.BayOutward(bay) * (_config.ApproachDistance + 2f * _config.LineSpacing);
             _route[ship] = Route.Plan(launch, exit, 0f, _class[ship].Speed);
@@ -214,15 +272,17 @@ namespace Mothership.Sim
         {
             var ship = id - _world.PlayerBase;
             _state[ship] = PlayerShipState.Docked;
-            _fuel[ship] = 1f; // docking refuels
-            if (_hasGoal[ship])
+            _fuel[ship] = 1f; // docking refuels, and refills a tanker's cargo
+            _fuelCargo[ship] = _class[ship].FuelCargoTanks;
+            if (_hasGoal[ship] || _mission[ship] != ShipMission.None)
             {
-                RequestLaunch(ship); // it was ordered out while landing
+                RequestLaunch(ship); // ordered out while landing, or a miner back to work
             }
         }
 
         internal void StepShips()
         {
+            AutoAssist();
             for (var ship = 0; ship < Count; ship++)
             {
                 StepShip(ship);
@@ -241,6 +301,7 @@ namespace Mothership.Sim
             switch (kind)
             {
                 case OrderKind.Move:
+                    ClearMission(ship);
                     _wantsDock[ship] = false;
                     if (!IsVisible(ship) || _state[ship] == PlayerShipState.Landing)
                     {
@@ -260,6 +321,7 @@ namespace Mothership.Sim
                     break;
 
                 case OrderKind.Dock:
+                    ClearMission(ship);
                     _hasGoal[ship] = false;
                     if (_state[ship] == PlayerShipState.WaitingLaunch)
                     {
@@ -319,8 +381,19 @@ namespace Mothership.Sim
         private void FlyTo(int ship, Vector3 point)
         {
             _avoid[ship] = Vector3.Zero;
+            _routeGoal[ship] = point;
             _route[ship] = Route.Plan(Positions[ship], point, _world.Clearance, _class[ship].Speed);
             _state[ship] = PlayerShipState.Moving;
+        }
+
+        private struct PendingOrder
+        {
+            public OrderKind Kind;
+            public int[] Ships;
+            public Vector3 Point;
+            public FormationKind Formation;
+            public int Target;
+            public Vector3[] Points;
         }
 
         private void StepShip(int ship)
@@ -341,6 +414,15 @@ namespace Mothership.Sim
                     {
                         TryDock(ship);
                     }
+                    else if (_mission[ship] != ShipMission.None)
+                    {
+                        // A mission on hold (a miner with nowhere to unload) tries again once a second.
+                        _timer[ship] -= _dt;
+                        if (_timer[ship] <= 0f)
+                        {
+                            StartMission(ship);
+                        }
+                    }
 
                     break;
 
@@ -357,6 +439,10 @@ namespace Mothership.Sim
                     {
                         _state[ship] = PlayerShipState.Idle;
                         _avoid[ship] = Vector3.Zero; // the offset is now part of the held position
+                        if (_mission[ship] != ShipMission.None || _trip[ship] != TripNone)
+                        {
+                            MissionArrived(ship);
+                        }
                     }
                     else
                     {
@@ -381,6 +467,10 @@ namespace Mothership.Sim
                 case PlayerShipState.Landing:
                     Positions[ship] = _world.GlideIntoBay(id, Positions[ship], _class[ship].Speed);
                     break;
+
+                default:
+                    StepMission(ship);
+                    break;
             }
         }
 
@@ -395,6 +485,7 @@ namespace Mothership.Sim
 
             _fuel[ship] = 0f;
             _avoid[ship] = Vector3.Zero;
+            ClearMission(ship);
             _world.Bays.Cancel(RegistryId(ship));
             _wantsDock[ship] = false;
             _hasGoal[ship] = false;

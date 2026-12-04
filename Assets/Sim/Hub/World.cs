@@ -69,6 +69,7 @@ namespace Mothership.Sim
             SyncTree();
             Hub.AfterSync(_releasedFacility, _releasedOutside, _releasedInside);
             Fleet.HandleReleased(_releasedOutside, _releasedInside);
+            Fleet.OnFacilityReleased(_releasedFacility);
             _releasedFacility.Clear();
             _releasedOutside.Clear();
             _releasedInside.Clear();
@@ -80,6 +81,10 @@ namespace Mothership.Sim
                 if (ship < PlayerBase)
                 {
                     Hub.ServiceDone(ship, node);
+                }
+                else
+                {
+                    Fleet.OnServed(ship, node);
                 }
             }
 
