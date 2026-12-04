@@ -13,14 +13,22 @@ namespace Mothership.Game.Parts
         public static PartDef ToSim(PartAsset asset)
         {
             return new PartDef(asset.id, asset.displayName, asset.kind, asset.size,
-                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray(), ToSim(asset.facility));
+                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray(), ToSim(asset.facility), Bays(asset.bays));
         }
 
         public static HullDef ToSim(HullAsset asset)
         {
             return new HullDef(asset.id, asset.displayName, asset.faction, asset.shipClass,
-                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray());
+                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray(), Bays(asset.bays));
         }
+
+        public static BayDef ToSim(BayData bay)
+        {
+            return new BayDef(bay.bayClass, bay.slots ?? new SizeClass[0],
+                new SimPose(ToSim(bay.position), ToSim(Quaternion.Euler(bay.eulerAngles))));
+        }
+
+        private static BayDef[] Bays(BayData[] bays) => (bays ?? new BayData[0]).Select(ToSim).ToArray();
 
         public static SlotDef ToSim(SlotData slot)
         {

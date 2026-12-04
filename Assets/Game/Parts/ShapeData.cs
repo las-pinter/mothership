@@ -37,4 +37,14 @@ namespace Mothership.Game.Parts
         public Vector3 berthPosition;
         public Vector3 berthEulerAngles;
     }
+
+    /// <summary>A launch bay as edited in the Inspector. Its forward (+Z) points out of the ship.</summary>
+    [Serializable]
+    public struct BayData
+    {
+        public BayClass bayClass;
+        public SizeClass[] slots;
+        public Vector3 position;
+        public Vector3 eulerAngles;
+    }
 }

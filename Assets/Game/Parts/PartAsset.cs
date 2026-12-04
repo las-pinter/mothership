@@ -15,5 +15,6 @@ namespace Mothership.Game.Parts
         public SlotData[] slots = new SlotData[0];
         public BoxData[] boxes = new BoxData[0];
         public FacilityData facility;
+        public BayData[] bays = new BayData[0];
     }
 }

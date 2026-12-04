@@ -23,7 +23,7 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
-        public void Catalog_HoldsTheBaseHullAndNineParts()
+        public void Catalog_HoldsTheBaseHullAndTenParts()
         {
             var catalog = LoadCatalog();
             var hull = PartConverter.ToSim(catalog.Hull);
@@ -38,8 +38,52 @@ namespace Mothership.Game.Tests
             Assert.That(parts.Select(p => p.Id), Is.EquivalentTo(new[]
             {
                 "connector-strut", "hab-module", "dock-arm", "light-turret", "heavy-cannon", "sensor-mast",
-                "drop-off-bay", "fuel-depot", "maintenance-dock",
+                "drop-off-bay", "fuel-depot", "maintenance-dock", "launch-bay",
             }));
+        }
+
+        [Test]
+        public void Bays_CarryTheAgreedNumbers()
+        {
+            var catalog = LoadCatalog();
+            var hull = PartConverter.ToSim(catalog.Hull);
+            PartDef Part(string id) => PartConverter.ToSim(catalog.Parts.Single(p => p.id == id));
+            var s = SizeClass.Small;
+            var m = SizeClass.Medium;
+            var l = SizeClass.Large;
+
+            Assert.That(hull.Bays.Count, Is.EqualTo(2), "bow and stern");
+            foreach (var bay in hull.Bays)
+            {
+                Assert.That(bay.Class, Is.EqualTo(BayClass.Civilian));
+                Assert.That(bay.Slots, Is.EqualTo(new[] { s, s, l }));
+            }
+
+            Assert.That(Part("dock-arm").Bays.Single().Class, Is.EqualTo(BayClass.Civilian));
+            Assert.That(Part("dock-arm").Bays.Single().Slots, Is.EqualTo(new[] { m, m }));
+            Assert.That(Part("hab-module").Bays.Single().Class, Is.EqualTo(BayClass.Civilian));
+            Assert.That(Part("hab-module").Bays.Single().Slots, Is.EqualTo(new[] { s, s }));
+
+            var launch = Part("launch-bay");
+            Assert.That(launch.Kind, Is.EqualTo(PartKind.Part));
+            Assert.That(launch.Size, Is.EqualTo(SizeClass.Medium));
+            Assert.That(launch.Bays.Single().Class, Is.EqualTo(BayClass.MilitaryUtility));
+            Assert.That(launch.Bays.Single().Slots, Is.EqualTo(new[] { m, m }));
+            Assert.That(catalog.Parts.Where(p => p.id != "dock-arm" && p.id != "hab-module" && p.id != "launch-bay")
+                .Select(PartConverter.ToSim).SelectMany(p => p.Bays), Is.Empty);
+        }
+
+        [Test]
+        public void HullBays_FaceOutOfTheBowAndStern()
+        {
+            var hull = PartConverter.ToSim(LoadCatalog().Hull);
+            foreach (var bay in hull.Bays)
+            {
+                var facing = SimVector3.Transform(SimVector3.UnitZ, bay.Launch.Rotation);
+                var outward = bay.Launch.Position.X > 0f ? SimVector3.UnitX : -SimVector3.UnitX;
+                Assert.That(SimVector3.Distance(facing, outward), Is.LessThan(1e-4f));
+                Assert.That(System.MathF.Abs(bay.Launch.Position.X), Is.EqualTo(500f), "on the hull's end face");
+            }
         }
 
         [TestCase("dock-arm", FacilityType.Dock, 4, 5f, 12, 0)]
@@ -61,7 +105,7 @@ namespace Mothership.Game.Tests
         public void FacilityParts_FitTheHullsMediumSlots()
         {
             var catalog = LoadCatalog();
-            foreach (var id in new[] { "drop-off-bay", "fuel-depot", "maintenance-dock" })
+            foreach (var id in new[] { "drop-off-bay", "fuel-depot", "maintenance-dock", "launch-bay" })
             {
                 var part = PartConverter.ToSim(catalog.Parts.Single(p => p.id == id));
                 Assert.That(part.Kind, Is.EqualTo(PartKind.Part));
@@ -82,6 +126,10 @@ namespace Mothership.Game.Tests
             Assert.That(config.FuelSeconds, Is.EqualTo(240f));
             Assert.That(config.FieldMinRadius, Is.EqualTo(2000f));
             Assert.That(config.FieldMaxRadius, Is.EqualTo(4000f));
+            Assert.That(config.SmallShare, Is.EqualTo(0.6f));
+            Assert.That(config.MediumShare, Is.EqualTo(0.3f));
+            Assert.That(config.RestMinSeconds, Is.EqualTo(30f));
+            Assert.That(config.RestMaxSeconds, Is.EqualTo(120f));
 #else
             Assert.Ignore("needs the editor asset database");
 #endif

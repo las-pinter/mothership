@@ -13,5 +13,6 @@ namespace Mothership.Game.Parts
         public Color color = Color.gray;
         public SlotData[] slots = new SlotData[0];
         public BoxData[] boxes = new BoxData[0];
+        public BayData[] bays = new BayData[0];
     }
 }

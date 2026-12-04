@@ -4,29 +4,41 @@ using System.Numerics;
 
 namespace Mothership.Sim
 {
-    /// <summary>Maintenance ships: housed at maintenance docks, they fly to stranded civilians and refuel
-    /// them on the spot. They are not part of the population and burn no fuel. When their dock is removed
-    /// they are removed too, and the civilian they served waits for another rescuer.</summary>
+    /// <summary>Maintenance ships: housed inside, three per maintenance dock, they launch and land only through
+    /// military/utility bays. An idle one launches for the nearest stranded civilian nobody serves, refuels
+    /// it on the spot and lands again. They are not part of the population and burn no fuel. When their dock is
+    /// removed they are removed too, and the civilian they served waits for another rescuer.</summary>
     public sealed partial class Hub
     {
+        private const SizeClass MaintenanceSize = SizeClass.Small;
+
         private readonly List<MaintenanceShip> _maintenance = new List<MaintenanceShip>();
+        private readonly bool[] _maintenanceSlotFree;
         private int _nextMaintenanceId;
 
         public enum MaintenanceState : byte
         {
-            Idle,
+            /// <summary>Inside, ready.</summary>
+            Docked,
+            WaitingLaunch,
+            Launching,
             Outbound,
             Refuelling,
             Returning,
+            LandingLine,
+            Landing,
         }
 
         public int MaintenanceCount => _maintenance.Count;
         public Vector3 MaintenancePosition(int index) => _maintenance[index].Position;
         public Vector3 MaintenancePreviousPosition(int index) => _maintenance[index].Previous;
         public MaintenanceState MaintenanceStateOf(int index) => _maintenance[index].State;
+        public bool MaintenanceVisible(int index) => _maintenance[index].State >= MaintenanceState.Outbound;
 
         /// <summary>The maintenance ship id serving a stranded civilian, or -1.</summary>
         public int RescuerOf(int ship) => _rescuer[ship];
+
+        private int BayShipId(MaintenanceShip m) => Capacity + m.Slot;
 
         private void SyncMaintenance()
         {
@@ -43,6 +55,8 @@ namespace Mothership.Sim
                     _rescuer[m.Target] = -1;
                 }
 
+                _bays.Cancel(BayShipId(m));
+                _maintenanceSlotFree[m.Slot] = true;
                 _maintenance.RemoveAt(i);
             }
 
@@ -64,13 +78,33 @@ namespace Mothership.Sim
 
                 for (; housed < facility.Def.MaintenanceShips; housed++)
                 {
-                    var m = new MaintenanceShip { Id = _nextMaintenanceId++, Home = facility.Node, Slot = housed, Target = -1 };
-                    m.Position = m.Previous = ParkPosition(m);
-                    _maintenance.Add(m);
+                    var slot = Array.IndexOf(_maintenanceSlotFree, true);
+                    if (slot < 0)
+                    {
+                        break; // the configured maximum is reached
+                    }
+
+                    _maintenanceSlotFree[slot] = false;
+                    _maintenance.Add(new MaintenanceShip { Id = _nextMaintenanceId++, Home = facility.Node, Slot = slot, Target = -1 });
                 }
             }
 
             _maintenance.Sort((a, b) => a.Id.CompareTo(b.Id));
+        }
+
+        /// <summary>The maintenance ship behind a bay registry id, or null when it was removed with its dock.</summary>
+        private MaintenanceShip BySlot(int bayShip)
+        {
+            var slot = bayShip - Capacity;
+            foreach (var m in _maintenance)
+            {
+                if (m.Slot == slot)
+                {
+                    return m;
+                }
+            }
+
+            return null;
         }
 
         private void StepMaintenance()
@@ -85,8 +119,12 @@ namespace Mothership.Sim
             {
                 switch (m.State)
                 {
-                    case MaintenanceState.Idle:
-                        m.Position = ParkPosition(m);
+                    case MaintenanceState.WaitingLaunch:
+                        if (_bays.IsLaunching(BayShipId(m)))
+                        {
+                            m.State = MaintenanceState.Launching;
+                        }
+
                         break;
 
                     case MaintenanceState.Outbound:
@@ -105,8 +143,7 @@ namespace Mothership.Sim
                         {
                             Refuelled(m.Target);
                             m.Target = -1;
-                            m.State = MaintenanceState.Returning;
-                            m.Route = Route.Plan(m.Position, ParkPosition(m), _clearance, _config.MaintenanceSpeed);
+                            MaintenanceGoLand(BayShipId(m));
                         }
 
                         break;
@@ -115,15 +152,42 @@ namespace Mothership.Sim
                         m.Position = m.Route.Advance(_dt);
                         if (m.Route.Done)
                         {
-                            m.State = MaintenanceState.Idle;
+                            if (m.HasBay)
+                            {
+                                _bays.ArriveLanding(BayShipId(m));
+                                m.State = MaintenanceState.LandingLine;
+                            }
+                            else
+                            {
+                                MaintenanceGoLand(BayShipId(m)); // no bay yet: hold and try again
+                            }
                         }
 
+                        break;
+
+                    case MaintenanceState.LandingLine:
+                        var id = BayShipId(m);
+                        if (_bays.IsLanding(id))
+                        {
+                            m.State = MaintenanceState.Landing;
+                        }
+                        else
+                        {
+                            m.Position = MoveTowards(m.Position, BayLineSpot(_bays.BayOf(id), _bays.LineIndex(id)), _config.GlideSpeed * _dt);
+                        }
+
+                        break;
+
+                    case MaintenanceState.Landing:
+                        var bay = _bays.BayOf(BayShipId(m));
+                        m.Position = MoveTowards(m.Position, _bays.Get(bay).Launch.Position, _config.MaintenanceSpeed * _dt);
                         break;
                 }
             }
         }
 
-        /// <summary>Each idle maintenance ship, in id order, takes the nearest stranded civilian nobody serves.</summary>
+        /// <summary>Each docked maintenance ship, in id order, launches for the nearest stranded civilian nobody
+        /// serves. Without a military/utility bay nobody launches.</summary>
         private void Dispatch()
         {
             if (_maintenance.Count == 0 || CountState(CivilianState.Stranded) == 0)
@@ -133,11 +197,18 @@ namespace Mothership.Sim
 
             foreach (var m in _maintenance)
             {
-                if (m.State != MaintenanceState.Idle)
+                if (m.State != MaintenanceState.Docked)
                 {
                     continue;
                 }
 
+                var bay = _bays.ChooseLaunch(MaintenanceSize, utility: true);
+                if (bay < 0)
+                {
+                    return;
+                }
+
+                var from = _bays.Get(bay).Launch.Position;
                 var target = -1;
                 var best = float.PositiveInfinity;
                 for (var ship = 0; ship < Count; ship++)
@@ -147,7 +218,7 @@ namespace Mothership.Sim
                         continue;
                     }
 
-                    var d = Vector3.DistanceSquared(m.Position, Positions[ship]);
+                    var d = Vector3.DistanceSquared(from, Positions[ship]);
                     if (d < best)
                     {
                         best = d;
@@ -162,9 +233,72 @@ namespace Mothership.Sim
 
                 _rescuer[target] = m.Id;
                 m.Target = target;
-                m.State = MaintenanceState.Outbound;
-                m.Route = Route.Plan(m.Position, Positions[target], _clearance, _config.MaintenanceSpeed);
+                _bays.RequestLaunch(bay, BayShipId(m), MaintenanceSize);
+                m.State = MaintenanceState.WaitingLaunch;
             }
+        }
+
+        private void MaintenanceLaunched(int bayShip, int bay)
+        {
+            var m = BySlot(bayShip) ?? throw new InvalidOperationException($"No maintenance ship {bayShip}.");
+            m.Position = m.Previous = _bays.Get(bay).Launch.Position;
+            if (m.Target < 0)
+            {
+                MaintenanceGoLand(bayShip); // its civilian is gone: straight back in
+                return;
+            }
+
+            m.State = MaintenanceState.Outbound;
+            m.Route = Route.Plan(m.Position, Positions[m.Target], _clearance, _config.MaintenanceSpeed);
+        }
+
+        private void MaintenanceLanded(int bayShip)
+        {
+            var m = BySlot(bayShip) ?? throw new InvalidOperationException($"No maintenance ship {bayShip}.");
+            m.State = MaintenanceState.Docked;
+            m.HasBay = false;
+        }
+
+        /// <summary>Flies home to the military/utility bay with the shortest landing; with none it holds in place
+        /// and tries again when the hold ends.</summary>
+        private void MaintenanceGoLand(int bayShip)
+        {
+            var m = BySlot(bayShip);
+            if (m == null)
+            {
+                return;
+            }
+
+            var bay = _bays.ChooseLanding(m.Position, _config.MaintenanceSpeed, MaintenanceSize, utility: true);
+            m.State = MaintenanceState.Returning;
+            m.HasBay = bay >= 0;
+            if (bay < 0)
+            {
+                m.Route = Route.Plan(m.Position, m.Position, _clearance, _config.MaintenanceSpeed);
+                return;
+            }
+
+            _bays.ReserveLanding(bay, bayShip, MaintenanceSize);
+            m.Route = Route.Plan(m.Position, BayLineSpot(bay, 0), _clearance, _config.MaintenanceSpeed);
+        }
+
+        /// <summary>Its bay was removed while it waited inside: it stays docked; its rescue goes to the next
+        /// dispatch.</summary>
+        private void MaintenanceReleasedInside(int bayShip)
+        {
+            var m = BySlot(bayShip);
+            if (m == null)
+            {
+                return;
+            }
+
+            if (m.Target >= 0 && _rescuer[m.Target] == m.Id)
+            {
+                _rescuer[m.Target] = -1;
+            }
+
+            m.Target = -1;
+            m.State = MaintenanceState.Docked;
         }
 
         private void Refuelled(int ship)
@@ -173,14 +307,6 @@ namespace Mothership.Sim
             _fuel[ship] = 1f;
             _needsRebalance = true;
             Decide(ship);
-        }
-
-        private Vector3 ParkPosition(MaintenanceShip m)
-        {
-            var berth = _registry.Get(m.Home).Berth;
-            var side = Vector3.Transform(Vector3.UnitX, berth.Rotation);
-            var housed = _registry.Get(m.Home).Def.MaintenanceShips;
-            return berth.Position + side * (m.Slot - 0.5f * (housed - 1)) * _config.BerthSpacing;
         }
 
         private sealed class MaintenanceShip
@@ -194,6 +320,7 @@ namespace Mothership.Sim
             public Route Route;
             public int Target;
             public float Timer;
+            public bool HasBay;
         }
     }
 }

@@ -33,7 +33,7 @@ namespace Mothership.Game.Sandbox
         private double _stepMs;
         private float _smoothedDelta = 1f / 60f;
 
-        private static readonly Color TrafficColor = new Color(0.55f, 0.6f, 0.7f);
+        private static readonly Color JoblessColor = new Color(0.55f, 0.6f, 0.7f);
         private static readonly Color MinerColor = new Color(1f, 0.7f, 0.25f);
         private static readonly Color ShuttleColor = new Color(0.3f, 0.85f, 1f);
         private static readonly Color StrandedColor = new Color(1f, 0.2f, 0.2f);
@@ -112,16 +112,24 @@ namespace Mothership.Game.Sandbox
 
             for (var ship = 0; ship < _hub.Count; ship++)
             {
+                if (!_hub.IsVisible(ship))
+                {
+                    continue; // docked inside the mothership
+                }
+
                 var color = _hub.StateOf(ship) == CivilianState.Stranded ? StrandedColor
                     : _hub.RoleOf(ship) == CivilianRole.Miner ? MinerColor
                     : _hub.RoleOf(ship) == CivilianRole.Shuttle ? ShuttleColor
-                    : TrafficColor;
-                Add(color, Ship(_hub.PreviousPositions[ship], _hub.Positions[ship], alpha, 16f));
+                    : JoblessColor;
+                Add(color, Ship(_hub.PreviousPositions[ship], _hub.Positions[ship], alpha, ShipLength(_hub.SizeOf(ship))));
             }
 
             for (var i = 0; i < _hub.MaintenanceCount; i++)
             {
-                Add(MaintenanceColor, Ship(_hub.MaintenancePreviousPosition(i), _hub.MaintenancePosition(i), alpha, 22f));
+                if (_hub.MaintenanceVisible(i))
+                {
+                    Add(MaintenanceColor, Ship(_hub.MaintenancePreviousPosition(i), _hub.MaintenancePosition(i), alpha, 22f));
+                }
             }
 
             foreach (var asteroid in _asteroids)
@@ -134,6 +142,9 @@ namespace Mothership.Game.Sandbox
                 DrawGroup(pair.Key, pair.Value);
             }
         }
+
+        /// <summary>Placeholder lengths in metres per size class.</summary>
+        private static float ShipLength(SizeClass size) => size == SizeClass.Small ? 12f : size == SizeClass.Medium ? 20f : 32f;
 
         private static Matrix4x4 Ship(System.Numerics.Vector3 previous, System.Numerics.Vector3 current, float alpha, float size)
         {
@@ -170,13 +181,17 @@ namespace Mothership.Game.Sandbox
 
         private void OnGUI()
         {
-            var bar = new Rect(Screen.width - 700, 10, 690, 56);
+            var bar = new Rect(Screen.width - 760, 10, 750, 76);
             GUILayout.BeginArea(bar, GUI.skin.box);
             GUILayout.Label(
-                $"Resources {_hub.Resources}   Civilians {_hub.Count}/{_hub.Capacity}   " +
-                $"traffic {_hub.CountRole(CivilianRole.Traffic)}  miners {_hub.CountRole(CivilianRole.Miner)}  " +
-                $"shuttles {_hub.CountRole(CivilianRole.Shuttle)}   stranded {_hub.CountState(CivilianState.Stranded)}   " +
-                $"maintenance {_hub.MaintenanceCount}");
+                $"Resources {_hub.Resources}   Civilians {_hub.Count}/{_hub.Capacity}   docked {_hub.CountInside()}   " +
+                $"miners {_hub.CountRole(CivilianRole.Miner)}  shuttles {_hub.CountRole(CivilianRole.Shuttle)}   " +
+                $"stranded {_hub.CountState(CivilianState.Stranded)}   maintenance {_hub.MaintenanceCount}");
+            if (!_hub.Bays.Any(SizeClass.Small, utility: true))
+            {
+                GUILayout.Label("No Launch Bay: no mining and no rescue.");
+            }
+
             GUILayout.BeginHorizontal();
             GUI.enabled = _hub.Count < _hub.Capacity;
             if (GUILayout.Button("Add 10", GUILayout.Width(80)))

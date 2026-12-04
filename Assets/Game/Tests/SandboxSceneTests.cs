@@ -37,6 +37,16 @@ namespace Mothership.Game.Tests
             Enumerable.Range(0, _builder.Tree.Hull.Slots.Count).Single(i => _builder.Tree.Hull.Slots[i].Name == name);
 
         [UnityTest]
+        public IEnumerator Sandbox_StartsDocked_AndShipsLaunch()
+        {
+            Assert.That(_game.Hub.CountInside(), Is.EqualTo(100), "everyone starts inside");
+            _game.Advance(30 * 60);
+            yield return null;
+            var outside = Enumerable.Range(0, _game.Hub.Count).Count(_game.Hub.IsVisible);
+            Assert.That(outside, Is.GreaterThan(0), "ships launched within a minute");
+        }
+
+        [UnityTest]
         public IEnumerator Sandbox_TicksWithAHundredCivilians()
         {
             var start = _game.Hub.Tick;
@@ -54,10 +64,23 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator BuildingADropOffBay_StartsMining()
+        public IEnumerator ADropOffBayAlone_StartsNoMining()
         {
-            var bay = _builder.Parts.Single(p => p.id == "drop-off-bay");
-            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), bay, out _), Is.EqualTo(AttachResult.Ok));
+            var dropOff = _builder.Parts.Single(p => p.id == "drop-off-bay");
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), dropOff, out _), Is.EqualTo(AttachResult.Ok));
+            _game.Advance(30 * 30);
+            yield return null;
+
+            Assert.That(_game.Hub.CountRole(CivilianRole.Miner), Is.EqualTo(0), "miners need a Launch Bay");
+        }
+
+        [UnityTest]
+        public IEnumerator ADropOffAndALaunchBay_StartMining()
+        {
+            var dropOff = _builder.Parts.Single(p => p.id == "drop-off-bay");
+            var launch = _builder.Parts.Single(p => p.id == "launch-bay");
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), dropOff, out _), Is.EqualTo(AttachResult.Ok));
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Aft Starboard"), launch, out _), Is.EqualTo(AttachResult.Ok));
             _game.Advance(30 * 360);
             yield return null;
 

@@ -2,7 +2,7 @@ using System;
 
 namespace Mothership.Sim
 {
-    /// <summary>Plain-data settings for the living hub. Facility numbers live on the parts.</summary>
+    /// <summary>Plain-data settings for the living hub. Facility and bay numbers live on the parts.</summary>
     public sealed class HubConfig
     {
         public ulong Seed = 1;
@@ -13,7 +13,18 @@ namespace Mothership.Sim
         public float MinSpeed = 40f;
         public float MaxSpeed = 80f;
 
-        public TrafficConfig Traffic = new TrafficConfig();
+        /// <summary>Share of Small and Medium civilians; the rest are Large.</summary>
+        public float SmallShare = 0.6f;
+        public float MediumShare = 0.3f;
+
+        /// <summary>Jobless civilians rest docked this long between visits.</summary>
+        public float RestMinSeconds = 30f;
+        public float RestMaxSeconds = 120f;
+
+        /// <summary>Newcomers arrive from this distance.</summary>
+        public float ArrivalRadius = 6000f;
+
+        public float HeightBand = 500f;
 
         public int AsteroidFields = 4;
         public int AsteroidsPerField = 30;
@@ -34,10 +45,20 @@ namespace Mothership.Sim
         /// <summary>Routes stay this far outside the ship's extent until the final straight approach.</summary>
         public float ClearanceMargin = 100f;
 
-        public float HoldingRadius = 60f;
-        public float HoldingSpeed = 15f;
+        /// <summary>Waiting lines start this far in front of a berth or bay and space ships this far apart.</summary>
+        public float ApproachDistance = 80f;
+        public float LineSpacing = 40f;
+
+        /// <summary>Speed of short moves: along a line, into a berth, into a bay.</summary>
+        public float GlideSpeed = 30f;
+
         public float BerthSpacing = 20f;
         public float MaintenanceSpeed = 90f;
+        public int MaxMaintenanceShips = 256;
+
+        /// <summary>Free points for shuttles with only one dock: this band of radii around the ship.</summary>
+        public float PointMinRadius = 1200f;
+        public float PointMaxRadius = 2500f;
 
         public float StepSeconds => 1f / TickRate;
 
@@ -46,11 +67,15 @@ namespace Mothership.Sim
             Require(TickRate > 0, "TickRate must be positive.");
             Require(StartCivilians >= 0 && StartCivilians <= MaxCivilians, "StartCivilians must be within 0..MaxCivilians.");
             Require(MinSpeed > 0f && MinSpeed <= MaxSpeed, "Speeds must be positive, with MinSpeed <= MaxSpeed.");
+            Require(SmallShare >= 0f && MediumShare >= 0f && SmallShare + MediumShare <= 1f, "Size shares must lie in 0..1.");
+            Require(RestMinSeconds >= 0f && RestMinSeconds <= RestMaxSeconds, "Rest times must be ordered.");
             Require(AsteroidFields > 0 && AsteroidsPerField > 0, "There must be asteroids.");
             Require(FieldMinRadius > 0f && FieldMinRadius <= FieldMaxRadius, "Field radii must be ordered.");
             Require(MiningSeconds >= 0f && CargoPerTrip > 0, "Mining needs a time >= 0 and a cargo > 0.");
             Require(FuelSeconds > 0f && RefuelThreshold >= 0f && RefuelThreshold < 1f, "Fuel settings are out of range.");
-            Require(MaintenanceSpeed > 0f && HoldingSpeed > 0f, "Speeds must be positive.");
+            Require(MaintenanceSpeed > 0f && GlideSpeed > 0f, "Speeds must be positive.");
+            Require(MaxMaintenanceShips > 0, "MaxMaintenanceShips must be positive.");
+            Require(PointMinRadius > 0f && PointMinRadius <= PointMaxRadius, "Point radii must be ordered.");
         }
 
         private static void Require(bool condition, string message)

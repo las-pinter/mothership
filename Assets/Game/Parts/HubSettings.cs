@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Mothership.Game.Parts
 {
-    /// <summary>Hub numbers that do not belong to a part: population, speeds, asteroids, mining and fuel.</summary>
+    /// <summary>Hub numbers that do not belong to a part: population, sizes, rest, speeds, asteroids, mining and fuel.</summary>
     [CreateAssetMenu(menuName = "Mothership/Hub Settings", fileName = "HubSettings")]
     public sealed class HubSettings : ScriptableObject
     {
@@ -12,6 +12,14 @@ namespace Mothership.Game.Parts
         public int maxCivilians = 2000;
         public float minSpeed = 40f;
         public float maxSpeed = 80f;
+
+        [Header("Civilians")]
+        [Tooltip("Share of Small civilians; Medium below; the rest are Large.")]
+        [Range(0f, 1f)] public float smallShare = 0.6f;
+        [Range(0f, 1f)] public float mediumShare = 0.3f;
+        [Tooltip("Jobless civilians rest docked between visits for a random time in this range.")]
+        public float restMinSeconds = 30f;
+        public float restMaxSeconds = 120f;
 
         [Header("Asteroids")]
         public int asteroidFields = 4;
@@ -42,6 +50,10 @@ namespace Mothership.Game.Parts
                 MaxCivilians = maxCivilians,
                 MinSpeed = minSpeed,
                 MaxSpeed = maxSpeed,
+                SmallShare = smallShare,
+                MediumShare = mediumShare,
+                RestMinSeconds = restMinSeconds,
+                RestMaxSeconds = restMaxSeconds,
                 AsteroidFields = asteroidFields,
                 AsteroidsPerField = asteroidsPerField,
                 FieldMinRadius = fieldMinRadius,

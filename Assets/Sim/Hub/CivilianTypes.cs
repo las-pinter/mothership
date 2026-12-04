@@ -2,24 +2,37 @@ namespace Mothership.Sim
 {
     public enum CivilianRole : byte
     {
-        Traffic,
+        /// <summary>No job: rests docked and makes visits from bay to bay.</summary>
+        Jobless,
         Miner,
         Shuttle,
     }
 
     public enum CivilianState : byte
     {
-        /// <summary>Flying background traffic.</summary>
-        Traffic,
+        /// <summary>Inside the mothership, resting or about to launch.</summary>
+        Docked,
 
-        /// <summary>On a route to a facility, an asteroid or a free point.</summary>
+        /// <summary>Inside, in a bay's launch queue.</summary>
+        WaitingLaunch,
+
+        /// <summary>Inside, in a bay slot, launching.</summary>
+        Launching,
+
+        /// <summary>On a route.</summary>
         Flying,
 
-        /// <summary>Circling near a facility, waiting for a berth.</summary>
+        /// <summary>In line on a facility's approach, waiting for a berth.</summary>
         Queued,
 
-        /// <summary>In a berth, being served.</summary>
+        /// <summary>In a facility berth, being served.</summary>
         Berthed,
+
+        /// <summary>In line on a bay's approach, waiting to land.</summary>
+        LandingLine,
+
+        /// <summary>In a bay slot, landing.</summary>
+        Landing,
 
         Mining,
 

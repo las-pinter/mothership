@@ -5,11 +5,12 @@ using System.Numerics;
 namespace Mothership.Sim
 {
     /// <summary>
-    /// The living hub around the mothership: a fixed population of civilian ships that only grows through
-    /// <see cref="AddCivilians"/>. Each civilian flies background traffic or takes the job with the most room:
-    /// miners (asteroid to drop-off) and shuttles (dock to dock). Job ships burn fuel, refuel below a threshold,
-    /// and strand when empty until a maintenance ship refuels them. The hub reads the ship tree and never
-    /// changes it. Fixed step; all randomness from its own seeded generator.
+    /// The living hub around the mothership. Civilians live docked inside and launch through bays. The
+    /// population is fixed and grows only through <see cref="AddCivilians"/>: newcomers fly in and dock.
+    /// Jobless civilians rest and visit from bay to bay; others take the job with the most room: miners
+    /// (stand-ins until built miners exist; they use military/utility bays) and shuttles (dock to dock).
+    /// Job ships burn fuel, refuel at depots or by docking, and strand when empty until a maintenance ship
+    /// refuels them. The hub reads the ship tree and never changes it. Fixed step, own seeded generator.
     /// </summary>
     public sealed partial class Hub
     {
@@ -17,17 +18,19 @@ namespace Mothership.Sim
         private const byte TargetFacility = 1;
         private const byte TargetAsteroid = 2;
         private const byte TargetPoint = 3;
+        private const byte TargetBay = 4;
 
         private readonly HubConfig _config;
         private readonly ShipTree _tree;
         private readonly SimRandom _random;
         private readonly float _dt;
-        private readonly Traffic _traffic;
         private readonly FacilityRegistry _registry;
+        private readonly BayRegistry _bays;
         private readonly List<Vector3> _asteroids = new List<Vector3>();
 
         private readonly CivilianRole[] _role;
         private readonly CivilianState[] _state;
+        private readonly SizeClass[] _size;
         private readonly float[] _speed;
         private readonly float[] _fuel;
         private readonly int[] _cargo;
@@ -37,10 +40,15 @@ namespace Mothership.Sim
         private readonly int[] _lastDock;
         private readonly int[] _rescuer;
 
-        private readonly List<int> _released = new List<int>();
-        private readonly List<(int Ship, int Node)> _finished = new List<(int Ship, int Node)>();
+        private readonly List<int> _releasedFacility = new List<int>();
+        private readonly List<int> _releasedOutside = new List<int>();
+        private readonly List<int> _releasedInside = new List<int>();
+        private readonly List<(int Ship, int Node)> _served = new List<(int Ship, int Node)>();
+        private readonly List<(int Ship, int Bay)> _launched = new List<(int Ship, int Bay)>();
+        private readonly List<(int Ship, int Bay)> _landed = new List<(int Ship, int Bay)>();
         private int _treeVersion = -1;
         private bool _needsRebalance = true;
+        private bool _maintenanceOutOfDate;
         private float _clearance;
 
         public Hub(HubConfig config, ShipTree tree)
@@ -56,6 +64,7 @@ namespace Mothership.Sim
             PreviousPositions = new Vector3[capacity];
             _role = new CivilianRole[capacity];
             _state = new CivilianState[capacity];
+            _size = new SizeClass[capacity];
             _speed = new float[capacity];
             _fuel = new float[capacity];
             _cargo = new int[capacity];
@@ -65,10 +74,21 @@ namespace Mothership.Sim
             _lastDock = new int[capacity];
             _rescuer = new int[capacity];
 
-            _traffic = new Traffic(config.Traffic, capacity, new SimRandom(config.Seed ^ 0x9E3779B97F4A7C15UL));
             _registry = new FacilityRegistry(capacity);
+            _bays = new BayRegistry(capacity + config.MaxMaintenanceShips);
+            _maintenanceSlotFree = new bool[config.MaxMaintenanceShips];
+            for (var i = 0; i < _maintenanceSlotFree.Length; i++)
+            {
+                _maintenanceSlotFree[i] = true;
+            }
+
             PlaceAsteroids();
-            AddCivilians(config.StartCivilians);
+            for (var i = 0; i < config.StartCivilians; i++)
+            {
+                var ship = NewCivilian();
+                _state[ship] = CivilianState.Docked;
+                _timer[ship] = _random.Range(0f, config.RestMaxSeconds); // the first launches start at once
+            }
         }
 
         public long Tick { get; private set; }
@@ -76,23 +96,27 @@ namespace Mothership.Sim
         public int Capacity => _config.MaxCivilians;
         public long Resources { get; private set; }
 
-        /// <summary>Civilian positions after the last step (entries 0..Count-1).</summary>
+        /// <summary>Civilian positions after the last step (entries 0..Count-1; meaningful while visible).</summary>
         public Vector3[] Positions { get; }
 
         /// <summary>Civilian positions before the last step, for interpolation.</summary>
         public Vector3[] PreviousPositions { get; }
 
         public IReadOnlyList<Vector3> Asteroids => _asteroids;
-        public IReadOnlyList<Lane> Lanes => _traffic.Lanes;
         public FacilityRegistry Facilities => _registry;
+        public BayRegistry Bays => _bays;
 
         public CivilianRole RoleOf(int ship) => _role[ship];
         public CivilianState StateOf(int ship) => _state[ship];
+        public SizeClass SizeOf(int ship) => _size[ship];
         public float FuelOf(int ship) => _fuel[ship];
         public int CargoOf(int ship) => _cargo[ship];
 
         /// <summary>The dock a shuttle was last served at, or -1.</summary>
         public int LastDockOf(int ship) => _lastDock[ship];
+
+        /// <summary>Whether the civilian is outside the mothership and should be drawn.</summary>
+        public bool IsVisible(int ship) => _state[ship] >= CivilianState.Flying;
 
         public int CountRole(CivilianRole role)
         {
@@ -122,33 +146,35 @@ namespace Mothership.Sim
             return n;
         }
 
-        /// <summary>Newcomers join the colony: they arrive as traffic and take jobs with room. Returns how many
+        /// <summary>Civilians inside the mothership (docked, waiting to launch, or launching).</summary>
+        public int CountInside()
+        {
+            var n = 0;
+            for (var ship = 0; ship < Count; ship++)
+            {
+                if (!IsVisible(ship))
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
+        /// <summary>Newcomers join the colony: they fly in from the edge of the area and dock. Returns how many
         /// joined; the population never passes the configured maximum.</summary>
         public int AddCivilians(int count)
         {
             var added = 0;
-            var limit = 0.8f * _config.Traffic.HeightBand;
             while (added < count && Count < Capacity)
             {
-                var ship = Count++;
-                var polar = new Vector3(
-                    _random.Range(0f, 2f * MathF.PI),
-                    _random.Range(_config.Traffic.TripMinRadius, _config.Traffic.TripMaxRadius),
-                    _random.Range(-limit, limit));
-                Positions[ship] = PreviousPositions[ship] = Polar.ToWorld(polar);
-                _speed[ship] = _random.Range(_config.MinSpeed, _config.MaxSpeed);
-                _fuel[ship] = 1f;
-                _lastDock[ship] = -1;
-                _rescuer[ship] = -1;
-                _role[ship] = CivilianRole.Traffic;
-                _state[ship] = CivilianState.Traffic;
-                _traffic.Join(ship, Positions[ship], _speed[ship]);
+                var ship = NewCivilian();
+                var angle = _random.Range(0f, 2f * MathF.PI);
+                var height = _random.Range(-0.5f, 0.5f) * _config.HeightBand;
+                Positions[ship] = PreviousPositions[ship] = Polar.ToWorld(new Vector3(angle, _config.ArrivalRadius, height));
+                _state[ship] = CivilianState.Flying;
+                GoLand(ship);
                 added++;
-            }
-
-            if (added > 0)
-            {
-                _needsRebalance = true;
             }
 
             return added;
@@ -157,16 +183,7 @@ namespace Mothership.Sim
         public void Step()
         {
             Array.Copy(Positions, PreviousPositions, Count);
-
-            if (_tree.Version != _treeVersion)
-            {
-                _treeVersion = _tree.Version;
-                _clearance = _tree.Extent() + _config.ClearanceMargin;
-                _released.Clear();
-                _registry.Sync(_tree, _released);
-                SyncMaintenance();
-                _needsRebalance = true;
-            }
+            SyncWithTree();
 
             if (_needsRebalance)
             {
@@ -174,24 +191,32 @@ namespace Mothership.Sim
                 Rebalance();
             }
 
-            foreach (var ship in _released)
+            HandleReleased();
+            if (_maintenanceOutOfDate)
             {
-                if (_role[ship] != CivilianRole.Traffic && _state[ship] != CivilianState.Stranded)
-                {
-                    Decide(ship);
-                }
+                _maintenanceOutOfDate = false;
+                SyncMaintenance();
             }
 
-            _released.Clear();
-
-            _finished.Clear();
-            _registry.Step(_dt, _finished);
-            foreach (var (ship, node) in _finished)
+            _served.Clear();
+            _registry.Step(_dt, _served);
+            foreach (var (ship, node) in _served)
             {
                 ServiceDone(ship, node);
             }
 
-            _traffic.Step(_dt, Positions);
+            _launched.Clear();
+            _landed.Clear();
+            _bays.Step(_dt, _launched, _landed);
+            foreach (var (ship, bay) in _launched)
+            {
+                if (ship >= Capacity) { MaintenanceLaunched(ship, bay); } else { Launched(ship, bay); }
+            }
+
+            foreach (var (ship, _) in _landed)
+            {
+                if (ship >= Capacity) { MaintenanceLanded(ship); } else { Landed(ship); }
+            }
 
             for (var ship = 0; ship < Count; ship++)
             {
@@ -200,6 +225,76 @@ namespace Mothership.Sim
 
             StepMaintenance();
             Tick++;
+        }
+
+        private int NewCivilian()
+        {
+            var ship = Count++;
+            var pick = _random.NextFloat();
+            _size[ship] = pick < _config.SmallShare ? SizeClass.Small
+                : pick < _config.SmallShare + _config.MediumShare ? SizeClass.Medium
+                : SizeClass.Large;
+            _speed[ship] = _random.Range(_config.MinSpeed, _config.MaxSpeed);
+            _fuel[ship] = 1f;
+            _lastDock[ship] = -1;
+            _rescuer[ship] = -1;
+            _role[ship] = CivilianRole.Jobless;
+            return ship;
+        }
+
+        private void SyncWithTree()
+        {
+            if (_tree.Version == _treeVersion)
+            {
+                return;
+            }
+
+            _treeVersion = _tree.Version;
+            _clearance = _tree.Extent() + _config.ClearanceMargin;
+            _registry.Sync(_tree, _releasedFacility);
+            _bays.Sync(_tree, _releasedOutside, _releasedInside);
+            _maintenanceOutOfDate = true; // synced after the released ships are handled, so no slot id is reused early
+            _needsRebalance = true;
+        }
+
+        private void HandleReleased()
+        {
+            foreach (var ship in _releasedFacility)
+            {
+                if (_role[ship] != CivilianRole.Jobless && _state[ship] != CivilianState.Stranded)
+                {
+                    Decide(ship);
+                }
+            }
+
+            foreach (var ship in _releasedOutside)
+            {
+                if (ship >= Capacity)
+                {
+                    MaintenanceGoLand(ship);
+                }
+                else if (_state[ship] != CivilianState.Stranded)
+                {
+                    GoLand(ship);
+                }
+            }
+
+            foreach (var ship in _releasedInside)
+            {
+                if (ship >= Capacity)
+                {
+                    MaintenanceReleasedInside(ship);
+                }
+                else
+                {
+                    _state[ship] = CivilianState.Docked; // asks for another bay on its next tick
+                    _timer[ship] = 0f;
+                }
+            }
+
+            _releasedFacility.Clear();
+            _releasedOutside.Clear();
+            _releasedInside.Clear();
         }
 
         private void PlaceAsteroids()
@@ -220,62 +315,111 @@ namespace Mothership.Sim
             }
         }
 
-        /// <summary>Gives each civilian the job with the most room (Q10): demotes job ships beyond the room
-        /// their facilities make, then promotes traffic ships while room is left. Stranded ships keep their job.</summary>
+        /// <summary>Job room per role for a ship of this size: miners need drop-off room and a military/utility bay
+        /// that fits them, shuttles dock room and any bay that fits them.</summary>
+        private int Room(CivilianRole role, SizeClass size)
+        {
+            switch (role)
+            {
+                case CivilianRole.Miner:
+                    return _bays.Any(size, utility: true) ? _registry.JobRoom(FacilityType.DropOff) : 0;
+                case CivilianRole.Shuttle:
+                    return _bays.Any(size, utility: false) ? _registry.JobRoom(FacilityType.Dock) : 0;
+                default:
+                    return 0;
+            }
+        }
+
+        /// <summary>Gives civilians the job with the most room: demotes job ships beyond the room, then
+        /// promotes resting civilians while room is left. Stranded ships keep their job until rescued.</summary>
         private void Rebalance()
         {
-            var room = new[] { 0, _registry.JobRoom(FacilityType.DropOff), _registry.JobRoom(FacilityType.Dock) };
-            var count = new[] { 0, CountRole(CivilianRole.Miner), CountRole(CivilianRole.Shuttle) };
+            var minerRoom = _registry.JobRoom(FacilityType.DropOff);
+            var shuttleRoom = _registry.JobRoom(FacilityType.Dock);
+            var miners = CountRole(CivilianRole.Miner);
+            var shuttles = CountRole(CivilianRole.Shuttle);
 
-            for (var role = 1; role <= 2; role++)
+            for (var ship = Count - 1; ship >= 0; ship--)
             {
-                for (var ship = Count - 1; ship >= 0 && count[role] > room[role]; ship--)
+                if (_state[ship] == CivilianState.Stranded)
                 {
-                    if ((int)_role[ship] == role && _state[ship] != CivilianState.Stranded)
-                    {
-                        Demote(ship);
-                        count[role]--;
-                    }
+                    continue;
+                }
+
+                if (_role[ship] == CivilianRole.Miner && (miners > minerRoom || !_bays.Any(_size[ship], utility: true)))
+                {
+                    Demote(ship);
+                    miners--;
+                }
+                else if (_role[ship] == CivilianRole.Shuttle && (shuttles > shuttleRoom || !_bays.Any(_size[ship], utility: false)))
+                {
+                    Demote(ship);
+                    shuttles--;
                 }
             }
 
             for (var ship = 0; ship < Count; ship++)
             {
-                var freeMiners = room[1] - count[1];
-                var freeShuttles = room[2] - count[2];
-                if (freeMiners <= 0 && freeShuttles <= 0)
-                {
-                    break;
-                }
-
-                if (_role[ship] != CivilianRole.Traffic)
+                if (_role[ship] != CivilianRole.Jobless || _state[ship] != CivilianState.Docked)
                 {
                     continue;
                 }
 
-                var role = freeMiners >= freeShuttles ? CivilianRole.Miner : CivilianRole.Shuttle;
-                Promote(ship, role);
-                count[(int)role]++;
+                var freeMiners = Room(CivilianRole.Miner, _size[ship]) - miners;
+                var freeShuttles = Room(CivilianRole.Shuttle, _size[ship]) - shuttles;
+                if (freeMiners <= 0 && freeShuttles <= 0)
+                {
+                    if (minerRoom - miners <= 0 && shuttleRoom - shuttles <= 0)
+                    {
+                        break; // no room for anyone
+                    }
+
+                    continue; // no room for this ship's size
+                }
+
+                if (freeMiners >= freeShuttles)
+                {
+                    _role[ship] = CivilianRole.Miner;
+                    miners++;
+                }
+                else
+                {
+                    _role[ship] = CivilianRole.Shuttle;
+                    shuttles++;
+                }
+
+                _cargo[ship] = 0;
+                _lastDock[ship] = -1;
             }
         }
 
-        private void Promote(int ship, CivilianRole role)
-        {
-            _traffic.Leave(ship);
-            _role[ship] = role;
-            _cargo[ship] = 0;
-            _lastDock[ship] = -1;
-            Decide(ship);
-        }
-
+        /// <summary>A job ends: inside, the ship simply rests; outside, it flies to a bay and docks.</summary>
         private void Demote(int ship)
         {
-            _registry.Cancel(ship);
-            _role[ship] = CivilianRole.Traffic;
-            _state[ship] = CivilianState.Traffic;
+            _role[ship] = CivilianRole.Jobless;
             _cargo[ship] = 0;
-            _targetKind[ship] = TargetNone;
-            _traffic.Join(ship, Positions[ship], _speed[ship]);
+            _registry.Cancel(ship);
+            switch (_state[ship])
+            {
+                case CivilianState.Docked:
+                    _timer[ship] = RestTime();
+                    break;
+                case CivilianState.WaitingLaunch:
+                case CivilianState.Launching:
+                    break; // it launches as a visitor
+                case CivilianState.LandingLine:
+                case CivilianState.Landing:
+                    break; // already landing
+                default:
+                    if (_targetKind[ship] != TargetBay)
+                    {
+                        GoLand(ship);
+                    }
+
+                    break;
+            }
         }
+
+        private float RestTime() => _random.Range(_config.RestMinSeconds, _config.RestMaxSeconds);
     }
 }
