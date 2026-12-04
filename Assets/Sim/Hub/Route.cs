@@ -14,8 +14,7 @@ namespace Mothership.Sim
         private int _polarLeg;
         private int _leg;
         private float _speed;
-        private float _elapsed;
-        private float _duration;
+        private float _t;
 
         public bool Done => _leg >= _points - 1;
 
@@ -45,47 +44,72 @@ namespace Mothership.Sim
                 route.Length += route.LegLength(leg);
             }
 
-            route.StartLeg();
             return route;
         }
 
-        /// <summary>Moves along the route and returns the new position.</summary>
+        /// <summary>Moves along the route at its speed and returns the new position. On the polar sweep the
+        /// progress rate follows the local path rate, so the speed stays constant at every radius.</summary>
         public Vector3 Advance(float dt)
         {
             var remaining = dt;
-            while (!Done)
+            while (!Done && remaining > 0f)
             {
-                if (_elapsed + remaining < _duration)
+                var rate = LegRate(_leg, _t); // metres per unit of leg progress
+                if (rate < 1e-4f)
                 {
-                    _elapsed += remaining;
-                    return PositionOnLeg(_elapsed / _duration);
+                    NextLeg();
+                    continue;
                 }
 
-                remaining -= _duration - _elapsed;
-                _leg++;
-                StartLeg();
+                var step = remaining * _speed / rate;
+                if (_t + step < 1f)
+                {
+                    // Midpoint correction: the rate halfway through the step.
+                    var t = _t + remaining * _speed / LegRate(_leg, _t + 0.5f * step);
+                    if (t < 1f)
+                    {
+                        _t = t;
+                        return PositionOnLeg(_t);
+                    }
+                }
+
+                remaining -= (1f - _t) * rate / _speed;
+                NextLeg();
             }
 
-            return Destination;
+            return Done ? Destination : PositionOnLeg(_t);
         }
 
-        private void StartLeg()
+        private void NextLeg()
         {
-            _elapsed = 0f;
-            if (Done)
-            {
-                _duration = 0f;
-                return;
-            }
-
-            _duration = MathF.Max(1e-4f, LegLength(_leg) / _speed);
+            _leg++;
+            _t = 0f;
         }
 
         private float LegLength(int leg)
         {
+            if (leg != _polarLeg)
+            {
+                return Vector3.Distance(Point(leg), Point(leg + 1));
+            }
+
+            // Midpoint rule over the sweep.
+            const int samples = 8;
+            var length = 0f;
+            for (var i = 0; i < samples; i++)
+            {
+                length += LegRate(leg, (i + 0.5f) / samples);
+            }
+
+            return length / samples;
+        }
+
+        /// <summary>Path length per unit of progress at <paramref name="t"/> along a leg.</summary>
+        private float LegRate(int leg, float t)
+        {
             var a = Point(leg);
             var b = Point(leg + 1);
-            return leg == _polarLeg ? Polar.PathLength(Polar.FromWorld(a), Polar.FromWorld(b)) : Vector3.Distance(a, b);
+            return leg == _polarLeg ? Polar.Rate(Polar.FromWorld(a), Polar.FromWorld(b), t) : Vector3.Distance(a, b);
         }
 
         private Vector3 PositionOnLeg(float t)

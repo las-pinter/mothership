@@ -38,6 +38,16 @@ namespace Mothership.Sim
             return MathF.Sqrt(arc * arc + dr * dr + dh * dh);
         }
 
+        /// <summary>Path length per unit of <see cref="Lerp"/> progress at <paramref name="t"/>.</summary>
+        public static float Rate(Vector3 from, Vector3 to, float t)
+        {
+            var radius = from.Y + (to.Y - from.Y) * t;
+            var arc = ShortestAngle(from.X, to.X) * radius;
+            var dr = to.Y - from.Y;
+            var dh = to.Z - from.Z;
+            return MathF.Sqrt(arc * arc + dr * dr + dh * dh);
+        }
+
         public static float ShortestAngle(float from, float to)
         {
             var delta = (to - from) % (2f * MathF.PI);
