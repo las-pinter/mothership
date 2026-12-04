@@ -11,12 +11,12 @@ namespace Mothership.Game.Sandbox
 {
     /// <summary>
     /// The live sandbox: runs the hub around the ship the builder holds at a fixed 30 Hz, draws civilians,
-    /// maintenance ships and asteroids with instancing, and shows the top bar. B toggles build mode.
+    /// maintenance ships and asteroids with instancing, and shows the top bar. B toggles build mode; Space pauses;
+    /// + and - (main keys or keypad) change the speed between 1x, 2x and 4x.
     /// </summary>
     public sealed class SandboxGame : MonoBehaviour
     {
         private const int BatchSize = 1023;
-        private const int MaxStepsPerFrame = 5;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] private ShipBuilder builder;
@@ -30,7 +30,7 @@ namespace Mothership.Game.Sandbox
         private Hub _hub;
         private Mesh _cube;
         private Matrix4x4[] _asteroids;
-        private float _accumulator;
+        private TimeControl _clock;
         private double _stepMs;
         private float _smoothedDelta = 1f / 60f;
 
@@ -44,10 +44,14 @@ namespace Mothership.Game.Sandbox
         public World World => _world;
         public Hub Hub => _hub;
 
+        /// <summary>Pause and speed.</summary>
+        public TimeControl Clock => _clock;
+
         private void Start()
         {
             _world = new World(settings.ToSim(), builder.Tree);
             _hub = _world.Hub;
+            _clock = new TimeControl(_world.StepSeconds);
             _cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             var random = new System.Random(7); // presentation only: asteroid sizes and spins
             _asteroids = new Matrix4x4[_hub.Asteroids.Count];
@@ -71,20 +75,34 @@ namespace Mothership.Game.Sandbox
         private void Update()
         {
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.bKey.wasPressedThisFrame)
+            if (keyboard != null)
             {
-                builder.BuildMode = !builder.BuildMode;
+                if (keyboard.bKey.wasPressedThisFrame)
+                {
+                    builder.BuildMode = !builder.BuildMode;
+                }
+
+                if (keyboard.spaceKey.wasPressedThisFrame)
+                {
+                    _clock.TogglePause();
+                }
+
+                if (keyboard.equalsKey.wasPressedThisFrame || keyboard.numpadPlusKey.wasPressedThisFrame)
+                {
+                    _clock.Faster();
+                }
+
+                if (keyboard.minusKey.wasPressedThisFrame || keyboard.numpadMinusKey.wasPressedThisFrame)
+                {
+                    _clock.Slower();
+                }
             }
 
-            var step = 1f / 30f;
-            _accumulator += Time.deltaTime;
-            var steps = 0;
+            var steps = _clock.StepsFor(Time.deltaTime);
             var watch = Stopwatch.StartNew();
-            while (_accumulator >= step && steps < MaxStepsPerFrame)
+            for (var i = 0; i < steps; i++)
             {
                 _world.Step();
-                _accumulator -= step;
-                steps++;
             }
 
             if (steps > 0)
@@ -92,12 +110,7 @@ namespace Mothership.Game.Sandbox
                 _stepMs = watch.Elapsed.TotalMilliseconds; // all sim steps of this frame
             }
 
-            if (steps == MaxStepsPerFrame)
-            {
-                _accumulator = 0f; // too far behind: drop time rather than spiral
-            }
-
-            Draw(_accumulator / step);
+            Draw(_clock.Alpha);
             _smoothedDelta = Mathf.Lerp(_smoothedDelta, Time.unscaledDeltaTime, 0.05f);
         }
 
@@ -213,6 +226,7 @@ namespace Mothership.Game.Sandbox
                 builder.BuildMode = !builder.BuildMode;
             }
 
+            GUILayout.Label(_clock.Paused ? "PAUSED (Space)" : $"Speed {_clock.Speed}x (+/-)", GUILayout.Width(110));
             GUILayout.Label($"FPS {1f / _smoothedDelta:F0}   sim {_stepMs:F2} ms/frame");
             GUILayout.EndHorizontal();
             GUILayout.EndArea();

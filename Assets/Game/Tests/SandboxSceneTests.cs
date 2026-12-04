@@ -47,6 +47,19 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Paused_TheTickStays_UntilResumed()
+        {
+            _game.Clock.TogglePause();
+            var tick = _game.World.Tick;
+            yield return new WaitForSeconds(0.5f);
+            Assert.That(_game.World.Tick, Is.EqualTo(tick));
+
+            _game.Clock.TogglePause();
+            yield return new WaitForSeconds(0.5f);
+            Assert.That(_game.World.Tick, Is.GreaterThan(tick));
+        }
+
+        [UnityTest]
         public IEnumerator Sandbox_TicksWithAHundredCivilians()
         {
             var start = _game.Hub.Tick;
