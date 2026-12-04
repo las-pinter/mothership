@@ -85,7 +85,7 @@ namespace Mothership.Sim
             var bay = _bays.ChooseLanding(Positions[ship], _speed[ship], _size[ship], IsUtility(ship));
             if (bay < 0)
             {
-                _route[ship] = Route.Plan(Positions[ship], Positions[ship], _clearance, _speed[ship]);
+                _route[ship] = Route.Plan(Positions[ship], Positions[ship], _world.Clearance, _speed[ship]);
                 _targetKind[ship] = TargetPoint;
                 _state[ship] = CivilianState.Flying;
                 return;
@@ -99,7 +99,7 @@ namespace Mothership.Sim
             _registry.Cancel(ship);
             _bays.Cancel(ship);
             _bays.ReserveLanding(bay, ship, _size[ship]);
-            _route[ship] = Route.Plan(Positions[ship], BayLineSpot(bay, 0), _clearance, _speed[ship]);
+            _route[ship] = Route.Plan(Positions[ship], BayLineSpot(bay, 0), _world.Clearance, _speed[ship]);
             _targetKind[ship] = TargetBay;
             _state[ship] = CivilianState.Flying;
         }
@@ -200,7 +200,7 @@ namespace Mothership.Sim
                 return;
             }
 
-            var route = Route.Plan(Positions[ship], target, _clearance, _speed[ship]);
+            var route = Route.Plan(Positions[ship], target, _world.Clearance, _speed[ship]);
             var fuelAfter = _fuel[ship] - route.Length / _speed[ship] / _config.FuelSeconds;
             if (fuelAfter < _config.RefuelThreshold && _fuel[ship] < 0.999f && TryRefuel(ship))
             {
@@ -224,7 +224,7 @@ namespace Mothership.Sim
             if (node >= 0)
             {
                 _registry.Reserve(node, ship);
-                _route[ship] = Route.Plan(Positions[ship], FacilityLineSpot(node, 0), _clearance, _speed[ship]);
+                _route[ship] = Route.Plan(Positions[ship], FacilityLineSpot(node, 0), _world.Clearance, _speed[ship]);
                 _targetKind[ship] = TargetFacility;
                 _state[ship] = CivilianState.Flying;
                 return true;
@@ -362,12 +362,12 @@ namespace Mothership.Sim
             }
         }
 
-        private void ServiceDone(int ship, int node)
+        internal void ServiceDone(int ship, int node)
         {
             switch (_registry.Get(node).Def.Type)
             {
                 case FacilityType.DropOff:
-                    Resources += _cargo[ship];
+                    _world.AddResources(_cargo[ship]);
                     _cargo[ship] = 0;
                     break;
                 case FacilityType.Refuel:
@@ -381,25 +381,7 @@ namespace Mothership.Sim
             Decide(ship);
         }
 
-        private Vector3 NearestAsteroid(Vector3 from)
-        {
-            // Nearest field (by its first asteroid), then a random rock in it.
-            var perField = _config.AsteroidsPerField;
-            var bestField = 0;
-            var best = float.PositiveInfinity;
-            for (var field = 0; field < _config.AsteroidFields; field++)
-            {
-                var d = Vector3.DistanceSquared(from, _asteroids[field * perField]);
-                if (d < best)
-                {
-                    best = d;
-                    bestField = field;
-                }
-            }
-
-            var rock = Math.Min(perField - 1, (int)(_random.NextFloat() * perField));
-            return _asteroids[bestField * perField + rock];
-        }
+        private Vector3 NearestAsteroid(Vector3 from) => _world.NearestAsteroid(from, _random);
 
         private Vector3 RandomPoint()
         {

@@ -56,6 +56,9 @@ namespace Mothership.Sim
         public float MaintenanceSpeed = 90f;
         public int MaxMaintenanceShips = 256;
 
+        /// <summary>Player ships at most, docked and outside.</summary>
+        public int MaxPlayerShips = 100;
+
         /// <summary>Free points for shuttles with only one dock: this band of radii around the ship.</summary>
         public float PointMinRadius = 1200f;
         public float PointMaxRadius = 2500f;
@@ -75,6 +78,7 @@ namespace Mothership.Sim
             Require(FuelSeconds > 0f && RefuelThreshold >= 0f && RefuelThreshold < 1f, "Fuel settings are out of range.");
             Require(MaintenanceSpeed > 0f && GlideSpeed > 0f, "Speeds must be positive.");
             Require(MaxMaintenanceShips > 0, "MaxMaintenanceShips must be positive.");
+            Require(MaxPlayerShips >= 0, "MaxPlayerShips must not be negative.");
             Require(PointMinRadius > 0f && PointMinRadius <= PointMaxRadius, "Point radii must be ordered.");
         }
 

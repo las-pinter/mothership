@@ -53,7 +53,7 @@ namespace Mothership.Sim.Tests.Hub
                 }
             }
 
-            return (tree, new Mothership.Sim.Hub(config, tree));
+            return (tree, new World(config, tree).Hub);
         }
 
         public static void Run(Mothership.Sim.Hub hub, float seconds, Action<Mothership.Sim.Hub> eachTick = null)
@@ -61,7 +61,7 @@ namespace Mothership.Sim.Tests.Hub
             var ticks = (int)(seconds * 30f);
             for (var i = 0; i < ticks; i++)
             {
-                hub.Step();
+                hub.World.Step();
                 eachTick?.Invoke(hub);
             }
         }

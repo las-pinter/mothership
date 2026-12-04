@@ -249,7 +249,7 @@ namespace Mothership.Sim
             }
 
             m.State = MaintenanceState.Outbound;
-            m.Route = Route.Plan(m.Position, Positions[m.Target], _clearance, _config.MaintenanceSpeed);
+            m.Route = Route.Plan(m.Position, Positions[m.Target], _world.Clearance, _config.MaintenanceSpeed);
         }
 
         private void MaintenanceLanded(int bayShip)
@@ -274,12 +274,12 @@ namespace Mothership.Sim
             m.HasBay = bay >= 0;
             if (bay < 0)
             {
-                m.Route = Route.Plan(m.Position, m.Position, _clearance, _config.MaintenanceSpeed);
+                m.Route = Route.Plan(m.Position, m.Position, _world.Clearance, _config.MaintenanceSpeed);
                 return;
             }
 
             _bays.ReserveLanding(bay, bayShip, MaintenanceSize);
-            m.Route = Route.Plan(m.Position, BayLineSpot(bay, 0), _clearance, _config.MaintenanceSpeed);
+            m.Route = Route.Plan(m.Position, BayLineSpot(bay, 0), _world.Clearance, _config.MaintenanceSpeed);
         }
 
         /// <summary>Its bay was removed while it waited inside: it stays docked; its rescue goes to the next

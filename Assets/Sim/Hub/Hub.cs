@@ -10,7 +10,8 @@ namespace Mothership.Sim
     /// Jobless civilians rest and visit from bay to bay; others take the job with the most room: miners
     /// (stand-ins until built miners exist; they use military/utility bays) and shuttles (dock to dock).
     /// Job ships burn fuel, refuel at depots or by docking, and strand when empty until a maintenance ship
-    /// refuels them. The hub reads the ship tree and never changes it. Fixed step, own seeded generator.
+    /// refuels them. The hub lives in a <see cref="World"/>, which owns the registries and the step order; it
+    /// never changes the ship tree. Own seeded generator.
     /// </summary>
     public sealed partial class Hub
     {
@@ -20,13 +21,12 @@ namespace Mothership.Sim
         private const byte TargetPoint = 3;
         private const byte TargetBay = 4;
 
+        private readonly World _world;
         private readonly HubConfig _config;
-        private readonly ShipTree _tree;
         private readonly SimRandom _random;
         private readonly float _dt;
         private readonly FacilityRegistry _registry;
         private readonly BayRegistry _bays;
-        private readonly List<Vector3> _asteroids = new List<Vector3>();
 
         private readonly CivilianRole[] _role;
         private readonly CivilianState[] _state;
@@ -40,22 +40,13 @@ namespace Mothership.Sim
         private readonly int[] _lastDock;
         private readonly int[] _rescuer;
 
-        private readonly List<int> _releasedFacility = new List<int>();
-        private readonly List<int> _releasedOutside = new List<int>();
-        private readonly List<int> _releasedInside = new List<int>();
-        private readonly List<(int Ship, int Node)> _served = new List<(int Ship, int Node)>();
-        private readonly List<(int Ship, int Bay)> _launched = new List<(int Ship, int Bay)>();
-        private readonly List<(int Ship, int Bay)> _landed = new List<(int Ship, int Bay)>();
-        private int _treeVersion = -1;
         private bool _needsRebalance = true;
         private bool _maintenanceOutOfDate;
-        private float _clearance;
 
-        public Hub(HubConfig config, ShipTree tree)
+        internal Hub(World world, HubConfig config)
         {
-            _config = config ?? throw new ArgumentNullException(nameof(config));
-            _tree = tree ?? throw new ArgumentNullException(nameof(tree));
-            config.Validate();
+            _world = world;
+            _config = config;
             _random = new SimRandom(config.Seed);
             _dt = config.StepSeconds;
 
@@ -74,15 +65,14 @@ namespace Mothership.Sim
             _lastDock = new int[capacity];
             _rescuer = new int[capacity];
 
-            _registry = new FacilityRegistry(capacity);
-            _bays = new BayRegistry(capacity + config.MaxMaintenanceShips);
+            _registry = world.Facilities;
+            _bays = world.Bays;
             _maintenanceSlotFree = new bool[config.MaxMaintenanceShips];
             for (var i = 0; i < _maintenanceSlotFree.Length; i++)
             {
                 _maintenanceSlotFree[i] = true;
             }
 
-            PlaceAsteroids();
             for (var i = 0; i < config.StartCivilians; i++)
             {
                 var ship = NewCivilian();
@@ -91,10 +81,11 @@ namespace Mothership.Sim
             }
         }
 
-        public long Tick { get; private set; }
+        public World World => _world;
+        public long Tick => _world.Tick;
         public int Count { get; private set; }
         public int Capacity => _config.MaxCivilians;
-        public long Resources { get; private set; }
+        public long Resources => _world.Resources;
 
         /// <summary>Civilian positions after the last step (entries 0..Count-1; meaningful while visible).</summary>
         public Vector3[] Positions { get; }
@@ -102,7 +93,7 @@ namespace Mothership.Sim
         /// <summary>Civilian positions before the last step, for interpolation.</summary>
         public Vector3[] PreviousPositions { get; }
 
-        public IReadOnlyList<Vector3> Asteroids => _asteroids;
+        public IReadOnlyList<Vector3> Asteroids => _world.Asteroids;
         public FacilityRegistry Facilities => _registry;
         public BayRegistry Bays => _bays;
 
@@ -180,51 +171,50 @@ namespace Mothership.Sim
             return added;
         }
 
-        public void Step()
-        {
-            Array.Copy(Positions, PreviousPositions, Count);
-            SyncWithTree();
+        internal void BeginStep() => Array.Copy(Positions, PreviousPositions, Count);
 
+        /// <summary>The tree changed: maintenance ships follow their docks after the released ships are handled
+        /// (so no slot id is reused early), and jobs are rebalanced.</summary>
+        internal void TreeChanged()
+        {
+            _maintenanceOutOfDate = true;
+            _needsRebalance = true;
+        }
+
+        internal void AfterSync(List<int> releasedFacility, List<int> releasedOutside, List<int> releasedInside)
+        {
             if (_needsRebalance)
             {
                 _needsRebalance = false;
                 Rebalance();
             }
 
-            HandleReleased();
+            HandleReleased(releasedFacility, releasedOutside, releasedInside);
             if (_maintenanceOutOfDate)
             {
                 _maintenanceOutOfDate = false;
                 SyncMaintenance();
             }
+        }
 
-            _served.Clear();
-            _registry.Step(_dt, _served);
-            foreach (var (ship, node) in _served)
-            {
-                ServiceDone(ship, node);
-            }
+        internal void OnLaunched(int ship, int bay)
+        {
+            if (ship >= Capacity) { MaintenanceLaunched(ship, bay); } else { Launched(ship, bay); }
+        }
 
-            _launched.Clear();
-            _landed.Clear();
-            _bays.Step(_dt, _launched, _landed);
-            foreach (var (ship, bay) in _launched)
-            {
-                if (ship >= Capacity) { MaintenanceLaunched(ship, bay); } else { Launched(ship, bay); }
-            }
+        internal void OnLanded(int ship)
+        {
+            if (ship >= Capacity) { MaintenanceLanded(ship); } else { Landed(ship); }
+        }
 
-            foreach (var (ship, _) in _landed)
-            {
-                if (ship >= Capacity) { MaintenanceLanded(ship); } else { Landed(ship); }
-            }
-
+        internal void StepShips()
+        {
             for (var ship = 0; ship < Count; ship++)
             {
                 StepCivilian(ship);
             }
 
             StepMaintenance();
-            Tick++;
         }
 
         private int NewCivilian()
@@ -242,33 +232,23 @@ namespace Mothership.Sim
             return ship;
         }
 
-        private void SyncWithTree()
+        private void HandleReleased(List<int> releasedFacility, List<int> releasedOutside, List<int> releasedInside)
         {
-            if (_tree.Version == _treeVersion)
+            foreach (var ship in releasedFacility)
             {
-                return;
-            }
-
-            _treeVersion = _tree.Version;
-            _clearance = _tree.Extent() + _config.ClearanceMargin;
-            _registry.Sync(_tree, _releasedFacility);
-            _bays.Sync(_tree, _releasedOutside, _releasedInside);
-            _maintenanceOutOfDate = true; // synced after the released ships are handled, so no slot id is reused early
-            _needsRebalance = true;
-        }
-
-        private void HandleReleased()
-        {
-            foreach (var ship in _releasedFacility)
-            {
-                if (_role[ship] != CivilianRole.Jobless && _state[ship] != CivilianState.Stranded)
+                if (ship < Capacity && _role[ship] != CivilianRole.Jobless && _state[ship] != CivilianState.Stranded)
                 {
                     Decide(ship);
                 }
             }
 
-            foreach (var ship in _releasedOutside)
+            foreach (var ship in releasedOutside)
             {
+                if (ship >= _world.PlayerBase)
+                {
+                    continue;
+                }
+
                 if (ship >= Capacity)
                 {
                     MaintenanceGoLand(ship);
@@ -279,8 +259,13 @@ namespace Mothership.Sim
                 }
             }
 
-            foreach (var ship in _releasedInside)
+            foreach (var ship in releasedInside)
             {
+                if (ship >= _world.PlayerBase)
+                {
+                    continue;
+                }
+
                 if (ship >= Capacity)
                 {
                     MaintenanceReleasedInside(ship);
@@ -289,28 +274,6 @@ namespace Mothership.Sim
                 {
                     _state[ship] = CivilianState.Docked; // asks for another bay on its next tick
                     _timer[ship] = 0f;
-                }
-            }
-
-            _releasedFacility.Clear();
-            _releasedOutside.Clear();
-            _releasedInside.Clear();
-        }
-
-        private void PlaceAsteroids()
-        {
-            for (var field = 0; field < _config.AsteroidFields; field++)
-            {
-                var angle = 2f * MathF.PI * (field + _random.Range(0f, 0.5f)) / _config.AsteroidFields;
-                var radius = _random.Range(_config.FieldMinRadius, _config.FieldMaxRadius);
-                var centre = Polar.ToWorld(new Vector3(angle, radius, 0f));
-                for (var i = 0; i < _config.AsteroidsPerField; i++)
-                {
-                    var offset = new Vector3(
-                        _random.Range(-1f, 1f) * _config.FieldSpread,
-                        _random.Range(-0.5f, 0.5f) * _config.FieldSpread,
-                        _random.Range(-1f, 1f) * _config.FieldSpread);
-                    _asteroids.Add(centre + offset);
                 }
             }
         }

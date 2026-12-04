@@ -13,7 +13,7 @@ namespace Mothership.Sim.Tests.Hub
         public void Jobs_GoToTheRoleWithTheMostRoom()
         {
             var (_, hub) = Setup(Config(start: 25, allSmall: true), (Starboard, DropOff(20)), (Port, Dock(12)), (Top, LaunchBay()));
-            hub.Step();
+            hub.World.Step();
             // Miners until both have 12 free, then alternating: 8 + 9 miners, 8 shuttles.
             Assert.That(hub.CountRole(CivilianRole.Miner), Is.EqualTo(17));
             Assert.That(hub.CountRole(CivilianRole.Shuttle), Is.EqualTo(8));
@@ -76,7 +76,7 @@ namespace Mothership.Sim.Tests.Hub
             var (tree, hub) = Setup(Config(), (Starboard, DropOff(20)), (Top, LaunchBay()));
             Run(hub, 120f);
             tree.Detach(tree.Facilities().Single().Node);
-            hub.Step();
+            hub.World.Step();
             var resources = hub.Resources;
             Run(hub, 120f);
 
@@ -165,7 +165,7 @@ namespace Mothership.Sim.Tests.Hub
             var (_, hub) = Setup(Config(fuelSeconds: 600f), (Starboard, DropOff(20)), (Top, LaunchBay()));
             var lastFuel = new float[hub.Capacity];
             var lastState = new CivilianState[hub.Capacity];
-            hub.Step();
+            hub.World.Step();
             Run(hub, 200f, h =>
             {
                 for (var ship = 0; ship < h.Count; ship++)
@@ -251,7 +251,7 @@ namespace Mothership.Sim.Tests.Hub
         {
             var (_, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, DropOff(20)), (Port, Maintenance()), (Top, LaunchBay()));
             Assert.That(hub.MaintenanceCount, Is.EqualTo(0), "ships appear on the first step");
-            hub.Step();
+            hub.World.Step();
             Assert.That(hub.MaintenanceCount, Is.EqualTo(3));
             Assert.That(Enumerable.Range(0, 3).Select(hub.MaintenanceVisible), Has.All.False, "they start inside");
 
@@ -283,7 +283,7 @@ namespace Mothership.Sim.Tests.Hub
             var guard = 0;
             while (hub.CountState(CivilianState.Stranded) == 0 && guard++ < 30 * 600)
             {
-                hub.Step();
+                hub.World.Step();
                 if (hub.CountState(CivilianState.Stranded) > 0)
                 {
                     tree.Detach(tree.Bays().Single(b => b.Def.Class == BayClass.MilitaryUtility).Node);
@@ -335,12 +335,12 @@ namespace Mothership.Sim.Tests.Hub
             var guard = 0;
             while (Enumerable.Range(0, hub.Count).All(s => hub.RescuerOf(s) < 0) && guard++ < 30 * 600)
             {
-                hub.Step();
+                hub.World.Step();
             }
 
             Assert.That(Enumerable.Range(0, hub.Count).Any(s => hub.RescuerOf(s) >= 0), "a rescue started");
             tree.Detach(tree.Facilities().Single(f => f.Def.Type == FacilityType.Maintenance).Node);
-            hub.Step();
+            hub.World.Step();
 
             Assert.That(hub.MaintenanceCount, Is.EqualTo(0));
             Assert.That(Enumerable.Range(0, hub.Count).All(s => hub.RescuerOf(s) < 0));
@@ -370,14 +370,14 @@ namespace Mothership.Sim.Tests.Hub
             var guard = 0;
             while (!Enumerable.Range(0, hub.MaintenanceCount).Any(i => hub.MaintenanceStateOf(i) == MState.LandingLine) && guard++ < 30 * 900)
             {
-                hub.Step();
+                hub.World.Step();
             }
 
             Assert.That(guard, Is.LessThan(30 * 900), "a maintenance ship lined up to land");
             tree.Detach(tree.Facilities().Single(f => f.Def.Type == FacilityType.Maintenance).Node);
             tree.Detach(tree.Bays().Single(b => b.Def.Class == BayClass.MilitaryUtility).Node);
             Assert.That(tree.Attach(ShipTree.HullNode, Port, Maintenance(), out _), Is.EqualTo(AttachResult.Ok));
-            hub.Step();
+            hub.World.Step();
 
             Assert.That(hub.MaintenanceCount, Is.EqualTo(3));
             Assert.That(Enumerable.Range(0, 3).Select(hub.MaintenanceStateOf), Has.All.EqualTo(MState.Docked));

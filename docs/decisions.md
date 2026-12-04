@@ -45,6 +45,7 @@ Format: date, decision, who decided, why.
 | 2026-12-04 | Jobless civilians rest docked 30-120 s and then visit another bay; a job ends with the ship flying home to dock; newcomers fly in from 6 km and dock; docking refuels | Las | Purposeful traffic |
 | 2026-12-04 | Waiting ships hold on a line in front of the berth or bay (80 m out, 40 m apart) and glide at 30 m/s; no holding circle, no snaps. `BayRegistry` mirrors `FacilityRegistry`; `Traffic` is deleted | Agent | Smooth queues; one pattern for both registries |
 | 2026-12-04 | `Route` keeps a constant speed on the polar sweep (progress follows the local path rate; length by numeric integration) | Agent | Uniform angle steps made far-out ships fly up to 40 % too fast |
+| 2026-12-04 | `World` owns the facility and bay registries, asteroids, resources and step order; `Hub` (and later the player fleet) use it with fixed registry id ranges: civilians, maintenance ships, player ships. Asteroids now use their own generator, so a seed gives a different layout than in M3b | Agent | Player ships share berths, queues and bays with civilians |
 
 ## Facts that came out of the container attempt (may still be useful)
 - Unity Personal licensing needs the Unity Hub sign-in; manual `.alf`/`.ulf` activation does not work for Personal.

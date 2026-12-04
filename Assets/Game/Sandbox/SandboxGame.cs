@@ -26,6 +26,7 @@ namespace Mothership.Game.Sandbox
         private readonly Dictionary<Color, List<Matrix4x4>> _groups = new Dictionary<Color, List<Matrix4x4>>();
         private readonly Dictionary<Color, MaterialPropertyBlock> _blocks = new Dictionary<Color, MaterialPropertyBlock>();
         private readonly Matrix4x4[] _batch = new Matrix4x4[BatchSize];
+        private World _world;
         private Hub _hub;
         private Mesh _cube;
         private Matrix4x4[] _asteroids;
@@ -40,11 +41,13 @@ namespace Mothership.Game.Sandbox
         private static readonly Color MaintenanceColor = new Color(0.4f, 1f, 0.5f);
         private static readonly Color AsteroidColor = new Color(0.45f, 0.4f, 0.37f);
 
+        public World World => _world;
         public Hub Hub => _hub;
 
         private void Start()
         {
-            _hub = new Hub(settings.ToSim(), builder.Tree);
+            _world = new World(settings.ToSim(), builder.Tree);
+            _hub = _world.Hub;
             _cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             var random = new System.Random(7); // presentation only: asteroid sizes and spins
             _asteroids = new Matrix4x4[_hub.Asteroids.Count];
@@ -61,7 +64,7 @@ namespace Mothership.Game.Sandbox
         {
             for (var i = 0; i < steps; i++)
             {
-                _hub.Step();
+                _world.Step();
             }
         }
 
@@ -79,7 +82,7 @@ namespace Mothership.Game.Sandbox
             var watch = Stopwatch.StartNew();
             while (_accumulator >= step && steps < MaxStepsPerFrame)
             {
-                _hub.Step();
+                _world.Step();
                 _accumulator -= step;
                 steps++;
             }
