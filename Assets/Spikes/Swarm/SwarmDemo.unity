@@ -148,7 +148,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2c43bf4453c1e67b69555bd42f155d5a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OrbitCamera
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.OrbitCamera
   target: {x: 0, y: 0, z: 0}
   distance: 9000
   minDistance: 300
