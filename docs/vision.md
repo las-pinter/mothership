@@ -47,8 +47,11 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 ### The living hub
 - Parts provide **facilities**: docks, drop-offs, refuel points, maintenance docks.
 - **Autonomous ships** (civilian, maintenance, construction drones) use installed facilities automatically.
-- The civilian population **grows with the size of the mothership and the fleet**. About 2,000 autonomous ships
-  is the load target for a large mothership; the scaling formula is a tuning detail.
+- The civilian population is **fixed**: civilians do not multiply. It grows only when newcomers join the colony,
+  through game events in a later skirmish or campaign, and with an "add people" button in the sandbox.
+  About 2,000 civilian ships is the load target.
+- Civilians take the job with the most room: **miners** (asteroid to drop-off) and **shuttles** (dock to dock);
+  the rest fly background traffic. Job ships burn fuel and refuel at refuel points.
 
 ### Player ships
 - Classes in the sandbox: **fighter**, **miner**, **tanker**, one **frigate/gunship**.

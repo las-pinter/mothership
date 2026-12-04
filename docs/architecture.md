@@ -40,11 +40,12 @@ can be changed, but record changes in `decisions.md`.
 ## Repo layout (decided at M0 and M2 for `Assets/Sim`, `Assets/Game`, `scripts/`; the rest is a proposal)
 ```
 Assets/
-  Sim/              Mothership.Sim (asmdef, no engine references): Swarm/, Parts/ + Sim/Tests (EditMode)
+  Sim/              Mothership.Sim (asmdef, no engine references): Swarm/, Parts/, Hub/ + Sim/Tests (EditMode)
   Game/             Mothership.Game (asmdef): presentation, input, UI + Game/Tests (PlayMode)
     Parts/          ScriptableObject types (HullAsset, PartAsset, PartCatalog) and the converter to sim definitions
     Content/        data assets: hulls, parts, the part catalog (data-driven)
     Builder/        ship builder; Scenes/Builder.unity
+    Sandbox/        the live sandbox (hub + builder mode + top bar); Scenes/Sandbox.unity
   Spikes/           throwaway experiments in the default assembly, clearly labelled
 blender/            Blender sources and export scripts
 docs/               vision, architecture, roadmap, decisions, verification
@@ -64,7 +65,7 @@ scripts/            build/test helpers (test.sh runs all Unity tests in batchmod
 | Build queue | On a shipyard part; produces ships over time |
 | Order | Move, dock, refuel, mine, attack...; individual or group; can be given while paused |
 | Autonomous agent | Civilian, maintenance ship or construction drone; picks jobs from installed facilities; shares their queues with fleet ships |
-| Population | Civilian count derived from mothership and fleet size |
+| Population | Fixed civilian count; grows only when newcomers join (sandbox: Add buttons) |
 
 ## Do not do yet
 - No networking, no save system, no UI polish, no art pipeline beyond the Blender export spike.
