@@ -245,7 +245,7 @@ namespace Mothership.Sim
             for (var ship = LaneShipCount; ship < Count; ship++)
             {
                 var start = RandomPolar();
-                Positions[ship] = FromPolar(start);
+                Positions[ship] = Polar.ToWorld(start);
                 StartTrip(ship, start);
                 // Spread the swarm: start each ship part way into its first trip.
                 _tripElapsed[ship] = _random.Range(0f, _tripDuration[ship]);
@@ -259,14 +259,7 @@ namespace Mothership.Sim
             _tripFrom[ship] = from;
             _tripTo[ship] = to;
             _tripElapsed[ship] = 0f;
-
-            var deltaAngle = ShortestAngle(from.X, to.X);
-            var meanRadius = 0.5f * (from.Y + to.Y);
-            var arc = deltaAngle * meanRadius;
-            var dr = to.Y - from.Y;
-            var dh = to.Z - from.Z;
-            var length = MathF.Sqrt(arc * arc + dr * dr + dh * dh);
-            _tripDuration[ship] = MathF.Max(_dt, length / _desiredSpeed[ship]);
+            _tripDuration[ship] = MathF.Max(_dt, Polar.PathLength(from, to) / _desiredSpeed[ship]);
         }
 
         private void StepTrip(int ship)
@@ -274,7 +267,7 @@ namespace Mothership.Sim
             _tripElapsed[ship] += _dt;
             if (_tripElapsed[ship] >= _tripDuration[ship])
             {
-                Positions[ship] = FromPolar(_tripTo[ship]);
+                Positions[ship] = Polar.ToWorld(_tripTo[ship]);
                 StartTrip(ship, _tripTo[ship]);
                 return;
             }
@@ -284,13 +277,7 @@ namespace Mothership.Sim
 
         private Vector3 TripPosition(int ship)
         {
-            var t = _tripElapsed[ship] / _tripDuration[ship];
-            var from = _tripFrom[ship];
-            var to = _tripTo[ship];
-            var angle = from.X + ShortestAngle(from.X, to.X) * t;
-            var radius = from.Y + (to.Y - from.Y) * t;
-            var height = from.Z + (to.Z - from.Z) * t;
-            return FromPolar(new Vector3(angle, radius, height));
+            return Polar.Lerp(_tripFrom[ship], _tripTo[ship], _tripElapsed[ship] / _tripDuration[ship]);
         }
 
         /// <summary>A random point in polar form: X = angle (radians), Y = radius, Z = height.</summary>
@@ -301,26 +288,6 @@ namespace Mothership.Sim
                 _random.Range(0f, 2f * MathF.PI),
                 _random.Range(_config.TripMinRadius, _config.TripMaxRadius),
                 _random.Range(-limit, limit));
-        }
-
-        private static Vector3 FromPolar(Vector3 polar)
-        {
-            return new Vector3(MathF.Cos(polar.X) * polar.Y, polar.Z, MathF.Sin(polar.X) * polar.Y);
-        }
-
-        private static float ShortestAngle(float from, float to)
-        {
-            var delta = (to - from) % (2f * MathF.PI);
-            if (delta > MathF.PI)
-            {
-                delta -= 2f * MathF.PI;
-            }
-            else if (delta < -MathF.PI)
-            {
-                delta += 2f * MathF.PI;
-            }
-
-            return delta;
         }
     }
 }
