@@ -32,11 +32,35 @@ namespace Mothership.Game.Builder
         private bool _dirty;
         private string _message = "";
         private Rect _panel;
+        private bool _buildMode = true;
 
         public ShipTree Tree => _tree;
         public IReadOnlyList<PartAsset> Parts => catalog.Parts;
         public int DrawnBoxCount { get; private set; }
         public int SlotMarkerCount { get; private set; }
+
+        /// <summary>When off, slot markers are hidden and clicks and keys are ignored (the sandbox's view mode).</summary>
+        public bool BuildMode
+        {
+            get => _buildMode;
+            set
+            {
+                if (_buildMode == value)
+                {
+                    return;
+                }
+
+                _buildMode = value;
+                ClearSelection();
+                if (_tree != null)
+                {
+                    Refresh();
+                }
+            }
+        }
+
+        /// <summary>A screen area (GUI coordinates) owned by other UI; clicks there are not builder clicks.</summary>
+        public Rect BlockedRect { get; set; }
 
         public readonly struct Candidate
         {
@@ -101,8 +125,12 @@ namespace Mothership.Game.Builder
 
         private void Update()
         {
-            HandleKeys();
-            HandleClick();
+            if (_buildMode)
+            {
+                HandleKeys();
+                HandleClick();
+            }
+
             Refresh();
         }
 
@@ -138,9 +166,10 @@ namespace Mothership.Game.Builder
             }
 
             var position = mouse.position.ReadValue();
-            if (_panel.Contains(new Vector2(position.x, Screen.height - position.y)))
+            var guiPoint = new Vector2(position.x, Screen.height - position.y);
+            if (_panel.Contains(guiPoint) || BlockedRect.Contains(guiPoint))
             {
-                return; // the click belongs to the parts list
+                return; // the click belongs to a panel
             }
 
             ClearSelection();
@@ -192,6 +221,11 @@ namespace Mothership.Game.Builder
         private void OnGUI()
         {
             _panel = Rect.zero;
+            if (!_buildMode)
+            {
+                return;
+            }
+
             GUI.Label(new Rect(10, Screen.height - 50, 900, 40),
                 "Left-click a slot marker to add a part, left-click a part then Delete to remove it, Esc to deselect. " +
                 "Right-drag orbits, wheel zooms.\n" + _message);
@@ -284,7 +318,7 @@ namespace Mothership.Game.Builder
                 }
             }
 
-            foreach (var (node, slot) in _tree.FreeSlots())
+            foreach (var (node, slot) in _buildMode ? _tree.FreeSlots() : System.Array.Empty<(int Node, int Slot)>())
             {
                 var slotDef = _tree.SlotsOf(node)[slot];
                 var selected = _selectedSlot.HasValue && _selectedSlot.Value.Node == node && _selectedSlot.Value.Slot == slot;

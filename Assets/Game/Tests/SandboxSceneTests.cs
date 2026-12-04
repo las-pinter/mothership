@@ -1,0 +1,77 @@
+using System.Collections;
+using System.Linq;
+using Mothership.Game.Builder;
+using Mothership.Game.Parts;
+using Mothership.Game.Sandbox;
+using Mothership.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Mothership.Game.Tests
+{
+    public class SandboxSceneTests
+    {
+        private const string ScenePath = "Assets/Game/Scenes/Sandbox.unity";
+        private SandboxGame _game;
+        private ShipBuilder _builder;
+
+        [UnitySetUp]
+        public IEnumerator LoadScene()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            Assert.Ignore("needs the editor to load the scene by path");
+#endif
+            yield return null;
+            _game = Object.FindAnyObjectByType<SandboxGame>();
+            _builder = Object.FindAnyObjectByType<ShipBuilder>();
+            Assert.That(_game, Is.Not.Null, "SandboxGame in " + ScenePath);
+            Assert.That(_builder, Is.Not.Null, "ShipBuilder in " + ScenePath);
+        }
+
+        private int HullSlot(string name) =>
+            Enumerable.Range(0, _builder.Tree.Hull.Slots.Count).Single(i => _builder.Tree.Hull.Slots[i].Name == name);
+
+        [UnityTest]
+        public IEnumerator Sandbox_TicksWithAHundredCivilians()
+        {
+            var start = _game.Hub.Tick;
+            yield return new WaitForSeconds(0.5f);
+            Assert.That(_game.Hub.Tick, Is.GreaterThan(start));
+            Assert.That(_game.Hub.Count, Is.EqualTo(100));
+        }
+
+        [UnityTest]
+        public IEnumerator AddCivilians_AddsTen()
+        {
+            Assert.That(_game.Hub.AddCivilians(10), Is.EqualTo(10));
+            yield return null;
+            Assert.That(_game.Hub.Count, Is.EqualTo(110));
+        }
+
+        [UnityTest]
+        public IEnumerator BuildingADropOffBay_StartsMining()
+        {
+            var bay = _builder.Parts.Single(p => p.id == "drop-off-bay");
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), bay, out _), Is.EqualTo(AttachResult.Ok));
+            _game.Advance(30 * 360);
+            yield return null;
+
+            Assert.That(_game.Hub.CountRole(CivilianRole.Miner), Is.EqualTo(20));
+            Assert.That(_game.Hub.Resources, Is.GreaterThan(0));
+        }
+
+        [UnityTest]
+        public IEnumerator BuildMode_HidesTheSlotMarkers()
+        {
+            Assert.That(_builder.SlotMarkerCount, Is.GreaterThan(0));
+            _builder.BuildMode = false;
+            yield return null;
+            Assert.That(_builder.SlotMarkerCount, Is.EqualTo(0));
+        }
+    }
+}

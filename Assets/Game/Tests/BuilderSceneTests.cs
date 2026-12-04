@@ -61,7 +61,10 @@ namespace Mothership.Game.Tests
         public IEnumerator Candidates_ListFittingParts_AndShowOverlapRefusals()
         {
             var top = _builder.Candidates(ShipTree.HullNode, HullSlot("Top Fore")).Select(c => c.Part.id).ToArray();
-            Assert.That(top, Is.EquivalentTo(new[] { "connector-strut", "hab-module", "dock-arm", "heavy-cannon" }));
+            Assert.That(top, Is.EquivalentTo(new[]
+            {
+                "connector-strut", "hab-module", "dock-arm", "heavy-cannon", "drop-off-bay", "fuel-depot", "maintenance-dock",
+            }));
 
             // A hab on each starboard side slot; a strut chain from the fore hab reaches the aft hab.
             var hab = Part("hab-module");
