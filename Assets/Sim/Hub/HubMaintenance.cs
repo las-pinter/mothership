@@ -173,14 +173,14 @@ namespace Mothership.Sim
                         }
                         else
                         {
-                            m.Position = MoveTowards(m.Position, BayLineSpot(_bays.BayOf(id), _bays.LineIndex(id)), _config.GlideSpeed * _dt);
+                            m.Position = World.MoveTowards(m.Position, _world.BayLineSpot(_bays.BayOf(id), _bays.LineIndex(id)), _config.GlideSpeed * _dt);
                         }
 
                         break;
 
                     case MaintenanceState.Landing:
                         var bay = _bays.BayOf(BayShipId(m));
-                        m.Position = MoveTowards(m.Position, _bays.Get(bay).Launch.Position, _config.MaintenanceSpeed * _dt);
+                        m.Position = World.MoveTowards(m.Position, _bays.Get(bay).Launch.Position, _config.MaintenanceSpeed * _dt);
                         break;
                 }
             }
@@ -279,7 +279,7 @@ namespace Mothership.Sim
             }
 
             _bays.ReserveLanding(bay, bayShip, MaintenanceSize);
-            m.Route = Route.Plan(m.Position, BayLineSpot(bay, 0), _world.Clearance, _config.MaintenanceSpeed);
+            m.Route = Route.Plan(m.Position, _world.BayLineSpot(bay, 0), _world.Clearance, _config.MaintenanceSpeed);
         }
 
         /// <summary>Its bay was removed while it waited inside: it stays docked; its rescue goes to the next

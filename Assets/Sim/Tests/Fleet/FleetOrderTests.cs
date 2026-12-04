@@ -1,0 +1,112 @@
+using System.Linq;
+using System.Numerics;
+using NUnit.Framework;
+using static Mothership.Sim.Tests.Fleet.FleetTests;
+using static Mothership.Sim.Tests.Hub.HubTestKit;
+
+namespace Mothership.Sim.Tests.Fleet
+{
+    /// <summary>Orders that arrive in the middle of launching, landing or stranding.</summary>
+    public class FleetOrderTests
+    {
+        private static void StepUntil(World world, System.Func<bool> done, float seconds = 120f)
+        {
+            for (var i = 0; i < (int)(seconds * 30f) && !done(); i++)
+            {
+                world.Step();
+            }
+
+            Assert.That(done(), Is.True, "condition reached");
+        }
+
+        [Test]
+        public void DockWhileWaitingToLaunch_StaysInside()
+        {
+            var (_, world) = Setup();
+            var ships = Enumerable.Range(0, 4).Select(_ => world.Fleet.Spawn(Tanker())).ToArray();
+            world.Step();
+            var waiting = ships.First(s => world.Fleet.StateOf(s) == PlayerShipState.WaitingLaunch);
+            world.Fleet.Order(OrderKind.Dock, new[] { waiting });
+            Run(world, 10f);
+            Assert.That(world.Fleet.StateOf(waiting), Is.EqualTo(PlayerShipState.Docked));
+            Assert.That(world.Bays.BayOf(world.Fleet.RegistryId(waiting)), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void MoveWhileLaunching_FliesToThePointAfterLaunch()
+        {
+            var (_, world) = Setup();
+            var ship = world.Fleet.Spawn(Tanker());
+            StepUntil(world, () => world.Fleet.StateOf(ship) == PlayerShipState.Launching);
+            var goal = new Vector3(1200f, 0f, -900f);
+            world.Fleet.Order(OrderKind.Move, new[] { ship }, goal);
+            Run(world, 120f); // out radially on the far side of the bay, then around the ship
+            Assert.That(world.Fleet.Positions[ship], Is.EqualTo(goal));
+        }
+
+        [Test]
+        public void MoveWhileLanding_FinishesLanding_ThenLaunchesToThePoint()
+        {
+            var (_, world) = Setup();
+            var ship = world.Fleet.Spawn(Tanker());
+            Run(world, 6f);
+            world.Fleet.Order(OrderKind.Dock, new[] { ship });
+            StepUntil(world, () => world.Fleet.StateOf(ship) == PlayerShipState.Landing);
+            var goal = new Vector3(-1000f, 0f, 1000f);
+            world.Fleet.Order(OrderKind.Move, new[] { ship }, goal);
+            var docked = false;
+            StepUntil(world, () =>
+            {
+                docked |= world.Fleet.StateOf(ship) == PlayerShipState.Docked
+                    || world.Fleet.StateOf(ship) == PlayerShipState.WaitingLaunch;
+                return world.Fleet.Positions[ship] == goal;
+            });
+            Assert.That(docked, Is.True, "it landed first");
+        }
+
+        [Test]
+        public void StrandedOnTheWayIn_LeavesTheBayLine()
+        {
+            var (_, world) = Setup();
+            var ship = world.Fleet.Spawn(Fighter(fuelSeconds: 30f));
+            world.Fleet.Order(OrderKind.Move, new[] { ship }, new Vector3(2500f, 0f, 0f));
+            Run(world, 25f);
+            world.Fleet.Order(OrderKind.Dock, new[] { ship });
+            StepUntil(world, () => world.Fleet.StateOf(ship) == PlayerShipState.Stranded);
+            Assert.That(world.Bays.BayOf(world.Fleet.RegistryId(ship)), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void AHundredShips_LaunchMoveAndDock()
+        {
+            var (_, world) = Setup();
+            var fleet = world.Fleet;
+            var ships = Enumerable.Range(0, 100).Select(i => fleet.Spawn(i % 3 == 0 ? Fighter() : i % 3 == 1 ? Miner() : Tanker())).ToArray();
+            Assert.That(ships, Has.None.EqualTo(-1));
+            fleet.Order(OrderKind.Move, ships, new Vector3(1500f, 0f, 0f));
+            Run(world, 400f);
+            Assert.That(ships.Count(s => fleet.Positions[s] == new Vector3(1500f, 0f, 0f)), Is.EqualTo(100));
+            fleet.Order(OrderKind.Dock, ships);
+            Run(world, 600f);
+            Assert.That(fleet.CountState(PlayerShipState.Docked), Is.EqualTo(100));
+        }
+
+        [Test]
+        public void SameOrders_GiveTheSameFleet()
+        {
+            Vector3[] Once()
+            {
+                var (_, hub) = Setup(Config(start: 200), (Starboard, DropOff(20)), (Top, LaunchBay()));
+                var world = hub.World;
+                var ships = Enumerable.Range(0, 10).Select(_ => world.Fleet.Spawn(Fighter())).ToArray();
+                Run(world, 20f);
+                world.Fleet.Order(OrderKind.Move, ships.Take(5).ToArray(), new Vector3(900f, 0f, 900f));
+                world.Fleet.Order(OrderKind.Dock, ships.Skip(5).ToArray());
+                Run(world, 60f);
+                return world.Fleet.Positions.Take(world.Fleet.Count).ToArray();
+            }
+
+            Assert.That(Once(), Is.EqualTo(Once()));
+        }
+    }
+}

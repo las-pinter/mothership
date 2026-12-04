@@ -46,6 +46,7 @@ Format: date, decision, who decided, why.
 | 2026-12-04 | Waiting ships hold on a line in front of the berth or bay (80 m out, 40 m apart) and glide at 30 m/s; no holding circle, no snaps. `BayRegistry` mirrors `FacilityRegistry`; `Traffic` is deleted | Agent | Smooth queues; one pattern for both registries |
 | 2026-12-04 | `Route` keeps a constant speed on the polar sweep (progress follows the local path rate; length by numeric integration) | Agent | Uniform angle steps made far-out ships fly up to 40 % too fast |
 | 2026-12-04 | `World` owns the facility and bay registries, asteroids, resources and step order; `Hub` (and later the player fleet) use it with fixed registry id ranges: civilians, maintenance ships, player ships. Asteroids now use their own generator, so a seed gives a different layout than in M3b | Agent | Player ships share berths, queues and bays with civilians |
+| 2026-12-04 | Player `Fleet` beside `Hub` in the `World`: ships added docked (immediately, like Add civilians) and launched through military/utility bays; orders (move, dock, launch) are queued and applied at the next step; a move order to a ship inside or landing launches it afterwards; line and bay geometry is shared in `World` | Agent | Commands in, state out; one geometry for civilians and player ships |
 
 ## Facts that came out of the container attempt (may still be useful)
 - Unity Personal licensing needs the Unity Hub sign-in; manual `.alf`/`.ulf` activation does not work for Personal.

@@ -99,7 +99,7 @@ namespace Mothership.Sim
             _registry.Cancel(ship);
             _bays.Cancel(ship);
             _bays.ReserveLanding(bay, ship, _size[ship]);
-            _route[ship] = Route.Plan(Positions[ship], BayLineSpot(bay, 0), _world.Clearance, _speed[ship]);
+            _route[ship] = Route.Plan(Positions[ship], _world.BayLineSpot(bay, 0), _world.Clearance, _speed[ship]);
             _targetKind[ship] = TargetBay;
             _state[ship] = CivilianState.Flying;
         }
@@ -162,7 +162,7 @@ namespace Mothership.Sim
                 if (_cargo[ship] > 0)
                 {
                     node = _registry.Choose(FacilityType.DropOff, Positions[ship], _speed[ship]);
-                    target = FacilityLineSpot(node, 0);
+                    target = _world.FacilityLineSpot(node, 0);
                     kind = TargetFacility;
                 }
                 else
@@ -184,7 +184,7 @@ namespace Mothership.Sim
                 node = _registry.Choose(FacilityType.Dock, Positions[ship], _speed[ship], _lastDock[ship]);
                 if (node >= 0)
                 {
-                    target = FacilityLineSpot(node, 0);
+                    target = _world.FacilityLineSpot(node, 0);
                     kind = TargetFacility;
                 }
                 else
@@ -224,7 +224,7 @@ namespace Mothership.Sim
             if (node >= 0)
             {
                 _registry.Reserve(node, ship);
-                _route[ship] = Route.Plan(Positions[ship], FacilityLineSpot(node, 0), _world.Clearance, _speed[ship]);
+                _route[ship] = Route.Plan(Positions[ship], _world.FacilityLineSpot(node, 0), _world.Clearance, _speed[ship]);
                 _targetKind[ship] = TargetFacility;
                 _state[ship] = CivilianState.Flying;
                 return true;
@@ -275,31 +275,31 @@ namespace Mothership.Sim
                     {
                         // The registry moved this ship from the line into a freed berth.
                         _state[ship] = CivilianState.Berthed;
-                        Glide(ship, BerthPosition(ship), _config.GlideSpeed);
+                        Positions[ship] = _world.Glide(Positions[ship], _world.BerthPosition(ship));
                         break;
                     }
 
-                    Glide(ship, FacilityLineSpot(_registry.FacilityOf(ship), _registry.QueueIndex(ship)), _config.GlideSpeed);
+                    Positions[ship] = _world.Glide(Positions[ship], _world.FacilityLineSpot(_registry.FacilityOf(ship), _registry.QueueIndex(ship)));
                     Burn(ship);
                     break;
 
                 case CivilianState.Berthed:
-                    Glide(ship, BerthPosition(ship), _config.GlideSpeed);
+                    Positions[ship] = _world.Glide(Positions[ship], _world.BerthPosition(ship));
                     break;
 
                 case CivilianState.LandingLine:
                     if (_bays.IsLanding(ship))
                     {
                         _state[ship] = CivilianState.Landing;
-                        GlideIntoBay(ship);
+                        Positions[ship] = _world.GlideIntoBay(ship, Positions[ship], _config.MaxSpeed);
                         break;
                     }
 
-                    Glide(ship, BayLineSpot(_bays.BayOf(ship), _bays.LineIndex(ship)), _config.GlideSpeed);
+                    Positions[ship] = _world.Glide(Positions[ship], _world.BayLineSpot(_bays.BayOf(ship), _bays.LineIndex(ship)));
                     break;
 
                 case CivilianState.Landing:
-                    GlideIntoBay(ship);
+                    Positions[ship] = _world.GlideIntoBay(ship, Positions[ship], _config.MaxSpeed);
                     break;
 
                 case CivilianState.Mining:

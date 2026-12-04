@@ -6,10 +6,11 @@ namespace Mothership.Sim
 {
     /// <summary>
     /// Everything around one ship tree that the autonomous hub and the player fleet share: the facility and bay
-    /// registries, the asteroid fields, the resource counter and the step order. Ship ids in the registries come
+    /// registries, the asteroid fields, the resource counter and the step order. It holds the <see cref="Hub"/> and the
+    /// player <see cref="Fleet"/>. Ship ids in the registries come
     /// in fixed ranges: civilians from 0, then maintenance ships, then player ships.
     /// </summary>
-    public sealed class World
+    public sealed partial class World
     {
         private readonly HubConfig _config;
         private readonly SimRandom _random;
@@ -36,12 +37,15 @@ namespace Mothership.Sim
             Bays = new BayRegistry(ids);
             PlaceAsteroids();
             Hub = new Hub(this, config);
+            Fleet = new Fleet(this, config);
+            SyncTree(); // bays and facilities are known before the first step
         }
 
         public ShipTree Tree { get; }
         public FacilityRegistry Facilities { get; }
         public BayRegistry Bays { get; }
         public Hub Hub { get; }
+        public Fleet Fleet { get; }
         public long Tick { get; private set; }
         public long Resources { get; private set; }
         public float StepSeconds { get; }
@@ -61,16 +65,10 @@ namespace Mothership.Sim
         public void Step()
         {
             Hub.BeginStep();
-            if (Tree.Version != _treeVersion)
-            {
-                _treeVersion = Tree.Version;
-                Clearance = Tree.Extent() + _config.ClearanceMargin;
-                Facilities.Sync(Tree, _releasedFacility);
-                Bays.Sync(Tree, _releasedOutside, _releasedInside);
-                Hub.TreeChanged();
-            }
-
+            Fleet.BeginStep(); // queued orders apply now
+            SyncTree();
             Hub.AfterSync(_releasedFacility, _releasedOutside, _releasedInside);
+            Fleet.HandleReleased(_releasedOutside, _releasedInside);
             _releasedFacility.Clear();
             _releasedOutside.Clear();
             _releasedInside.Clear();
@@ -94,6 +92,10 @@ namespace Mothership.Sim
                 {
                     Hub.OnLaunched(ship, bay);
                 }
+                else
+                {
+                    Fleet.OnLaunched(ship, bay);
+                }
             }
 
             foreach (var (ship, _) in _landed)
@@ -102,10 +104,29 @@ namespace Mothership.Sim
                 {
                     Hub.OnLanded(ship);
                 }
+                else
+                {
+                    Fleet.OnLanded(ship);
+                }
             }
 
             Hub.StepShips();
+            Fleet.StepShips();
             Tick++;
+        }
+
+        private void SyncTree()
+        {
+            if (Tree.Version == _treeVersion)
+            {
+                return;
+            }
+
+            _treeVersion = Tree.Version;
+            Clearance = Tree.Extent() + _config.ClearanceMargin;
+            Facilities.Sync(Tree, _releasedFacility);
+            Bays.Sync(Tree, _releasedOutside, _releasedInside);
+            Hub.TreeChanged();
         }
 
         /// <summary>A random rock in the field nearest to a point (by the field's first rock).</summary>

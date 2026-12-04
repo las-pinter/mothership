@@ -1,0 +1,53 @@
+using System;
+
+namespace Mothership.Sim
+{
+    public enum ShipRole : byte
+    {
+        Fighter,
+        Miner,
+        Tanker,
+    }
+
+    /// <summary>A player ship class as plain data: size, speed, fuel and cargo.</summary>
+    public sealed class ShipClassDef
+    {
+        public ShipClassDef(string id, string name, ShipRole role, SizeClass size, float speed, float fuelSeconds,
+            int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f)
+        {
+            if (string.IsNullOrEmpty(id)) throw new ArgumentException("A ship class needs an id.", nameof(id));
+            if (!(speed > 0f)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "Speed must be positive.");
+            if (!(fuelSeconds > 0f)) throw new ArgumentOutOfRangeException(nameof(fuelSeconds), fuelSeconds, "The tank must hold some fuel.");
+            if (cargo < 0 || fuelCargoTanks < 0 || pumpSecondsPerTank < 0f) throw new ArgumentException("Cargo and pump numbers must not be negative.");
+
+            Id = id;
+            Name = name ?? id;
+            Role = role;
+            Size = size;
+            Speed = speed;
+            FuelSeconds = fuelSeconds;
+            Cargo = cargo;
+            FuelCargoTanks = fuelCargoTanks;
+            PumpSecondsPerTank = pumpSecondsPerTank;
+        }
+
+        public string Id { get; }
+        public string Name { get; }
+        public ShipRole Role { get; }
+        public SizeClass Size { get; }
+
+        /// <summary>Metres per second.</summary>
+        public float Speed { get; }
+
+        /// <summary>Seconds of flight on a full tank.</summary>
+        public float FuelSeconds { get; }
+
+        /// <summary>Resource units a miner carries per trip.</summary>
+        public int Cargo { get; }
+
+        /// <summary>Full tanks of fuel a tanker carries to give away.</summary>
+        public int FuelCargoTanks { get; }
+
+        public float PumpSecondsPerTank { get; }
+    }
+}
