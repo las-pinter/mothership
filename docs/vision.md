@@ -65,6 +65,7 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 ### Player ships
 - Classes in the sandbox: **fighter**, **miner**, **tanker**, one **frigate/gunship**.
 - Up to about **100** player ships at once, each individually selectable.
+- Later: a buildable **mining vessel** that stays near the asteroids and refuels mining ships there.
 
 ### Resources and fuel
 - One generic resource, mined from asteroids by civilian miners and player miners, unloaded at drop-off
