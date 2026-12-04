@@ -24,6 +24,7 @@ namespace Mothership.Game.Sandbox
         [SerializeField] private ShipBuilder builder;
         [SerializeField] private HubSettings settings;
         [SerializeField] private Material shipMaterial;
+        [SerializeField] private ShipClassAsset[] shipClasses;
 
         private readonly Dictionary<Color, List<Matrix4x4>> _groups = new Dictionary<Color, List<Matrix4x4>>();
         private readonly Dictionary<Color, MaterialPropertyBlock> _blocks = new Dictionary<Color, MaterialPropertyBlock>();
@@ -55,6 +56,9 @@ namespace Mothership.Game.Sandbox
 
         /// <summary>Selection and orders in command mode.</summary>
         public FleetCommands Commands => _commands;
+
+        /// <summary>The player ship classes the Add buttons offer.</summary>
+        public IReadOnlyList<ShipClassAsset> ShipClasses => shipClasses;
 
         private void Start()
         {

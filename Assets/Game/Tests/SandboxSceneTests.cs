@@ -60,6 +60,22 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator ShipClasses_HaveTheAgreedNumbers()
+        {
+            var defs = _game.ShipClasses.Select(c => c.ToSim()).ToDictionary(d => d.Role);
+            Assert.That(defs.Keys, Is.EquivalentTo(new[] { ShipRole.Fighter, ShipRole.Miner, ShipRole.Tanker }));
+
+            var fighter = defs[ShipRole.Fighter];
+            Assert.That((fighter.Size, fighter.Speed, fighter.FuelSeconds), Is.EqualTo((SizeClass.Small, 120f, 120f)));
+            var miner = defs[ShipRole.Miner];
+            Assert.That((miner.Size, miner.Speed, miner.FuelSeconds, miner.Cargo), Is.EqualTo((SizeClass.Medium, 60f, 240f, 10)));
+            var tanker = defs[ShipRole.Tanker];
+            Assert.That((tanker.Size, tanker.Speed, tanker.FuelSeconds, tanker.FuelCargoTanks, tanker.PumpSecondsPerTank),
+                Is.EqualTo((SizeClass.Medium, 50f, 300f, 4, 5f)));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Sandbox_TicksWithAHundredCivilians()
         {
             var start = _game.Hub.Tick;
