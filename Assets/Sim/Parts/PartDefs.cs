@@ -40,7 +40,7 @@ namespace Mothership.Sim
     public sealed class PartDef
     {
         public PartDef(string id, string name, PartKind kind, SizeClass size, IReadOnlyList<SlotDef> slots, IReadOnlyList<BoxDef> boxes,
-            FacilityDef facility = null)
+            FacilityDef facility = null, IReadOnlyList<BayDef> bays = null)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
             Name = name;
@@ -49,6 +49,7 @@ namespace Mothership.Sim
             Slots = slots ?? Array.Empty<SlotDef>();
             Boxes = boxes ?? Array.Empty<BoxDef>();
             Facility = facility;
+            Bays = CheckBays(bays);
         }
 
         public string Id { get; }
@@ -60,13 +61,28 @@ namespace Mothership.Sim
 
         /// <summary>The facility this part provides, or null.</summary>
         public FacilityDef Facility { get; }
+
+        public IReadOnlyList<BayDef> Bays { get; }
+
+        internal static IReadOnlyList<BayDef> CheckBays(IReadOnlyList<BayDef> bays)
+        {
+            bays = bays ?? Array.Empty<BayDef>();
+            if (bays.Count > InstalledBay.MaxBaysPerNode)
+            {
+                throw new ArgumentException($"At most {InstalledBay.MaxBaysPerNode} bays per hull or part.", nameof(bays));
+            }
+
+            return bays;
+        }
     }
 
     /// <summary>The base of a ship: faction, class, its own slots and boxes.</summary>
     public sealed class HullDef
     {
-        public HullDef(string id, string name, string faction, string shipClass, IReadOnlyList<SlotDef> slots, IReadOnlyList<BoxDef> boxes)
+        public HullDef(string id, string name, string faction, string shipClass, IReadOnlyList<SlotDef> slots, IReadOnlyList<BoxDef> boxes,
+            IReadOnlyList<BayDef> bays = null)
         {
+            Bays = PartDef.CheckBays(bays);
             Id = id ?? throw new ArgumentNullException(nameof(id));
             Name = name;
             Faction = faction;
@@ -81,5 +97,6 @@ namespace Mothership.Sim
         public string ShipClass { get; }
         public IReadOnlyList<SlotDef> Slots { get; }
         public IReadOnlyList<BoxDef> Boxes { get; }
+        public IReadOnlyList<BayDef> Bays { get; }
     }
 }

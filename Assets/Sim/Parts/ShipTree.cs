@@ -106,6 +106,22 @@ namespace Mothership.Sim
             return list;
         }
 
+        /// <summary>All bays of the hull and installed parts, in node id then bay order, with launch poses in ship space.</summary>
+        public IReadOnlyList<InstalledBay> Bays()
+        {
+            var list = new List<InstalledBay>();
+            foreach (var id in _ids)
+            {
+                var bays = id == HullNode ? Hull.Bays : _nodes[id].Part.Bays;
+                for (var i = 0; i < bays.Count; i++)
+                {
+                    list.Add(new InstalledBay(id, i, bays[i], _nodes[id].World.Compose(bays[i].Launch)));
+                }
+            }
+
+            return list;
+        }
+
         /// <summary>The largest distance on the XZ plane from the origin to any box corner of the ship.</summary>
         public float Extent()
         {
