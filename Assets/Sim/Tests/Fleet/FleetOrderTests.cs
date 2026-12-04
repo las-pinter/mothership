@@ -85,7 +85,9 @@ namespace Mothership.Sim.Tests.Fleet
             Assert.That(ships, Has.None.EqualTo(-1));
             fleet.Order(OrderKind.Move, ships, new Vector3(1500f, 0f, 0f));
             Run(world, 400f);
-            Assert.That(ships.Count(s => fleet.Positions[s] == new Vector3(1500f, 0f, 0f)), Is.EqualTo(100));
+            Assert.That(ships.Select(fleet.StateOf), Has.All.EqualTo(PlayerShipState.Idle), "all arrived at their slots");
+            var centre = ships.Aggregate(Vector3.Zero, (sum, s) => sum + fleet.Positions[s]) / ships.Length;
+            Assert.That(Vector3.Distance(centre, new Vector3(1500f, 0f, 0f)), Is.LessThan(100f));
             fleet.Order(OrderKind.Dock, ships);
             Run(world, 600f);
             Assert.That(fleet.CountState(PlayerShipState.Docked), Is.EqualTo(100));

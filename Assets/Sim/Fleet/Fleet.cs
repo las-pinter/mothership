@@ -10,7 +10,7 @@ namespace Mothership.Sim
     /// paused. Moving burns fuel; at zero a ship stops and waits for a rescue. Docking refuels. Ships are numbered
     /// 0..Count-1; in the shared registries they use the world's player id range.
     /// </summary>
-    public sealed class Fleet
+    public sealed partial class Fleet
     {
         private readonly World _world;
         private readonly HubConfig _config;
@@ -22,7 +22,12 @@ namespace Mothership.Sim
         private readonly Vector3[] _goal;
         private readonly bool[] _hasGoal;
         private readonly bool[] _wantsDock;
-        private readonly List<(OrderKind Kind, int[] Ships, Vector3 Point)> _orders = new List<(OrderKind, int[], Vector3)>();
+        private readonly FormationKind[] _formation;
+        private readonly Vector3[] _avoid;
+        private readonly Vector3[] _push;
+        private readonly List<int> _active = new List<int>();
+        private readonly List<(OrderKind Kind, int[] Ships, Vector3 Point, FormationKind Formation)> _orders =
+            new List<(OrderKind, int[], Vector3, FormationKind)>();
 
         internal Fleet(World world, HubConfig config)
         {
@@ -39,6 +44,9 @@ namespace Mothership.Sim
             _goal = new Vector3[capacity];
             _hasGoal = new bool[capacity];
             _wantsDock = new bool[capacity];
+            _formation = new FormationKind[capacity];
+            _avoid = new Vector3[capacity];
+            _push = new Vector3[capacity];
         }
 
         public int Count { get; private set; }
@@ -53,6 +61,7 @@ namespace Mothership.Sim
         public ShipClassDef ClassOf(int ship) => _class[ship];
         public PlayerShipState StateOf(int ship) => _state[ship];
         public float FuelOf(int ship) => _fuel[ship];
+        public FormationKind FormationOf(int ship) => _formation[ship];
 
         /// <summary>Whether the ship is on its way into a bay: inbound, in the landing line, or landing.</summary>
         private bool IsDocking(int ship) =>
@@ -84,8 +93,20 @@ namespace Mothership.Sim
             return ship;
         }
 
-        /// <summary>Queues an order for the given ships; it applies at the start of the next step.</summary>
+        /// <summary>Queues an order for the given ships; it applies at the start of the next step. A move sends the
+        /// group to the slots of its formation (the first ship's) around the point, facing the way it travels.</summary>
         public void Order(OrderKind kind, IReadOnlyList<int> ships, Vector3 point = default)
+        {
+            Queue(kind, ships, point, default);
+        }
+
+        /// <summary>Queues a formation change for the given ships.</summary>
+        public void SetFormation(IReadOnlyList<int> ships, FormationKind formation)
+        {
+            Queue(OrderKind.Formation, ships, default, formation);
+        }
+
+        private void Queue(OrderKind kind, IReadOnlyList<int> ships, Vector3 point, FormationKind formation)
         {
             if (ships == null)
             {
@@ -103,7 +124,7 @@ namespace Mothership.Sim
                 copy[i] = ships[i];
             }
 
-            _orders.Add((kind, copy, point));
+            _orders.Add((kind, copy, point, formation));
         }
 
         public int CountState(PlayerShipState state)
@@ -123,11 +144,24 @@ namespace Mothership.Sim
         internal void BeginStep()
         {
             Array.Copy(Positions, PreviousPositions, Count);
-            foreach (var (kind, ships, point) in _orders)
+            foreach (var (kind, ships, point, formation) in _orders)
             {
+                if (kind == OrderKind.Move)
+                {
+                    MoveGroup(ships, point);
+                    continue;
+                }
+
                 foreach (var ship in ships)
                 {
-                    Apply(kind, ship, point);
+                    if (kind == OrderKind.Formation)
+                    {
+                        _formation[ship] = formation;
+                    }
+                    else
+                    {
+                        Apply(kind, ship, point);
+                    }
                 }
             }
 
@@ -193,6 +227,8 @@ namespace Mothership.Sim
             {
                 StepShip(ship);
             }
+
+            Separate();
         }
 
         private void Apply(OrderKind kind, int ship, Vector3 point)
@@ -273,6 +309,7 @@ namespace Mothership.Sim
             }
 
             _wantsDock[ship] = false;
+            _avoid[ship] = Vector3.Zero; // the route starts where the ship is, offset included
             _world.Bays.Cancel(id);
             _world.Bays.ReserveLanding(bay, id, _class[ship].Size);
             _route[ship] = Route.Plan(Positions[ship], _world.BayLineSpot(bay, 0), _world.Clearance, _class[ship].Speed);
@@ -281,6 +318,7 @@ namespace Mothership.Sim
 
         private void FlyTo(int ship, Vector3 point)
         {
+            _avoid[ship] = Vector3.Zero;
             _route[ship] = Route.Plan(Positions[ship], point, _world.Clearance, _class[ship].Speed);
             _state[ship] = PlayerShipState.Moving;
         }
@@ -308,7 +346,8 @@ namespace Mothership.Sim
 
                 case PlayerShipState.Moving:
                 case PlayerShipState.Inbound:
-                    Positions[ship] = _route[ship].Advance(_dt);
+                    // Only a ship flying to a point keeps a separation offset; docking ships follow their route exactly.
+                    Positions[ship] = _route[ship].Advance(_dt) + (_state[ship] == PlayerShipState.Moving ? _avoid[ship] : Vector3.Zero);
                     if (!Burn(ship) || !_route[ship].Done)
                     {
                         break;
@@ -317,6 +356,7 @@ namespace Mothership.Sim
                     if (_state[ship] == PlayerShipState.Moving)
                     {
                         _state[ship] = PlayerShipState.Idle;
+                        _avoid[ship] = Vector3.Zero; // the offset is now part of the held position
                     }
                     else
                     {
@@ -354,6 +394,7 @@ namespace Mothership.Sim
             }
 
             _fuel[ship] = 0f;
+            _avoid[ship] = Vector3.Zero;
             _world.Bays.Cancel(RegistryId(ship));
             _wantsDock[ship] = false;
             _hasGoal[ship] = false;

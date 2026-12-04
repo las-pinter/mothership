@@ -35,5 +35,8 @@ namespace Mothership.Sim
         Move,
         Dock,
         Launch,
+
+        /// <summary>Sets the formation the ships use for group moves.</summary>
+        Formation,
     }
 }
