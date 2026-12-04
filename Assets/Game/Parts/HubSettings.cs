@@ -1,0 +1,59 @@
+using Mothership.Sim;
+using UnityEngine;
+
+namespace Mothership.Game.Parts
+{
+    /// <summary>Hub numbers that do not belong to a part: population, speeds, asteroids, mining and fuel.</summary>
+    [CreateAssetMenu(menuName = "Mothership/Hub Settings", fileName = "HubSettings")]
+    public sealed class HubSettings : ScriptableObject
+    {
+        [Min(0)] public int seed = 1;
+        public int startCivilians = 100;
+        public int maxCivilians = 2000;
+        public float minSpeed = 40f;
+        public float maxSpeed = 80f;
+
+        [Header("Asteroids")]
+        public int asteroidFields = 4;
+        public int asteroidsPerField = 30;
+        public float fieldMinRadius = 2000f;
+        public float fieldMaxRadius = 4000f;
+        public float fieldSpread = 300f;
+
+        [Header("Mining")]
+        public float miningSeconds = 10f;
+        public int cargoPerTrip = 10;
+
+        [Header("Fuel")]
+        [Tooltip("Seconds of flight on a full tank.")]
+        public float fuelSeconds = 240f;
+        [Range(0f, 0.95f)] public float refuelThreshold = 0.3f;
+
+        [Header("Flight")]
+        public float clearanceMargin = 100f;
+        public float maintenanceSpeed = 90f;
+
+        public HubConfig ToSim()
+        {
+            return new HubConfig
+            {
+                Seed = (ulong)seed,
+                StartCivilians = startCivilians,
+                MaxCivilians = maxCivilians,
+                MinSpeed = minSpeed,
+                MaxSpeed = maxSpeed,
+                AsteroidFields = asteroidFields,
+                AsteroidsPerField = asteroidsPerField,
+                FieldMinRadius = fieldMinRadius,
+                FieldMaxRadius = fieldMaxRadius,
+                FieldSpread = fieldSpread,
+                MiningSeconds = miningSeconds,
+                CargoPerTrip = cargoPerTrip,
+                FuelSeconds = fuelSeconds,
+                RefuelThreshold = refuelThreshold,
+                ClearanceMargin = clearanceMargin,
+                MaintenanceSpeed = maintenanceSpeed,
+            };
+        }
+    }
+}

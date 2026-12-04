@@ -23,4 +23,18 @@ namespace Mothership.Game.Parts
         public Vector3 size;
         public Vector3 eulerAngles;
     }
+
+    /// <summary>The facility a part provides, as edited in the Inspector. Off unless <c>enabled</c>.</summary>
+    [Serializable]
+    public struct FacilityData
+    {
+        public bool enabled;
+        public FacilityType type;
+        public int berths;
+        public float serviceSeconds;
+        public int jobRoom;
+        public int maintenanceShips;
+        public Vector3 berthPosition;
+        public Vector3 berthEulerAngles;
+    }
 }

@@ -23,7 +23,7 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
-        public void Catalog_HoldsTheBaseHullAndSixParts()
+        public void Catalog_HoldsTheBaseHullAndNineParts()
         {
             var catalog = LoadCatalog();
             var hull = PartConverter.ToSim(catalog.Hull);
@@ -38,7 +38,53 @@ namespace Mothership.Game.Tests
             Assert.That(parts.Select(p => p.Id), Is.EquivalentTo(new[]
             {
                 "connector-strut", "hab-module", "dock-arm", "light-turret", "heavy-cannon", "sensor-mast",
+                "drop-off-bay", "fuel-depot", "maintenance-dock",
             }));
+        }
+
+        [TestCase("dock-arm", FacilityType.Dock, 4, 5f, 12, 0)]
+        [TestCase("drop-off-bay", FacilityType.DropOff, 4, 4f, 20, 0)]
+        [TestCase("fuel-depot", FacilityType.Refuel, 3, 6f, 0, 0)]
+        [TestCase("maintenance-dock", FacilityType.Maintenance, 1, 5f, 0, 3)]
+        public void Facilities_CarryTheAgreedNumbers(string id, FacilityType type, int berths, float service, int jobRoom, int maintenanceShips)
+        {
+            var part = PartConverter.ToSim(LoadCatalog().Parts.Single(p => p.id == id));
+            Assert.That(part.Facility, Is.Not.Null, id);
+            Assert.That(part.Facility.Type, Is.EqualTo(type));
+            Assert.That(part.Facility.Berths, Is.EqualTo(berths));
+            Assert.That(part.Facility.ServiceSeconds, Is.EqualTo(service));
+            Assert.That(part.Facility.JobRoom, Is.EqualTo(jobRoom));
+            Assert.That(part.Facility.MaintenanceShips, Is.EqualTo(maintenanceShips));
+        }
+
+        [Test]
+        public void FacilityParts_FitTheHullsMediumSlots()
+        {
+            var catalog = LoadCatalog();
+            foreach (var id in new[] { "drop-off-bay", "fuel-depot", "maintenance-dock" })
+            {
+                var part = PartConverter.ToSim(catalog.Parts.Single(p => p.id == id));
+                Assert.That(part.Kind, Is.EqualTo(PartKind.Part));
+                Assert.That(part.Size, Is.EqualTo(SizeClass.Medium));
+            }
+        }
+
+        [Test]
+        public void HubSettings_ConvertToAValidConfig()
+        {
+#if UNITY_EDITOR
+            var settings = UnityEditor.AssetDatabase.LoadAssetAtPath<HubSettings>("Assets/Game/Content/HubSettings.asset");
+            Assert.That(settings, Is.Not.Null);
+            var config = settings.ToSim();
+            Assert.DoesNotThrow(config.Validate);
+            Assert.That(config.StartCivilians, Is.EqualTo(100));
+            Assert.That(config.MaxCivilians, Is.EqualTo(2000));
+            Assert.That(config.FuelSeconds, Is.EqualTo(240f));
+            Assert.That(config.FieldMinRadius, Is.EqualTo(2000f));
+            Assert.That(config.FieldMaxRadius, Is.EqualTo(4000f));
+#else
+            Assert.Ignore("needs the editor asset database");
+#endif
         }
 
         [Test]

@@ -30,3 +30,12 @@ MonoBehaviour:
   - center: {x: 0, y: 0, z: 190}
     size: {x: 100, y: 100, z: 20}
     eulerAngles: {x: 0, y: 0, z: 0}
+  facility:
+    enabled: 1
+    type: 0
+    berths: 4
+    serviceSeconds: 5
+    jobRoom: 12
+    maintenanceShips: 0
+    berthPosition: {x: 0, y: 90, z: 190}
+    berthEulerAngles: {x: -90, y: 0, z: 0}

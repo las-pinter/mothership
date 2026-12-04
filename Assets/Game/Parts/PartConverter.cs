@@ -13,7 +13,7 @@ namespace Mothership.Game.Parts
         public static PartDef ToSim(PartAsset asset)
         {
             return new PartDef(asset.id, asset.displayName, asset.kind, asset.size,
-                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray());
+                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray(), ToSim(asset.facility));
         }
 
         public static HullDef ToSim(HullAsset asset)
@@ -25,6 +25,17 @@ namespace Mothership.Game.Parts
         public static SlotDef ToSim(SlotData slot)
         {
             return new SlotDef(slot.name, new SimPose(ToSim(slot.position), ToSim(Quaternion.Euler(slot.eulerAngles))), slot.kind, slot.size);
+        }
+
+        public static FacilityDef ToSim(FacilityData facility)
+        {
+            if (!facility.enabled)
+            {
+                return null;
+            }
+
+            var berth = new SimPose(ToSim(facility.berthPosition), ToSim(Quaternion.Euler(facility.berthEulerAngles)));
+            return new FacilityDef(facility.type, facility.berths, facility.serviceSeconds, facility.jobRoom, facility.maintenanceShips, berth);
         }
 
         public static BoxDef ToSim(BoxData box)

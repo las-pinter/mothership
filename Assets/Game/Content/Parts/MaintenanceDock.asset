@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09cb99ff3eebedf36a3532728d972ccc, type: 3}
+  m_Name: MaintenanceDock
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Parts.PartAsset
+  id: maintenance-dock
+  displayName: Maintenance Dock
+  kind: 0
+  size: 1
+  color: {r: 0.55, g: 0.85, b: 0.85, a: 1}
+  slots: []
+  boxes:
+  - center: {x: 0, y: 0, z: 10}
+    size: {x: 30, y: 30, z: 20}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  - center: {x: 0, y: 0, z: 45}
+    size: {x: 140, y: 50, z: 50}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  facility:
+    enabled: 1
+    type: 3
+    berths: 1
+    serviceSeconds: 5
+    jobRoom: 0
+    maintenanceShips: 3
+    berthPosition: {x: 0, y: 0, z: 100}
+    berthEulerAngles: {x: 0, y: 0, z: 0}
