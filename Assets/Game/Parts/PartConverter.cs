@@ -1,0 +1,43 @@
+using System.Linq;
+using Mothership.Sim;
+using UnityEngine;
+using SimPose = Mothership.Sim.Pose;
+using SimQuaternion = System.Numerics.Quaternion;
+using SimVector3 = System.Numerics.Vector3;
+
+namespace Mothership.Game.Parts
+{
+    /// <summary>Turns Inspector data into plain sim definitions, and sim math back into Unity types.</summary>
+    public static class PartConverter
+    {
+        public static PartDef ToSim(PartAsset asset)
+        {
+            return new PartDef(asset.id, asset.displayName, asset.kind, asset.size,
+                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray());
+        }
+
+        public static HullDef ToSim(HullAsset asset)
+        {
+            return new HullDef(asset.id, asset.displayName, asset.faction, asset.shipClass,
+                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray());
+        }
+
+        public static SlotDef ToSim(SlotData slot)
+        {
+            return new SlotDef(slot.name, new SimPose(ToSim(slot.position), ToSim(Quaternion.Euler(slot.eulerAngles))), slot.kind, slot.size);
+        }
+
+        public static BoxDef ToSim(BoxData box)
+        {
+            return new BoxDef(ToSim(box.center), ToSim(box.size * 0.5f), ToSim(Quaternion.Euler(box.eulerAngles)));
+        }
+
+        public static SimVector3 ToSim(Vector3 v) => new SimVector3(v.x, v.y, v.z);
+
+        public static SimQuaternion ToSim(Quaternion q) => new SimQuaternion(q.x, q.y, q.z, q.w);
+
+        public static Vector3 ToUnity(SimVector3 v) => new Vector3(v.X, v.Y, v.Z);
+
+        public static Quaternion ToUnity(SimQuaternion q) => new Quaternion(q.X, q.Y, q.Z, q.W);
+    }
+}

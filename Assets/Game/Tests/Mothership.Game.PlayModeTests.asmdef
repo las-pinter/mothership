@@ -2,6 +2,8 @@
   "name": "Mothership.Game.PlayModeTests",
   "rootNamespace": "Mothership.Game.Tests",
   "references": [
+    "Mothership.Game",
+    "Mothership.Sim",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

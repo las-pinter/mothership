@@ -1,0 +1,17 @@
+{
+  "name": "Mothership.Game",
+  "rootNamespace": "Mothership.Game",
+  "references": [
+    "Mothership.Sim",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

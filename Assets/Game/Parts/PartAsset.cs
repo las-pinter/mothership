@@ -1,0 +1,18 @@
+using Mothership.Sim;
+using UnityEngine;
+
+namespace Mothership.Game.Parts
+{
+    /// <summary>A part definition. Its local origin is the mount point; it grows along +Z.</summary>
+    [CreateAssetMenu(menuName = "Mothership/Part", fileName = "Part")]
+    public sealed class PartAsset : ScriptableObject
+    {
+        public string id;
+        public string displayName;
+        public PartKind kind;
+        public SizeClass size;
+        public Color color = Color.gray;
+        public SlotData[] slots = new SlotData[0];
+        public BoxData[] boxes = new BoxData[0];
+    }
+}

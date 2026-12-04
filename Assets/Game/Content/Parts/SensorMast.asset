@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09cb99ff3eebedf36a3532728d972ccc, type: 3}
+  m_Name: SensorMast
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Parts.PartAsset
+  id: sensor-mast
+  displayName: Sensor Mast
+  kind: 2
+  size: 0
+  color: {r: 0.3, g: 0.75, b: 0.4, a: 1}
+  slots: []
+  boxes:
+  - center: {x: 0, y: 0, z: 30}
+    size: {x: 6, y: 6, z: 60}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  - center: {x: 0, y: 0, z: 62}
+    size: {x: 30, y: 30, z: 4}
+    eulerAngles: {x: 0, y: 0, z: 0}
