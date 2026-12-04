@@ -59,8 +59,22 @@ namespace Mothership.Game.Builder
             }
         }
 
-        /// <summary>A screen area (GUI coordinates) owned by other UI; clicks there are not builder clicks.</summary>
-        public Rect BlockedRect { get; set; }
+        /// <summary>Screen areas (GUI coordinates) owned by other UI; clicks there are not builder clicks.</summary>
+        public IReadOnlyList<Rect> BlockedRects { get; set; } = System.Array.Empty<Rect>();
+
+        /// <summary>Whether a GUI point is on another UI's area.</summary>
+        public bool IsBlocked(Vector2 guiPoint)
+        {
+            foreach (var rect in BlockedRects)
+            {
+                if (rect.Contains(guiPoint))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         public readonly struct Candidate
         {
@@ -167,7 +181,7 @@ namespace Mothership.Game.Builder
 
             var position = mouse.position.ReadValue();
             var guiPoint = new Vector2(position.x, Screen.height - position.y);
-            if (_panel.Contains(guiPoint) || BlockedRect.Contains(guiPoint))
+            if (_panel.Contains(guiPoint) || IsBlocked(guiPoint))
             {
                 return; // the click belongs to a panel
             }

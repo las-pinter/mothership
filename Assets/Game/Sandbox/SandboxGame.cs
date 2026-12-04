@@ -12,7 +12,7 @@ namespace Mothership.Game.Sandbox
 {
     /// <summary>
     /// The live sandbox: runs the hub around the ship the builder holds at a fixed 30 Hz, draws civilians,
-    /// maintenance ships, player ships and asteroids with instancing, and shows the top bar. It starts in command
+    /// maintenance ships, player ships and asteroids with instancing; <see cref="SandboxPanels"/> draws the UI. It starts in command
     /// mode (<see cref="FleetCommands"/>); B toggles build mode. Space pauses; + and - (main keys or keypad) change
     /// the speed between 1x, 2x and 4x.
     /// </summary>
@@ -35,6 +35,7 @@ namespace Mothership.Game.Sandbox
         private Matrix4x4[] _asteroids;
         private TimeControl _clock;
         private FleetCommands _commands;
+        private SandboxPanels _panels;
         private double _stepMs;
         private float _smoothedDelta = 1f / 60f;
 
@@ -60,6 +61,15 @@ namespace Mothership.Game.Sandbox
         /// <summary>The player ship classes the Add buttons offer.</summary>
         public IReadOnlyList<ShipClassAsset> ShipClasses => shipClasses;
 
+        /// <summary>Frames per second, smoothed.</summary>
+        public float Fps => 1f / _smoothedDelta;
+
+        /// <summary>Milliseconds the sim steps took in the last frame that ran any.</summary>
+        public double StepMs => _stepMs;
+
+        /// <summary>The screen UI: top bar, markers, fleet and selection panels.</summary>
+        public SandboxPanels Panels => _panels;
+
         private void Start()
         {
             _world = new World(settings.ToSim(), builder.Tree);
@@ -69,6 +79,8 @@ namespace Mothership.Game.Sandbox
             _commands = gameObject.AddComponent<FleetCommands>();
             _commands.Init(this, builder, UnityEngine.Camera.main);
             gameObject.AddComponent<CommandInput>();
+            _panels = gameObject.AddComponent<SandboxPanels>();
+            _panels.Init(this, builder, _commands, UnityEngine.Camera.main);
             _cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             var random = new System.Random(7); // presentation only: asteroid sizes and spins
             _asteroids = new Matrix4x4[_hub.Asteroids.Count];
@@ -226,44 +238,6 @@ namespace Mothership.Game.Sandbox
                 matrices.CopyTo(start, _batch, 0, count);
                 Graphics.RenderMeshInstanced(renderParams, _cube, 0, _batch, count);
             }
-        }
-
-        private void OnGUI()
-        {
-            var bar = new Rect(Screen.width - 760, 10, 750, 76);
-            GUILayout.BeginArea(bar, GUI.skin.box);
-            GUILayout.Label(
-                $"Resources {_hub.Resources}   Civilians {_hub.Count}/{_hub.Capacity}   docked {_hub.CountInside()}   " +
-                $"miners {_hub.CountRole(CivilianRole.Miner)}  shuttles {_hub.CountRole(CivilianRole.Shuttle)}   " +
-                $"stranded {_hub.CountState(CivilianState.Stranded)}   maintenance {_hub.MaintenanceCount}");
-            if (!_hub.Bays.Any(SizeClass.Small, utility: true))
-            {
-                GUILayout.Label("No Launch Bay: no mining and no rescue.");
-            }
-
-            GUILayout.BeginHorizontal();
-            GUI.enabled = _hub.Count < _hub.Capacity;
-            if (GUILayout.Button("Add 10", GUILayout.Width(80)))
-            {
-                _hub.AddCivilians(10);
-            }
-
-            if (GUILayout.Button("Add 100", GUILayout.Width(80)))
-            {
-                _hub.AddCivilians(100);
-            }
-
-            GUI.enabled = true;
-            if (GUILayout.Button(builder.BuildMode ? "Build mode: on (B)" : "Build mode: off (B)", GUILayout.Width(150)))
-            {
-                builder.BuildMode = !builder.BuildMode;
-            }
-
-            GUILayout.Label(_clock.Paused ? "PAUSED (Space)" : $"Speed {_clock.Speed}x (+/-)", GUILayout.Width(110));
-            GUILayout.Label($"FPS {1f / _smoothedDelta:F0}   sim {_stepMs:F2} ms/frame");
-            GUILayout.EndHorizontal();
-            GUILayout.EndArea();
-            builder.BlockedRect = bar;
         }
     }
 }

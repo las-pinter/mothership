@@ -1,0 +1,382 @@
+using System.Collections.Generic;
+using Mothership.Game.Builder;
+using Mothership.Game.Command;
+using Mothership.Game.Parts;
+using Mothership.Sim;
+using UnityEngine;
+
+namespace Mothership.Game.Sandbox
+{
+    /// <summary>
+    /// The sandbox's screen UI (placeholder IMGUI): the top bar with counts, Add buttons, build mode, speed and
+    /// formation; a marker on every player ship (larger when selected; yellow below 25 % fuel, red when stranded);
+    /// the patrol line while waypoints are entered; the fleet panel with the docked ships per class; and the
+    /// selection panel with a fuel bar per ship. Clicks on a panel are not world clicks.
+    /// </summary>
+    public sealed class SandboxPanels : MonoBehaviour
+    {
+        /// <summary>Below this share of a tank a ship's marker and fuel bar turn yellow.</summary>
+        public const float LowFuel = 0.25f;
+
+        private const float MarkerPixels = 12f;
+        private const float SelectedMarkerPixels = 22f;
+
+        private static readonly ShipRole[] Roles = { ShipRole.Fighter, ShipRole.Miner, ShipRole.Tanker };
+        private static readonly Color SelectedColor = new Color(0.3f, 1f, 0.4f);
+        private static readonly Color MarkerColor = new Color(1f, 1f, 1f, 0.45f);
+        private static readonly Color LowFuelColor = new Color(1f, 0.85f, 0.1f);
+        private static readonly Color StrandedColor = new Color(1f, 0.25f, 0.2f);
+
+        private const float SelectionRowHeight = 22f;
+
+        private Rect _bar;
+        private Rect _fleetPanel;
+        private Rect _selectionPanel;
+        private SandboxGame _game;
+        private ShipBuilder _builder;
+        private FleetCommands _commands;
+        private UnityEngine.Camera _view;
+        private Texture2D _ring;
+        private Texture2D _dot;
+
+        private Fleet Fleet => _game.World.Fleet;
+
+        public void Init(SandboxGame game, ShipBuilder builder, FleetCommands commands, UnityEngine.Camera view)
+        {
+            _game = game;
+            _builder = builder;
+            _commands = commands;
+            _view = view;
+            _ring = Circle(32, ring: true);
+            _dot = Circle(8, ring: false);
+        }
+
+        /// <summary>Adds a docked ship of the class; it launches through a Launch Bay. Returns its id, or -1.</summary>
+        public int AddShip(ShipClassAsset shipClass) => Fleet.Spawn(shipClass.ToSim());
+
+        /// <summary>Why the class cannot be added now, or null when it can.</summary>
+        public string AddHint(ShipClassAsset shipClass)
+        {
+            if (Fleet.Count >= Fleet.Capacity)
+            {
+                return $"Fleet full ({Fleet.Capacity}).";
+            }
+
+            return Fleet.CanSpawn(shipClass.ToSim()) ? null : "Player ships need a Launch Bay.";
+        }
+
+        /// <summary>The docked player ships of the role, in id order.</summary>
+        public List<int> Docked(ShipRole role)
+        {
+            var ships = new List<int>();
+            for (var ship = 0; ship < Fleet.Count; ship++)
+            {
+                if (Fleet.ClassOf(ship).Role == role && Fleet.StateOf(ship) == PlayerShipState.Docked)
+                {
+                    ships.Add(ship);
+                }
+            }
+
+            return ships;
+        }
+
+        public void LaunchDocked(ShipRole role)
+        {
+            var ships = Docked(role);
+            if (ships.Count > 0)
+            {
+                Fleet.Order(OrderKind.Launch, ships);
+            }
+        }
+
+        public void SelectDocked(ShipRole role) => _commands.Selection.Box(Docked(role), additive: false);
+
+        /// <summary>The selected ships of the role, in selection order.</summary>
+        public List<int> Selected(ShipRole role)
+        {
+            var ships = new List<int>();
+            foreach (var ship in _commands.Selection.Ships)
+            {
+                if (Fleet.ClassOf(ship).Role == role)
+                {
+                    ships.Add(ship);
+                }
+            }
+
+            return ships;
+        }
+
+        /// <summary>Red when stranded, yellow below <see cref="LowFuel"/>, else the given colour.</summary>
+        public static Color FuelColor(float fuel, bool stranded, Color normal) =>
+            stranded ? StrandedColor : fuel < LowFuel ? LowFuelColor : normal;
+
+        /// <summary>Places the panels for this frame and tells the builder and the command input where they are.
+        /// The command panels show only in command mode; the selection panel only with a selection.</summary>
+        public void UpdateLayout()
+        {
+            _bar = new Rect(Screen.width - 810, 10, 800, 102);
+            var command = !_builder.BuildMode;
+            _fleetPanel = command ? new Rect(10, 10, 300, 32 + 26 * Roles.Length) : Rect.zero;
+            var rows = 0;
+            foreach (var role in Roles)
+            {
+                if (Selected(role).Count > 0)
+                {
+                    rows++;
+                }
+            }
+
+            _selectionPanel = command && rows > 0
+                ? new Rect(10, Screen.height - 64 - rows * SelectionRowHeight, Mathf.Min(Screen.width - 20, 900), 14 + rows * SelectionRowHeight)
+                : Rect.zero;
+            _builder.BlockedRects = new[] { _bar, _fleetPanel, _selectionPanel };
+        }
+
+        private void Update()
+        {
+            if (_game != null && _game.World != null)
+            {
+                UpdateLayout();
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (_game == null || _game.World == null)
+            {
+                return;
+            }
+
+            if (Event.current.type == EventType.Repaint && !_builder.BuildMode)
+            {
+                DrawMarkers();
+                DrawPatrolLine();
+            }
+
+            TopBar();
+            if (_fleetPanel.width > 0f)
+            {
+                FleetPanel();
+            }
+
+            if (_selectionPanel.width > 0f)
+            {
+                SelectionPanel();
+            }
+        }
+
+        private void TopBar()
+        {
+            var hub = _game.Hub;
+            GUILayout.BeginArea(_bar, GUI.skin.box);
+            GUILayout.Label(
+                $"Resources {hub.Resources}   Civilians {hub.Count}/{hub.Capacity}   docked {hub.CountInside()}   " +
+                $"miners {hub.CountRole(CivilianRole.Miner)}  shuttles {hub.CountRole(CivilianRole.Shuttle)}   " +
+                $"stranded {hub.CountState(CivilianState.Stranded)}   maintenance {hub.MaintenanceCount}");
+            GUILayout.Label(
+                $"Player ships {Fleet.Count}/{Fleet.Capacity}   docked {Fleet.CountState(PlayerShipState.Docked)}   " +
+                $"stranded {Fleet.CountState(PlayerShipState.Stranded)}" +
+                (hub.Bays.Any(SizeClass.Small, utility: true) ? "" : "   No Launch Bay: no mining, no rescue, no player ships."));
+
+            GUILayout.BeginHorizontal();
+            GUI.enabled = hub.Count < hub.Capacity;
+            if (GUILayout.Button("Add 10", GUILayout.Width(70)))
+            {
+                hub.AddCivilians(10);
+            }
+
+            if (GUILayout.Button("Add 100", GUILayout.Width(70)))
+            {
+                hub.AddCivilians(100);
+            }
+
+            string addHint = null;
+            foreach (var shipClass in _game.ShipClasses)
+            {
+                var hint = AddHint(shipClass);
+                addHint = addHint ?? hint;
+                GUI.enabled = hint == null;
+                if (GUILayout.Button("Add " + shipClass.displayName, GUILayout.Width(100)))
+                {
+                    AddShip(shipClass);
+                }
+            }
+
+            GUI.enabled = true;
+            if (GUILayout.Button(_builder.BuildMode ? "Build mode: on (B)" : "Build mode: off (B)", GUILayout.Width(140)))
+            {
+                _builder.BuildMode = !_builder.BuildMode;
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            var clock = _game.Clock;
+            GUILayout.Label(clock.Paused ? "PAUSED (Space)" : $"Speed {clock.Speed}x (+/-)", GUILayout.Width(110));
+            var selection = _commands.Selection.Ships;
+            GUILayout.Label(selection.Count > 0 ? $"Formation {Fleet.FormationOf(selection[0])} (F)" : "No selection", GUILayout.Width(150));
+            GUILayout.Label($"FPS {_game.Fps:F0}   sim {_game.StepMs:F2} ms/frame", GUILayout.Width(220));
+            GUILayout.Label(addHint ?? ""); // why an Add button is off
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private void FleetPanel()
+        {
+            GUILayout.BeginArea(_fleetPanel, GUI.skin.box);
+            GUILayout.Label("Docked player ships");
+            foreach (var role in Roles)
+            {
+                var docked = Docked(role).Count;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"{role}s {docked}", GUILayout.Width(110));
+                GUI.enabled = docked > 0;
+                if (GUILayout.Button("Select", GUILayout.Width(70)))
+                {
+                    SelectDocked(role);
+                }
+
+                if (GUILayout.Button("Launch", GUILayout.Width(70)))
+                {
+                    LaunchDocked(role);
+                }
+
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+            }
+
+            GUILayout.EndArea();
+        }
+
+        private void SelectionPanel()
+        {
+            const float barWidth = 24f;
+            const float rowHeight = SelectionRowHeight;
+            var panel = _selectionPanel;
+            GUI.Box(panel, GUIContent.none);
+            var y = panel.y + 7;
+            foreach (var role in Roles)
+            {
+                var ships = Selected(role);
+                if (ships.Count == 0)
+                {
+                    continue;
+                }
+
+                GUI.Label(new Rect(panel.x + 8, y, 110, rowHeight), $"{role}s {ships.Count}");
+                var x = panel.x + 120;
+                foreach (var ship in ships)
+                {
+                    if (x + barWidth > panel.xMax - 8)
+                    {
+                        break; // more ships than room: the count says how many
+                    }
+
+                    var fuel = Fleet.FuelOf(ship);
+                    var bar = new Rect(x, y + 6, barWidth, 8);
+                    Fill(bar, new Color(0f, 0f, 0f, 0.6f));
+                    Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(fuel), bar.height),
+                        FuelColor(fuel, Fleet.StateOf(ship) == PlayerShipState.Stranded, SelectedColor));
+                    x += barWidth + 4;
+                }
+
+                y += rowHeight;
+            }
+        }
+
+        private void DrawMarkers()
+        {
+            for (var ship = 0; ship < Fleet.Count; ship++)
+            {
+                if (!Fleet.IsVisible(ship) || !ToGui(Fleet.Positions[ship], out var point))
+                {
+                    continue;
+                }
+
+                var selected = _commands.Selection.Contains(ship);
+                var size = selected ? SelectedMarkerPixels : MarkerPixels;
+                GUI.color = FuelColor(Fleet.FuelOf(ship), Fleet.StateOf(ship) == PlayerShipState.Stranded, selected ? SelectedColor : MarkerColor);
+                GUI.DrawTexture(new Rect(point.x - size / 2f, point.y - size / 2f, size, size), _ring);
+            }
+
+            GUI.color = Color.white;
+        }
+
+        private void DrawPatrolLine()
+        {
+            if (!_commands.PatrolInput || _commands.PatrolPoints.Count == 0 || _commands.Selection.Ships.Count == 0)
+            {
+                return;
+            }
+
+            var points = new List<Vector2>();
+            var first = _commands.Selection.Ships[0];
+            if (Fleet.IsVisible(first) && ToGui(Fleet.Positions[first], out var start))
+            {
+                points.Add(start);
+            }
+
+            foreach (var waypoint in _commands.PatrolPoints)
+            {
+                if (ToGui(PartConverter.ToSim(waypoint), out var p))
+                {
+                    points.Add(p);
+                }
+            }
+
+            GUI.color = SelectedColor;
+            for (var i = 1; i < points.Count; i++)
+            {
+                var from = points[i - 1];
+                var to = points[i];
+                var steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, to) / 10f));
+                for (var s = 0; s <= steps; s++)
+                {
+                    var p = Vector2.Lerp(from, to, (float)s / steps);
+                    GUI.DrawTexture(new Rect(p.x - 2f, p.y - 2f, 4f, 4f), _dot);
+                }
+            }
+
+            GUI.color = Color.white;
+        }
+
+        private bool ToGui(System.Numerics.Vector3 world, out Vector2 point)
+        {
+            var p = _view.WorldToScreenPoint(PartConverter.ToUnity(world));
+            point = new Vector2(p.x, Screen.height - p.y);
+            return p.z > 0f;
+        }
+
+        private static void Fill(Rect rect, Color color)
+        {
+            GUI.color = color;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>A white circle texture: a ring 3 px wide (at full size), or a filled dot.</summary>
+        private static Texture2D Circle(int size, bool ring)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            var centre = (size - 1) / 2f;
+            var outer = size / 2f;
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var d = Mathf.Sqrt((x - centre) * (x - centre) + (y - centre) * (y - centre));
+                    var inside = ring ? d <= outer && d >= outer - 3f : d <= outer;
+                    texture.SetPixel(x, y, inside ? Color.white : Color.clear);
+                }
+            }
+
+            texture.Apply();
+            return texture;
+        }
+
+        private void OnDestroy()
+        {
+            Destroy(_ring);
+            Destroy(_dot);
+        }
+    }
+}

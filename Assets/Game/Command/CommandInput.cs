@@ -155,7 +155,7 @@ namespace Mothership.Game.Command
         /// <summary>A press and release this close together is a click, not a box or an orbit.</summary>
         public static bool IsClick(Vector2 down, Vector2 up) => (up - down).magnitude < ClickPixels;
 
-        private bool OverPanel(Vector2 screen) => _commands.Builder.BlockedRect.Contains(new Vector2(screen.x, Screen.height - screen.y));
+        private bool OverPanel(Vector2 screen) => _commands.Builder.IsBlocked(new Vector2(screen.x, Screen.height - screen.y));
 
         private static Rect ScreenRect(Vector2 a, Vector2 b) => Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
 

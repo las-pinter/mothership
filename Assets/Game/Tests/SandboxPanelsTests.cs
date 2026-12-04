@@ -1,0 +1,122 @@
+using System.Collections;
+using System.Linq;
+using Mothership.Game.Builder;
+using Mothership.Game.Parts;
+using Mothership.Game.Sandbox;
+using Mothership.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Mothership.Game.Tests
+{
+    /// <summary>The panels' data in the sandbox scene: Add buttons, docked list, selection by class, fuel colours.</summary>
+    public class SandboxPanelsTests
+    {
+        private const string ScenePath = "Assets/Game/Scenes/Sandbox.unity";
+        private SandboxGame _game;
+        private ShipBuilder _builder;
+        private SandboxPanels _panels;
+
+        private Fleet Fleet => _game.World.Fleet;
+
+        private ShipClassAsset Class(ShipRole role) => _game.ShipClasses.Single(c => c.role == role);
+
+        [UnitySetUp]
+        public IEnumerator LoadScene()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            Assert.Ignore("needs the editor to load the scene by path");
+#endif
+            yield return null;
+            _game = Object.FindAnyObjectByType<SandboxGame>();
+            _builder = Object.FindAnyObjectByType<ShipBuilder>();
+            _panels = _game.Panels;
+            _game.Clock.TogglePause(); // the tests step the sim themselves
+        }
+
+        private void AddLaunchBay()
+        {
+            var slot = Enumerable.Range(0, _builder.Tree.Hull.Slots.Count).Single(i => _builder.Tree.Hull.Slots[i].Name == "Side Aft Starboard");
+            Assert.That(_builder.Attach(ShipTree.HullNode, slot, _builder.Parts.Single(p => p.id == "launch-bay"), out _), Is.EqualTo(AttachResult.Ok));
+            _game.Advance(1);
+        }
+
+        [UnityTest]
+        public IEnumerator AddButtons_NeedALaunchBay_AndAddedShipsLaunch()
+        {
+            foreach (var shipClass in _game.ShipClasses)
+            {
+                Assert.That(_panels.AddHint(shipClass), Is.EqualTo("Player ships need a Launch Bay."));
+            }
+
+            AddLaunchBay();
+            foreach (var shipClass in _game.ShipClasses)
+            {
+                Assert.That(_panels.AddHint(shipClass), Is.Null);
+            }
+
+            var fighter = _panels.AddShip(Class(ShipRole.Fighter));
+            Assert.That(fighter, Is.GreaterThanOrEqualTo(0));
+            Assert.That(Fleet.IsVisible(fighter), Is.False, "starts inside");
+            _game.Advance(30 * 10);
+            Assert.That(Fleet.IsVisible(fighter), Is.True, "launched");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FleetPanel_ListsDockedShipsByClass_SelectsAndLaunchesThem()
+        {
+            AddLaunchBay();
+            var miners = new[] { _panels.AddShip(Class(ShipRole.Miner)), _panels.AddShip(Class(ShipRole.Miner)) };
+            var tanker = _panels.AddShip(Class(ShipRole.Tanker));
+            _game.Advance(30 * 20);
+            Fleet.Order(OrderKind.Dock, miners.Append(tanker).ToArray());
+            _game.Advance(30 * 120);
+
+            Assert.That(_panels.Docked(ShipRole.Miner), Is.EqualTo(miners));
+            Assert.That(_panels.Docked(ShipRole.Tanker), Is.EqualTo(new[] { tanker }));
+            Assert.That(_panels.Docked(ShipRole.Fighter), Is.Empty);
+
+            _panels.SelectDocked(ShipRole.Miner);
+            Assert.That(_game.Commands.Selection.Ships, Is.EqualTo(miners));
+            Assert.That(_panels.Selected(ShipRole.Miner), Is.EqualTo(miners));
+            Assert.That(_panels.Selected(ShipRole.Tanker), Is.Empty);
+            yield return null; // the panels draw with a selection without errors
+
+            _panels.LaunchDocked(ShipRole.Miner);
+            _game.Advance(30 * 20);
+            Assert.That(_panels.Docked(ShipRole.Miner), Is.Empty);
+            Assert.That(_panels.Docked(ShipRole.Tanker), Is.EqualTo(new[] { tanker }), "only the miners launch");
+        }
+
+        [Test]
+        public void FuelColour_YellowBelowAQuarter_RedWhenStranded()
+        {
+            var normal = Color.green;
+            Assert.That(SandboxPanels.FuelColor(0.5f, stranded: false, normal), Is.EqualTo(normal));
+            Assert.That(SandboxPanels.FuelColor(0.24f, stranded: false, normal), Is.Not.EqualTo(normal));
+            Assert.That(SandboxPanels.FuelColor(0.24f, stranded: false, normal).b, Is.LessThan(0.5f), "yellow");
+            Assert.That(SandboxPanels.FuelColor(0f, stranded: true, normal).r, Is.EqualTo(1f));
+            Assert.That(SandboxPanels.FuelColor(0f, stranded: true, normal).g, Is.LessThan(0.5f), "red");
+        }
+
+        [UnityTest]
+        public IEnumerator Panels_BlockWorldClicks()
+        {
+            _panels.UpdateLayout();
+            Assert.That(_builder.IsBlocked(new Vector2(Screen.width - 400, 40)), Is.True, "the top bar");
+            Assert.That(_builder.IsBlocked(new Vector2(150, 116)), Is.True, "the fleet panel in command mode (below the top bar)");
+            Assert.That(_builder.IsBlocked(new Vector2(Screen.width / 2f, Screen.height / 2f)), Is.False, "the middle of the screen");
+
+            _builder.BuildMode = true;
+            _panels.UpdateLayout();
+            Assert.That(_builder.IsBlocked(new Vector2(150, 116)), Is.False, "no fleet panel in build mode");
+            yield return null;
+        }
+    }
+}
