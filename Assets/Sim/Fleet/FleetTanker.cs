@@ -30,6 +30,7 @@ namespace Mothership.Sim
             if (_state[target] == PlayerShipState.Stranded && _fuel[target] > 0f)
             {
                 _state[target] = PlayerShipState.Idle; // it can fly again
+                _rescuer[target] = -1; // a maintenance ship on its way has nothing to do
             }
 
             if (_fuel[target] >= 1f - 1e-4f || _fuelCargo[ship] <= 1e-4f)
@@ -52,7 +53,7 @@ namespace Mothership.Sim
         }
 
         /// <summary>An idle tanker with fuel in its hold helps the nearest stranded player ship within 2 km that no
-        /// other tanker serves.</summary>
+        /// other tanker or maintenance ship serves.</summary>
         private void AutoAssist()
         {
             if (CountState(PlayerShipState.Stranded) == 0)
@@ -72,7 +73,7 @@ namespace Mothership.Sim
                 var bestDistance = AssistRange;
                 for (var other = 0; other < Count; other++)
                 {
-                    if (_state[other] != PlayerShipState.Stranded || IsServed(other))
+                    if (!NeedsRescue(other))
                     {
                         continue;
                     }

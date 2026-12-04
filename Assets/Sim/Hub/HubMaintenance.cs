@@ -5,9 +5,10 @@ using System.Numerics;
 namespace Mothership.Sim
 {
     /// <summary>Maintenance ships: housed inside, three per maintenance dock, they launch and land only through
-    /// military/utility bays. An idle one launches for the nearest stranded civilian nobody serves, refuels
-    /// it on the spot and lands again. They are not part of the population and burn no fuel. When their dock is
-    /// removed they are removed too, and the civilian they served waits for another rescuer.</summary>
+    /// military/utility bays. An idle one launches for the nearest stranded civilian or player ship nobody serves,
+    /// refuels it on the spot and lands again. They are not part of the population and burn no fuel. When their
+    /// dock is removed they are removed too, and the ship they served waits for another rescuer. A target is a
+    /// civilian index, or a player ship's registry id (from the world's player base up).</summary>
     public sealed partial class Hub
     {
         private const SizeClass MaintenanceSize = SizeClass.Small;
@@ -50,11 +51,7 @@ namespace Mothership.Sim
                     continue;
                 }
 
-                if (m.Target >= 0 && _rescuer[m.Target] == m.Id)
-                {
-                    _rescuer[m.Target] = -1;
-                }
-
+                ReleaseTarget(m);
                 _bays.Cancel(BayShipId(m));
                 _maintenanceSlotFree[m.Slot] = true;
                 _maintenance.RemoveAt(i);
@@ -141,7 +138,15 @@ namespace Mothership.Sim
                         m.Timer -= _dt;
                         if (m.Timer <= 0f)
                         {
-                            Refuelled(m.Target);
+                            if (IsPlayerTarget(m.Target))
+                            {
+                                _world.Fleet.Rescued(m.Target - _world.PlayerBase, m.Id);
+                            }
+                            else
+                            {
+                                Refuelled(m.Target);
+                            }
+
                             m.Target = -1;
                             MaintenanceGoLand(BayShipId(m));
                         }
@@ -186,11 +191,13 @@ namespace Mothership.Sim
             }
         }
 
-        /// <summary>Each docked maintenance ship, in id order, launches for the nearest stranded civilian nobody
-        /// serves. Without a military/utility bay nobody launches.</summary>
+        /// <summary>Each docked maintenance ship, in id order, launches for the nearest stranded civilian or player
+        /// ship nobody serves (civilians win a tie). Without a military/utility bay nobody launches.</summary>
         private void Dispatch()
         {
-            if (_maintenance.Count == 0 || CountState(CivilianState.Stranded) == 0)
+            var fleet = _world.Fleet;
+            if (_maintenance.Count == 0
+                || (CountState(CivilianState.Stranded) == 0 && fleet.CountState(PlayerShipState.Stranded) == 0))
             {
                 return;
             }
@@ -226,12 +233,35 @@ namespace Mothership.Sim
                     }
                 }
 
+                for (var ship = 0; ship < fleet.Count; ship++)
+                {
+                    if (!fleet.NeedsRescue(ship))
+                    {
+                        continue;
+                    }
+
+                    var d = Vector3.DistanceSquared(from, fleet.Positions[ship]);
+                    if (d < best)
+                    {
+                        best = d;
+                        target = fleet.RegistryId(ship);
+                    }
+                }
+
                 if (target < 0)
                 {
                     return; // nobody left to rescue
                 }
 
-                _rescuer[target] = m.Id;
+                if (IsPlayerTarget(target))
+                {
+                    fleet.SetRescuer(target - _world.PlayerBase, m.Id);
+                }
+                else
+                {
+                    _rescuer[target] = m.Id;
+                }
+
                 m.Target = target;
                 _bays.RequestLaunch(bay, BayShipId(m), MaintenanceSize);
                 m.State = MaintenanceState.WaitingLaunch;
@@ -249,7 +279,7 @@ namespace Mothership.Sim
             }
 
             m.State = MaintenanceState.Outbound;
-            m.Route = Route.Plan(m.Position, Positions[m.Target], _world.Clearance, _config.MaintenanceSpeed);
+            m.Route = Route.Plan(m.Position, TargetPosition(m.Target), _world.Clearance, _config.MaintenanceSpeed);
         }
 
         private void MaintenanceLanded(int bayShip)
@@ -292,13 +322,32 @@ namespace Mothership.Sim
                 return;
             }
 
-            if (m.Target >= 0 && _rescuer[m.Target] == m.Id)
+            ReleaseTarget(m);
+            m.Target = -1;
+            m.State = MaintenanceState.Docked;
+        }
+
+        private bool IsPlayerTarget(int target) => target >= _world.PlayerBase;
+
+        private Vector3 TargetPosition(int target) =>
+            IsPlayerTarget(target) ? _world.Fleet.Positions[target - _world.PlayerBase] : Positions[target];
+
+        /// <summary>The ship this maintenance ship was on its way to waits for another rescuer.</summary>
+        private void ReleaseTarget(MaintenanceShip m)
+        {
+            if (m.Target < 0)
+            {
+                return;
+            }
+
+            if (IsPlayerTarget(m.Target))
+            {
+                _world.Fleet.ClearRescuer(m.Target - _world.PlayerBase, m.Id);
+            }
+            else if (_rescuer[m.Target] == m.Id)
             {
                 _rescuer[m.Target] = -1;
             }
-
-            m.Target = -1;
-            m.State = MaintenanceState.Docked;
         }
 
         private void Refuelled(int ship)

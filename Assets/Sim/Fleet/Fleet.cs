@@ -59,6 +59,8 @@ namespace Mothership.Sim
             _timer = new float[capacity];
             _trip = new byte[capacity];
             _routeGoal = new Vector3[capacity];
+            _rescuer = new int[capacity];
+            Array.Fill(_rescuer, -1);
         }
 
         public int Count { get; private set; }
@@ -489,6 +491,7 @@ namespace Mothership.Sim
             _world.Bays.Cancel(RegistryId(ship));
             _wantsDock[ship] = false;
             _hasGoal[ship] = false;
+            _rescuer[ship] = -1; // a fresh strand: any earlier rescue was for another spot
             _state[ship] = PlayerShipState.Stranded;
             return false;
         }
