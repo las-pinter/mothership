@@ -34,6 +34,9 @@ namespace Mothership.Sim
 
         public HullDef Hull { get; }
 
+        /// <summary>Changes whenever a part is attached or detached; readers re-scan when it differs.</summary>
+        public int Version { get; private set; }
+
         /// <summary>Ids of the nodes in the tree, ascending. A snapshot: safe to keep while the tree changes.</summary>
         public IReadOnlyList<int> NodeIds => _ids.ToArray();
 
@@ -87,6 +90,45 @@ namespace Mothership.Sim
             return free;
         }
 
+        /// <summary>The facilities of all installed parts, in node id order, with berths in ship space.</summary>
+        public IReadOnlyList<InstalledFacility> Facilities()
+        {
+            var list = new List<InstalledFacility>();
+            foreach (var id in _ids)
+            {
+                var facility = _nodes[id].Part?.Facility;
+                if (facility != null)
+                {
+                    list.Add(new InstalledFacility(id, facility, _nodes[id].World.Compose(facility.BerthPoint)));
+                }
+            }
+
+            return list;
+        }
+
+        /// <summary>The largest distance on the XZ plane from the origin to any box corner of the ship.</summary>
+        public float Extent()
+        {
+            var max = 0f;
+            foreach (var id in _ids)
+            {
+                foreach (var box in WorldBoxes(id))
+                {
+                    for (var corner = 0; corner < 8; corner++)
+                    {
+                        var local = new System.Numerics.Vector3(
+                            (corner & 1) == 0 ? -box.HalfExtents.X : box.HalfExtents.X,
+                            (corner & 2) == 0 ? -box.HalfExtents.Y : box.HalfExtents.Y,
+                            (corner & 4) == 0 ? -box.HalfExtents.Z : box.HalfExtents.Z);
+                        var p = box.Center + System.Numerics.Vector3.Transform(local, box.Rotation);
+                        max = MathF.Max(max, MathF.Sqrt(p.X * p.X + p.Z * p.Z));
+                    }
+                }
+            }
+
+            return max;
+        }
+
         public AttachResult CanAttach(int node, int slot, PartDef part)
         {
             if (part == null)
@@ -135,6 +177,7 @@ namespace Mothership.Sim
             _nodes.Add(new Node(part, node, slot, pose, part.Slots, part.Boxes));
             _ids.Add(newNode);
             parent.Occupants[slot] = newNode;
+            Version++;
             return AttachResult.Ok;
         }
 
@@ -169,6 +212,7 @@ namespace Mothership.Sim
             }
 
             _ids.RemoveAll(id => _nodes[id] == null);
+            Version++;
             return removed;
         }
 

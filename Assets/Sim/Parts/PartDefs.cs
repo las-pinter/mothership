@@ -39,7 +39,8 @@ namespace Mothership.Sim
     /// <summary>A part that attaches at a slot. Its local origin is the mount point; it grows along +Z.</summary>
     public sealed class PartDef
     {
-        public PartDef(string id, string name, PartKind kind, SizeClass size, IReadOnlyList<SlotDef> slots, IReadOnlyList<BoxDef> boxes)
+        public PartDef(string id, string name, PartKind kind, SizeClass size, IReadOnlyList<SlotDef> slots, IReadOnlyList<BoxDef> boxes,
+            FacilityDef facility = null)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
             Name = name;
@@ -47,6 +48,7 @@ namespace Mothership.Sim
             Size = size;
             Slots = slots ?? Array.Empty<SlotDef>();
             Boxes = boxes ?? Array.Empty<BoxDef>();
+            Facility = facility;
         }
 
         public string Id { get; }
@@ -55,6 +57,9 @@ namespace Mothership.Sim
         public SizeClass Size { get; }
         public IReadOnlyList<SlotDef> Slots { get; }
         public IReadOnlyList<BoxDef> Boxes { get; }
+
+        /// <summary>The facility this part provides, or null.</summary>
+        public FacilityDef Facility { get; }
     }
 
     /// <summary>The base of a ship: faction, class, its own slots and boxes.</summary>
