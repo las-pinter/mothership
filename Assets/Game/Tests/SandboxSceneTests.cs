@@ -102,12 +102,15 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator BuildMode_HidesTheSlotMarkers()
+        public IEnumerator StartsInCommandMode_AndBuildModeShowsTheSlotMarkers()
         {
-            Assert.That(_builder.SlotMarkerCount, Is.GreaterThan(0));
-            _builder.BuildMode = false;
-            yield return null;
+            Assert.That(_builder.BuildMode, Is.False);
+            Assert.That(_game.Commands.Active, Is.True);
             Assert.That(_builder.SlotMarkerCount, Is.EqualTo(0));
+            _builder.BuildMode = true;
+            yield return null;
+            Assert.That(_builder.SlotMarkerCount, Is.GreaterThan(0));
+            Assert.That(_game.Commands.Active, Is.False);
         }
     }
 }

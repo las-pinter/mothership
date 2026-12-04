@@ -1,0 +1,231 @@
+using System.Collections;
+using System.Linq;
+using Mothership.Game.Builder;
+using Mothership.Game.Command;
+using Mothership.Game.Parts;
+using Mothership.Game.Sandbox;
+using Mothership.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Mothership.Game.Tests
+{
+    /// <summary>Drives the command-mode methods the mouse and keys call, in the sandbox scene.</summary>
+    public class FleetCommandsTests
+    {
+        private const string ScenePath = "Assets/Game/Scenes/Sandbox.unity";
+        private static readonly ShipClassDef Fighter = new ShipClassDef("fighter", "Fighter", ShipRole.Fighter, SizeClass.Small, 120f, 1000f);
+        private static readonly ShipClassDef Miner = new ShipClassDef("miner", "Miner", ShipRole.Miner, SizeClass.Medium, 60f, 240f, cargo: 10);
+        private static readonly ShipClassDef Tanker = new ShipClassDef("tanker", "Tanker", ShipRole.Tanker, SizeClass.Medium, 50f, 300f,
+            fuelCargoTanks: 4, pumpSecondsPerTank: 5f);
+
+        private SandboxGame _game;
+        private ShipBuilder _builder;
+        private FleetCommands _commands;
+        private UnityEngine.Camera _view;
+
+        private Fleet Fleet => _game.World.Fleet;
+
+        [UnitySetUp]
+        public IEnumerator LoadScene()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            Assert.Ignore("needs the editor to load the scene by path");
+#endif
+            yield return null;
+            _game = Object.FindAnyObjectByType<SandboxGame>();
+            _builder = Object.FindAnyObjectByType<ShipBuilder>();
+            _commands = _game.Commands;
+            _view = UnityEngine.Camera.main;
+            _game.Clock.TogglePause(); // the tests step the sim themselves
+            var slot = Enumerable.Range(0, _builder.Tree.Hull.Slots.Count).Single(i => _builder.Tree.Hull.Slots[i].Name == "Side Aft Starboard");
+            Assert.That(_builder.Attach(ShipTree.HullNode, slot, _builder.Parts.Single(p => p.id == "launch-bay"), out _), Is.EqualTo(AttachResult.Ok));
+            _game.Advance(1);
+        }
+
+        /// <summary>A ship of the class, launched and holding at the point.</summary>
+        private int Ready(ShipClassDef def, Vector3 at)
+        {
+            var ship = Fleet.Spawn(def);
+            Assert.That(ship, Is.GreaterThanOrEqualTo(0));
+            Fleet.Order(OrderKind.Move, new[] { ship }, PartConverter.ToSim(at));
+            _game.Advance(30 * 120);
+            Assert.That(Fleet.StateOf(ship), Is.EqualTo(PlayerShipState.Idle), "holding at its spot");
+            return ship;
+        }
+
+        private Vector2 Screen(Vector3 world)
+        {
+            var p = _view.WorldToScreenPoint(world);
+            return new Vector2(p.x, p.y);
+        }
+
+        private Vector2 ScreenOf(int ship) => Screen(PartConverter.ToUnity(Fleet.Positions[ship]));
+
+        [UnityTest]
+        public IEnumerator LeftClick_Selects_ShiftAdds_AndAClickOnNothingClears()
+        {
+            var a = Ready(Fighter, new Vector3(1500f, 0f, 0f));
+            var b = Ready(Fighter, new Vector3(1500f, 0f, 1500f));
+            yield return null;
+
+            _commands.LeftClick(ScreenOf(a), shift: false);
+            Assert.That(_commands.Selection.Ships, Is.EqualTo(new[] { a }));
+            _commands.LeftClick(ScreenOf(b), shift: true);
+            Assert.That(_commands.Selection.Ships, Is.EqualTo(new[] { a, b }));
+            _commands.LeftClick(ScreenOf(b), shift: false);
+            Assert.That(_commands.Selection.Ships, Is.EqualTo(new[] { b }));
+            _commands.LeftClick(Screen(new Vector3(-3000f, 0f, -3000f)), shift: true);
+            Assert.That(_commands.Selection.Ships, Is.EqualTo(new[] { b }), "Shift keeps the selection");
+            _commands.LeftClick(Screen(new Vector3(-3000f, 0f, -3000f)), shift: false);
+            Assert.That(_commands.Selection.Ships, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator ABox_SelectsTheShipsInside()
+        {
+            var a = Ready(Fighter, new Vector3(1500f, 0f, 0f));
+            var b = Ready(Fighter, new Vector3(1700f, 0f, 0f));
+            var c = Ready(Fighter, new Vector3(-1500f, 0f, -1500f));
+            yield return null;
+
+            var pa = ScreenOf(a);
+            var pb = ScreenOf(b);
+            var box = Rect.MinMaxRect(Mathf.Min(pa.x, pb.x) - 10f, Mathf.Min(pa.y, pb.y) - 10f, Mathf.Max(pa.x, pb.x) + 10f, Mathf.Max(pa.y, pb.y) + 10f);
+            _commands.BoxSelect(box, shift: false);
+            Assert.That(_commands.Selection.Ships, Is.EquivalentTo(new[] { a, b }));
+            Assert.That(_commands.Selection.Contains(c), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator RightClick_OnThePlane_MovesTheSelection()
+        {
+            var ship = Ready(Fighter, new Vector3(1500f, 0f, 0f));
+            yield return null;
+            _commands.LeftClick(ScreenOf(ship), shift: false);
+            var goal = new Vector3(1500f, 0f, 1500f);
+            _commands.RightClick(Screen(goal), shift: false);
+            _game.Advance(30 * 60);
+            Assert.That(Vector3.Distance(PartConverter.ToUnity(Fleet.Positions[ship]), goal), Is.LessThan(30f));
+        }
+
+        [UnityTest]
+        public IEnumerator RightClick_OnAShip_TankersRefuelIt_OthersEscortIt()
+        {
+            var leader = Ready(Fighter, new Vector3(1500f, 0f, 0f));
+            var escort = Ready(Fighter, new Vector3(1500f, 0f, 800f));
+            var tanker = Ready(Tanker, new Vector3(1500f, 0f, -800f));
+            yield return null;
+            _commands.Selection.Box(new[] { escort, tanker }, additive: false);
+            _commands.RightClick(ScreenOf(leader), shift: false);
+            _game.Advance(1);
+            Assert.That(Fleet.MissionOf(escort), Is.EqualTo(ShipMission.Escort));
+            Assert.That(Fleet.MissionOf(tanker), Is.EqualTo(ShipMission.Refuel));
+            Assert.That(Fleet.TargetOf(escort), Is.EqualTo(leader));
+        }
+
+        [UnityTest]
+        public IEnumerator RightClick_OnTheMothership_Guards_AndWithShiftDocks()
+        {
+            var a = Ready(Fighter, new Vector3(1500f, 0f, 0f));
+            var b = Ready(Fighter, new Vector3(1500f, 0f, 800f));
+            yield return null;
+            var hull = Screen(Vector3.zero);
+            Assert.That(ScreenPicker.HitsMothership(_view, hull), Is.True, "the hull is at the centre");
+
+            _commands.Selection.Box(new[] { a }, additive: false);
+            _commands.RightClick(hull, shift: false);
+            _commands.Selection.Box(new[] { b }, additive: false);
+            _commands.RightClick(hull, shift: true);
+            _game.Advance(1);
+            Assert.That(Fleet.MissionOf(a), Is.EqualTo(ShipMission.Guard));
+            Assert.That(Fleet.StateOf(b), Is.EqualTo(PlayerShipState.Inbound), "on its way to land");
+        }
+
+        [UnityTest]
+        public IEnumerator RightClick_OnAnAsteroid_StartsMining()
+        {
+            var miner = Ready(Miner, new Vector3(-1500f, 0f, 0f));
+            yield return null;
+            var rocks = _game.World.Asteroids;
+            var rock = Enumerable.Range(0, rocks.Count)
+                .Select(i => (Index: i, Point: Screen(PartConverter.ToUnity(rocks[i])), Depth: _view.WorldToScreenPoint(PartConverter.ToUnity(rocks[i])).z))
+                .Where(r => r.Depth > 0f && r.Point.x > 0 && r.Point.y > 0 && r.Point.x < UnityEngine.Screen.width && r.Point.y < UnityEngine.Screen.height)
+                .First();
+            _commands.Selection.Box(new[] { miner }, additive: false);
+            _commands.RightClick(rock.Point, shift: false);
+            _game.Advance(1);
+            Assert.That(Fleet.MissionOf(miner), Is.EqualTo(ShipMission.Mine));
+        }
+
+        [UnityTest]
+        public IEnumerator Patrol_TakesWaypointsUntilEnter_AndEscCancels()
+        {
+            var ship = Ready(Fighter, new Vector3(1500f, 0f, 0f));
+            yield return null;
+            _commands.Selection.Box(new[] { ship }, additive: false);
+
+            _commands.TogglePatrol();
+            Assert.That(_commands.PatrolInput, Is.True);
+            _commands.RightClick(Screen(new Vector3(1500f, 0f, 1000f)), shift: false);
+            _commands.CancelPatrol();
+            _game.Advance(1);
+            Assert.That(Fleet.MissionOf(ship), Is.EqualTo(ShipMission.None), "Esc cancels");
+
+            _commands.TogglePatrol();
+            _commands.RightClick(Screen(new Vector3(1500f, 0f, 1000f)), shift: false);
+            _commands.RightClick(Screen(new Vector3(2500f, 0f, 1000f)), shift: false);
+            Assert.That(_commands.PatrolPoints.Count, Is.EqualTo(2));
+            Assert.That(Fleet.MissionOf(ship), Is.EqualTo(ShipMission.None), "waypoints give no move order");
+            _commands.CommitPatrol();
+            _game.Advance(1);
+            Assert.That(Fleet.MissionOf(ship), Is.EqualTo(ShipMission.Patrol));
+            Assert.That(_commands.PatrolInput, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator F_CyclesTheFormation_AndL_LaunchesDockedShips()
+        {
+            var a = Ready(Fighter, new Vector3(1500f, 0f, 0f));
+            var b = Ready(Fighter, new Vector3(1500f, 0f, 400f));
+            yield return null;
+            _commands.Selection.Box(new[] { a, b }, additive: false);
+            _commands.CycleFormation();
+            _game.Advance(1);
+            Assert.That(Fleet.FormationOf(a), Is.EqualTo(FormationKind.Line));
+            Assert.That(Fleet.FormationOf(b), Is.EqualTo(FormationKind.Line));
+
+            Fleet.Order(OrderKind.Dock, new[] { a });
+            _game.Advance(30 * 120);
+            Assert.That(Fleet.StateOf(a), Is.EqualTo(PlayerShipState.Docked));
+            _commands.Selection.Box(new[] { a }, additive: false);
+            _commands.LaunchSelected();
+            _game.Advance(30 * 10);
+            Assert.That(Fleet.IsVisible(a), Is.True, "launched");
+        }
+
+        [UnityTest]
+        public IEnumerator ControlGroups_SaveRecall_AndADoubleTapCentresTheCamera()
+        {
+            var a = Ready(Fighter, new Vector3(2500f, 0f, 2500f));
+            var b = Ready(Fighter, new Vector3(2700f, 0f, 2500f));
+            yield return null;
+            _commands.Selection.Box(new[] { a, b }, additive: false);
+            _commands.SaveGroup(3);
+            _commands.Selection.Clear();
+
+            _commands.RecallGroup(3, now: 10f);
+            Assert.That(_commands.Selection.Ships, Is.EqualTo(new[] { a, b }));
+            var orbit = _view.GetComponent<OrbitCamera>();
+            Assert.That(orbit.Target, Is.EqualTo(Vector3.zero), "one tap does not move the camera");
+
+            _commands.RecallGroup(3, now: 10.2f);
+            Assert.That(Vector3.Distance(orbit.Target, new Vector3(2600f, 0f, 2500f)), Is.LessThan(100f));
+        }
+    }
+}

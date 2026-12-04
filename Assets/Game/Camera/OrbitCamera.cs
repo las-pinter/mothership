@@ -14,6 +14,11 @@ namespace Mothership.Game
         [SerializeField] private float pitch = 35f;
         [SerializeField] private float orbitSpeed = 0.2f;
 
+        /// <summary>Orbits around this point from now on.</summary>
+        public void Focus(Vector3 point) => target = point;
+
+        public Vector3 Target => target;
+
         private void LateUpdate()
         {
             var mouse = Mouse.current;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using Mothership.Game.Builder;
+using Mothership.Game.Command;
 using Mothership.Game.Parts;
 using Mothership.Sim;
 using UnityEngine;
@@ -11,8 +12,9 @@ namespace Mothership.Game.Sandbox
 {
     /// <summary>
     /// The live sandbox: runs the hub around the ship the builder holds at a fixed 30 Hz, draws civilians,
-    /// maintenance ships and asteroids with instancing, and shows the top bar. B toggles build mode; Space pauses;
-    /// + and - (main keys or keypad) change the speed between 1x, 2x and 4x.
+    /// maintenance ships, player ships and asteroids with instancing, and shows the top bar. It starts in command
+    /// mode (<see cref="FleetCommands"/>); B toggles build mode. Space pauses; + and - (main keys or keypad) change
+    /// the speed between 1x, 2x and 4x.
     /// </summary>
     public sealed class SandboxGame : MonoBehaviour
     {
@@ -31,6 +33,7 @@ namespace Mothership.Game.Sandbox
         private Mesh _cube;
         private Matrix4x4[] _asteroids;
         private TimeControl _clock;
+        private FleetCommands _commands;
         private double _stepMs;
         private float _smoothedDelta = 1f / 60f;
 
@@ -40,6 +43,9 @@ namespace Mothership.Game.Sandbox
         private static readonly Color StrandedColor = new Color(1f, 0.2f, 0.2f);
         private static readonly Color MaintenanceColor = new Color(0.4f, 1f, 0.5f);
         private static readonly Color AsteroidColor = new Color(0.45f, 0.4f, 0.37f);
+        private static readonly Color FighterColor = new Color(0.95f, 0.95f, 1f);
+        private static readonly Color PlayerMinerColor = new Color(1f, 0.5f, 0.1f);
+        private static readonly Color TankerColor = new Color(0.75f, 0.45f, 1f);
 
         public World World => _world;
         public Hub Hub => _hub;
@@ -47,11 +53,18 @@ namespace Mothership.Game.Sandbox
         /// <summary>Pause and speed.</summary>
         public TimeControl Clock => _clock;
 
+        /// <summary>Selection and orders in command mode.</summary>
+        public FleetCommands Commands => _commands;
+
         private void Start()
         {
             _world = new World(settings.ToSim(), builder.Tree);
             _hub = _world.Hub;
             _clock = new TimeControl(_world.StepSeconds);
+            builder.BuildMode = false; // the sandbox starts in command mode
+            _commands = gameObject.AddComponent<FleetCommands>();
+            _commands.Init(this, builder, UnityEngine.Camera.main);
+            gameObject.AddComponent<CommandInput>();
             _cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             var random = new System.Random(7); // presentation only: asteroid sizes and spins
             _asteroids = new Matrix4x4[_hub.Asteroids.Count];
@@ -146,6 +159,22 @@ namespace Mothership.Game.Sandbox
                 {
                     Add(MaintenanceColor, Ship(_hub.MaintenancePreviousPosition(i), _hub.MaintenancePosition(i), alpha, 22f));
                 }
+            }
+
+            var fleet = _world.Fleet;
+            for (var ship = 0; ship < fleet.Count; ship++)
+            {
+                if (!fleet.IsVisible(ship))
+                {
+                    continue; // docked inside the mothership
+                }
+
+                var role = fleet.ClassOf(ship).Role;
+                var color = fleet.StateOf(ship) == PlayerShipState.Stranded ? StrandedColor
+                    : role == ShipRole.Miner ? PlayerMinerColor
+                    : role == ShipRole.Tanker ? TankerColor
+                    : FighterColor;
+                Add(color, Ship(fleet.PreviousPositions[ship], fleet.Positions[ship], alpha, ShipLength(fleet.ClassOf(ship).Size)));
             }
 
             foreach (var asteroid in _asteroids)
