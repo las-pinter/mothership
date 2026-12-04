@@ -50,8 +50,17 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 - The civilian population is **fixed**: civilians do not multiply. It grows only when newcomers join the colony,
   through game events in a later skirmish or campaign, and with an "add people" button in the sandbox.
   About 2,000 civilian ships is the load target.
-- Civilians take the job with the most room: **miners** (asteroid to drop-off) and **shuttles** (dock to dock);
-  the rest fly background traffic. Job ships burn fuel and refuel at refuel points.
+- Civilians live **docked inside** the mothership and launch and land through **launch bays**, as after a
+  Homeworld hyperspace jump. Each civilian is Small, Medium or Large; a bay slot takes ships up to its size, and
+  a launch or landing takes 1, 2 or 3 s per slot. Waiting ships line up on the approach.
+- Two bay classes only: **civilian bays** are part of ship and module hulls; **military/utility bays** are built
+  as Launch Bay parts. Civilians may use both; military and utility ships (miners, maintenance ships) only the
+  latter.
+- Civilians take the job with the most room: **miners** (asteroid to drop-off) and **shuttles** (dock to dock).
+  The rest rest docked and **visit** from bay to bay; nobody flies aimlessly. Job ships burn fuel and refuel at
+  refuel points or by docking.
+- Later (M5): miners are **built** in a factory or shipyard, docked in the ship that built them, autonomous and
+  player-controllable, and launched from Launch Bays; until then civilians stand in as miners.
 
 ### Player ships
 - Classes in the sandbox: **fighter**, **miner**, **tanker**, one **frigate/gunship**.
@@ -99,5 +108,6 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 | Fleet ship | A ship the player commands, alone or in a group |
 | Autonomous ship | A ship the player cannot control: civilian, maintenance ship, construction drone |
 | Civilian ship | An autonomous ship that flies paths and uses facilities, e.g. civilian miners |
+| Launch bay | Where small ships launch and land; slots of a size; civilian or military/utility class |
 | Maintenance ship | An autonomous ship that services ships and rescues ships out of fuel |
 | Thin slab | The play space: wide plane with a small height band |

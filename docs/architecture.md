@@ -61,6 +61,7 @@ scripts/            build/test helpers (test.sh runs all Unity tests in batchmod
 | Snap point | Position, orientation, size and kind (part, weapon, utility, hybrid) on a hull or part |
 | Ship | Hull + part tree; has hull HP, fuel, cargo, orders, owner side. Mothership, frigate and enemies are all ships |
 | Facility | Provided by a part: dock, drop-off, refuel, maintenance dock, shipyard; has a queue and capacity |
+| Launch bay | On a hull or part: class (civilian, military/utility), slots by size, a launch pose; ships launch and land through it (`BayRegistry`) |
 | Construction site | A placed, unbuilt part; construction drones add progress until it is complete |
 | Build queue | On a shipyard part; produces ships over time |
 | Order | Move, dock, refuel, mine, attack...; individual or group; can be given while paused |

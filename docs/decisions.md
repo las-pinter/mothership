@@ -39,7 +39,12 @@ Format: date, decision, who decided, why.
 | 2026-12-04 | Civilian jobs by most room: miners (drop-off room), shuttles (dock room), the rest background traffic; jobs without their facility fall back to traffic | Las | The hub reacts to what is built |
 | 2026-12-04 | All four facilities in M3: dock, drop-off, refuel point, maintenance dock (3 rescue ships each); berths with first-come-first-served queues and shortest-wait choice; fuel for job ships only, refuel below 30 % or before a leg that would cut into it | Las (agent: refuel-ahead rule) | Living hub with visible needs |
 | 2026-12-04 | Asteroid fields 2-4 km from the mothership (was 3-6 km) | Las | A slow miner must reach a field and return on one 4-minute tank |
-| 2026-12-04 | Hub in `Mothership.Sim` (`Hub`, `Traffic`, `FacilityRegistry`, `Route`); one live Sandbox scene with the builder as a mode; hub numbers in a `HubSettings` asset | Agent | Sim stays engine-free; 2,000 civilians step in about 0.2 ms |
+| 2026-12-04 | Hub in `Mothership.Sim` (`Hub`, `Traffic` (removed in M3b), `FacilityRegistry`, `Route`); one live Sandbox scene with the builder as a mode; hub numbers in a `HubSettings` asset | Agent | Sim stays engine-free; 2,000 civilians step in about 0.2 ms |
+| 2026-12-04 | Civilians start docked inside and launch and land through launch bays; slots by ship size (S/M/L, 1/2/3 s per slot), landings before launches, first come first served; the background lanes are removed from the hub (the M1 swarm demo stays) | Las | Homeworld-like docked start; no aimless circling |
+| 2026-12-04 | Two bay classes: civilian (hull bow and stern 2S+1L each, Dock Arm 2M, Hab Module 2S) and military/utility (new Launch Bay part, 2M). Stand-in miners and maintenance ships use only military/utility bays; without a Launch Bay nobody mines and nobody is rescued | Las | Military and utility ships need built bays |
+| 2026-12-04 | Jobless civilians rest docked 30-120 s and then visit another bay; a job ends with the ship flying home to dock; newcomers fly in from 6 km and dock; docking refuels | Las | Purposeful traffic |
+| 2026-12-04 | Waiting ships hold on a line in front of the berth or bay (80 m out, 40 m apart) and glide at 30 m/s; no holding circle, no snaps. `BayRegistry` mirrors `FacilityRegistry`; `Traffic` is deleted | Agent | Smooth queues; one pattern for both registries |
+| 2026-12-04 | `Route` keeps a constant speed on the polar sweep (progress follows the local path rate; length by numeric integration) | Agent | Uniform angle steps made far-out ships fly up to 40 % too fast |
 
 ## Facts that came out of the container attempt (may still be useful)
 - Unity Personal licensing needs the Unity Hub sign-in; manual `.alf`/`.ulf` activation does not work for Personal.
