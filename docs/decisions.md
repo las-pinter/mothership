@@ -30,6 +30,11 @@ Format: date, decision, who decided, why.
 | 2026-12-03 | Civilian swarm in plain C# `Mothership.Sim` (struct-of-arrays, `System.Numerics`), not ECS; drawn with `Graphics.RenderMeshInstanced` | Las | 2,000 ships step in about 0.3 ms on the VM, far below the 33 ms tick; keeps the sim engine-free and testable |
 | 2026-12-03 | Swarm rules: closed-loop lanes where ships keep a minimum gap and never overtake; 20 % of ships fly point-to-point trips by polar interpolation (never through the hull); no interaction between trip ships | Las | Simplest traffic that looks busy; details in the M1 study |
 | 2026-12-03 | Sim ticks at a fixed 30 Hz, decoupled from the frame rate; the renderer interpolates between the last two steps | Las | Determinism and stable test results independent of FPS |
+| 2026-12-04 | Slot fit rule: a part has a kind (part, weapon, utility) and a size (S, M, L) and fits a slot of the same kind and equal or bigger size; a hybrid slot takes a part or a Large weapon | Las | Simple, readable; hybrid keeps its "big weapon" meaning |
+| 2026-12-04 | Parts may not overlap: oriented collision boxes, separating-axis test, 0.01 m tolerance; a part is not tested against its own parent. The boxes are also the placeholder visuals | Las (agent: tolerance, visuals) | What you see is what collides |
+| 2026-12-04 | Detach removes the whole subtree; parts face along their slot with no player rotation; no save/load in M2 | Las | Smallest builder that works |
+| 2026-12-04 | Hulls and parts are ScriptableObjects in `Mothership.Game`, converted to plain sim definitions at load; new `Mothership.Game` asmdef | Las | Inspector editing on the host; sim stays engine-free and testable |
+| 2026-12-04 | `OrbitCamera` moved from the swarm spike into `Mothership.Game` | Agent | Shared by the builder and the swarm demo |
 
 ## Facts that came out of the container attempt (may still be useful)
 - Unity Personal licensing needs the Unity Hub sign-in; manual `.alf`/`.ulf` activation does not work for Personal.
