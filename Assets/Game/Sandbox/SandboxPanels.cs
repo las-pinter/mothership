@@ -10,8 +10,8 @@ namespace Mothership.Game.Sandbox
     /// <summary>
     /// The sandbox's screen UI (placeholder IMGUI): the top bar with counts, Add buttons, build mode, speed and
     /// formation; a marker on every player ship (larger when selected; yellow below 25 % fuel, red when stranded);
-    /// a faint dotted line from each selected ship to where it is heading (the first 30); the patrol line while
-    /// waypoints are entered; the fleet panel with the docked ships per class; and the selection panel with a
+    /// a faint dotted line to where a ship is heading, for ships just ordered while selected (until deselected)
+    /// and for the ship under the mouse; the patrol line while waypoints are entered; the fleet panel with the docked ships per class; and the selection panel with a
     /// fuel bar per ship. Clicks on a panel are not world clicks.
     /// </summary>
     public sealed class SandboxPanels : MonoBehaviour
@@ -22,8 +22,6 @@ namespace Mothership.Game.Sandbox
         private const float MarkerPixels = 12f;
         private const float SelectedMarkerPixels = 22f;
 
-        /// <summary>Heading lines are drawn for at most this many selected ships, to keep the screen readable.</summary>
-        private const int MaxHeadingLines = 30;
 
         private static readonly ShipRole[] Roles = { ShipRole.Fighter, ShipRole.Miner, ShipRole.Tanker };
         private static readonly Color SelectedColor = new Color(0.3f, 1f, 0.4f);
@@ -307,14 +305,18 @@ namespace Mothership.Game.Sandbox
             GUI.color = Color.white;
         }
 
-        /// <summary>A faint dotted line from each selected ship to where it is heading.</summary>
+        /// <summary>A faint dotted line to where a ship is heading, for the ships <see cref="FleetCommands.ShowsHeading"/>
+        /// names.</summary>
         private void DrawHeadingLines()
         {
             GUI.color = HeadingColor;
-            var ships = _commands.Selection.Ships;
-            for (var i = 0; i < ships.Count && i < MaxHeadingLines; i++)
+            for (var ship = 0; ship < Fleet.Count; ship++)
             {
-                var ship = ships[i];
+                if (!_commands.ShowsHeading(ship))
+                {
+                    continue;
+                }
+
                 if (Fleet.IsVisible(ship) && Fleet.TryGetDestination(ship, out var destination)
                     && ToGui(Fleet.Positions[ship], out var from) && ToGui(destination, out var to))
                 {

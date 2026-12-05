@@ -24,6 +24,7 @@ namespace Mothership.Game.Command
 
         private readonly Selection _selection = new Selection();
         private readonly List<Vector3> _patrol = new List<Vector3>();
+        private readonly HashSet<int> _headings = new HashSet<int>();
         private SandboxGame _game;
         private ShipBuilder _builder;
         private OrbitCamera _orbit;
@@ -35,6 +36,13 @@ namespace Mothership.Game.Command
         public IReadOnlyList<Vector3> PatrolPoints => _patrol;
 
         public bool PatrolInput { get; private set; }
+
+        /// <summary>The ship under the mouse, or -1; its heading line is shown.</summary>
+        public int Hovered { get; set; } = -1;
+
+        /// <summary>Whether to draw the ship's heading line: it was given an order while selected and is still
+        /// selected (deselecting forgets it, selecting it again does not bring the line back), or it is hovered.</summary>
+        public bool ShowsHeading(int ship) => ship == Hovered || _headings.Contains(ship);
 
         public ShipBuilder Builder => _builder;
 
@@ -49,6 +57,16 @@ namespace Mothership.Game.Command
             _builder = builder;
             _view = view;
             _orbit = view != null ? view.GetComponent<OrbitCamera>() : null;
+            _selection.Changed += () => _headings.RemoveWhere(ship => !_selection.Contains(ship));
+        }
+
+        /// <summary>The selected ships were just given an order: show where they go.</summary>
+        private void ShowHeadings()
+        {
+            foreach (var ship in _selection.Ships)
+            {
+                _headings.Add(ship);
+            }
         }
 
         /// <summary>Selects the ship under the point (Shift adds); a click on nothing clears the selection unless
@@ -65,6 +83,9 @@ namespace Mothership.Game.Command
                 _selection.Clear();
             }
         }
+
+        /// <summary>The player ship under the screen point, or -1.</summary>
+        public int ShipAt(Vector2 screen) => ScreenPicker.NearestShip(_view, Fleet, screen, PickPixels);
 
         public void BoxSelect(Rect screenRect, bool shift) => _selection.Box(ScreenPicker.ShipsInRect(_view, Fleet, screenRect), shift);
 
@@ -87,6 +108,7 @@ namespace Mothership.Game.Command
                 return;
             }
 
+            ShowHeadings();
             var target = ScreenPicker.NearestShip(_view, Fleet, screen, PickPixels);
             if (target >= 0)
             {
@@ -139,6 +161,7 @@ namespace Mothership.Game.Command
                 }
 
                 Fleet.Patrol(_selection.Ships, points);
+                ShowHeadings();
             }
 
             CancelPatrol();

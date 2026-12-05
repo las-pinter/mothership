@@ -115,6 +115,29 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator HeadingLines_ShowAfterAnOrder_UntilDeselected_AndOnHover()
+        {
+            var a = Ready(Fighter, new Vector3(1500f, 0f, 0f));
+            var b = Ready(Fighter, new Vector3(1500f, 0f, 800f));
+            yield return null;
+            _commands.Selection.Box(new[] { a, b }, additive: false);
+            Assert.That(_commands.ShowsHeading(a), Is.False, "selecting alone shows nothing");
+
+            _commands.RightClick(Screen(new Vector3(-1500f, 0f, 1500f)), shift: false);
+            Assert.That(_commands.ShowsHeading(a) && _commands.ShowsHeading(b), Is.True, "ordered while selected");
+
+            _commands.Selection.Click(a, additive: false); // b leaves the selection
+            Assert.That(_commands.ShowsHeading(a), Is.True);
+            Assert.That(_commands.ShowsHeading(b), Is.False, "deselected");
+            _commands.Selection.Click(b, additive: true);
+            Assert.That(_commands.ShowsHeading(b), Is.False, "selecting it again does not bring the line back");
+
+            _commands.Hovered = _commands.ShipAt(ScreenOf(b));
+            Assert.That(_commands.Hovered, Is.EqualTo(b));
+            Assert.That(_commands.ShowsHeading(b), Is.True, "hovered");
+        }
+
+        [UnityTest]
         public IEnumerator RightClick_OnAShip_TankersRefuelIt_OthersEscortIt()
         {
             var leader = Ready(Fighter, new Vector3(1500f, 0f, 0f));

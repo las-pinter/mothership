@@ -34,6 +34,7 @@ namespace Mothership.Game.Command
             if (!active)
             {
                 _leftDown = _rightDown = null;
+                _commands.Hovered = -1;
                 if (_wasActive)
                 {
                     _commands.CancelPatrol(); // switching to build mode drops patrol input; the selection stays
@@ -116,6 +117,7 @@ namespace Mothership.Game.Command
             }
 
             _mouse = mouse.position.ReadValue();
+            _commands.Hovered = _commands.ShipAt(_mouse);
             var shift = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
             if (mouse.leftButton.wasPressedThisFrame && !OverPanel(_mouse))
             {

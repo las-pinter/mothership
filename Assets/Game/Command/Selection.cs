@@ -16,9 +16,16 @@ namespace Mothership.Game.Command
 
         public IReadOnlyList<int> Ships => _ships;
 
+        /// <summary>Raised after any change to the selection.</summary>
+        public event System.Action Changed;
+
         public bool Contains(int ship) => _ships.Contains(ship);
 
-        public void Clear() => _ships.Clear();
+        public void Clear()
+        {
+            _ships.Clear();
+            Changed?.Invoke();
+        }
 
         /// <summary>A click on a ship: it becomes the selection, or joins it with Shift.</summary>
         public void Click(int ship, bool additive)
@@ -32,6 +39,8 @@ namespace Mothership.Game.Command
             {
                 _ships.Add(ship);
             }
+
+            Changed?.Invoke();
         }
 
         /// <summary>A box: the ships inside become the selection, or join it with Shift. An empty box without
@@ -50,6 +59,8 @@ namespace Mothership.Game.Command
                     _ships.Add(ship);
                 }
             }
+
+            Changed?.Invoke();
         }
 
         public IReadOnlyList<int> Group(int digit) => _groups[digit] ?? (IReadOnlyList<int>)System.Array.Empty<int>();
@@ -68,6 +79,7 @@ namespace Mothership.Game.Command
 
             _ships.Clear();
             _ships.AddRange(Group(digit));
+            Changed?.Invoke();
             var doubleTap = _lastRecall == digit && now - _lastRecallTime <= DoubleTapSeconds;
             _lastRecall = doubleTap ? -1 : digit;
             _lastRecallTime = now;
