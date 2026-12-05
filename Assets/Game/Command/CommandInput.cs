@@ -157,6 +157,26 @@ namespace Mothership.Game.Command
 
         private bool OverPanel(Vector2 screen) => _commands.Builder.IsBlocked(new Vector2(screen.x, Screen.height - screen.y));
 
+        private static readonly Color BoxFill = new Color(0.5f, 1f, 0.6f, 0.12f);
+        private static readonly Color BoxEdge = new Color(0.5f, 1f, 0.6f, 0.9f);
+
+        /// <summary>A light, translucent box with a bright 1 px edge, visible on dark space and on the hull.</summary>
+        private static void DrawBox(Rect r)
+        {
+            Fill(r, BoxFill);
+            Fill(new Rect(r.xMin, r.yMin, r.width, 1f), BoxEdge);
+            Fill(new Rect(r.xMin, r.yMax - 1f, r.width, 1f), BoxEdge);
+            Fill(new Rect(r.xMin, r.yMin, 1f, r.height), BoxEdge);
+            Fill(new Rect(r.xMax - 1f, r.yMin, 1f, r.height), BoxEdge);
+            GUI.color = Color.white;
+        }
+
+        private static void Fill(Rect rect, Color color)
+        {
+            GUI.color = color;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        }
+
         private static Rect ScreenRect(Vector2 a, Vector2 b) => Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
 
         private void OnGUI()
@@ -169,7 +189,7 @@ namespace Mothership.Game.Command
             if (_leftDown.HasValue && !IsClick(_leftDown.Value, _mouse))
             {
                 var r = ScreenRect(_leftDown.Value, _mouse);
-                GUI.Box(new Rect(r.xMin, Screen.height - r.yMax, r.width, r.height), GUIContent.none);
+                DrawBox(new Rect(r.xMin, Screen.height - r.yMax, r.width, r.height));
             }
 
             if (_commands.PatrolInput)

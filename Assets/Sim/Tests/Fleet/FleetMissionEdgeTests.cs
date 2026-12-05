@@ -165,6 +165,31 @@ namespace Mothership.Sim.Tests.Fleet
         }
 
         [Test]
+        public void TheDestination_IsTheMovePoint_TheGuardPoint_OrTheEscortedShip()
+        {
+            var world = WorldWith();
+            var leader = Ready(world, Fighter(fuelSeconds: 1000f), new Vector3(1500f, 0f, 0f));
+            var other = Ready(world, Fighter(fuelSeconds: 1000f), new Vector3(1500f, 0f, 600f));
+            Assert.That(world.Fleet.TryGetDestination(leader, out _), Is.False, "holding");
+
+            var goal = new Vector3(1500f, 0f, -1500f);
+            world.Fleet.Order(OrderKind.Move, new[] { leader }, goal);
+            world.Step();
+            Assert.That(world.Fleet.TryGetDestination(leader, out var point), Is.True);
+            Assert.That(point, Is.EqualTo(goal));
+
+            world.Fleet.OrderOnShip(new[] { other }, leader);
+            world.Step();
+            Assert.That(world.Fleet.TryGetDestination(other, out point), Is.True);
+            Assert.That(Vector3.Distance(point, world.Fleet.Positions[leader]), Is.LessThan(200f), "near the ship it escorts");
+
+            world.Fleet.Order(OrderKind.Guard, new[] { leader });
+            Assert.That(StepUntil(world, () => world.Fleet.StateOf(leader) == PlayerShipState.Following, 120f), Is.True);
+            Assert.That(world.Fleet.TryGetDestination(leader, out point), Is.True);
+            Assert.That(Polar.FromWorld(point).Y, Is.EqualTo(world.Fleet.GuardRadius).Within(1f), "on the guard circle");
+        }
+
+        [Test]
         public void SameMissions_GiveTheSameFleet()
         {
             (Vector3[], PlayerShipState[], float[], long) Once()

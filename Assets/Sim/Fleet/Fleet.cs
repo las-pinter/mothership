@@ -376,7 +376,7 @@ namespace Mothership.Sim
             _avoid[ship] = Vector3.Zero; // the route starts where the ship is, offset included
             _world.Bays.Cancel(id);
             _world.Bays.ReserveLanding(bay, id, _class[ship].Size);
-            _route[ship] = Route.Plan(Positions[ship], _world.BayLineSpot(bay, 0), _world.Clearance, _class[ship].Speed);
+            _route[ship] = Route.PlanDirect(Positions[ship], _world.BayLineSpot(bay, 0), _world.Clearance, _class[ship].Speed);
             _state[ship] = PlayerShipState.Inbound;
         }
 
@@ -384,7 +384,7 @@ namespace Mothership.Sim
         {
             _avoid[ship] = Vector3.Zero;
             _routeGoal[ship] = point;
-            _route[ship] = Route.Plan(Positions[ship], point, _world.Clearance, _class[ship].Speed);
+            _route[ship] = Route.PlanDirect(Positions[ship], point, _world.Clearance, _class[ship].Speed);
             _state[ship] = PlayerShipState.Moving;
         }
 

@@ -10,8 +10,9 @@ namespace Mothership.Game.Sandbox
     /// <summary>
     /// The sandbox's screen UI (placeholder IMGUI): the top bar with counts, Add buttons, build mode, speed and
     /// formation; a marker on every player ship (larger when selected; yellow below 25 % fuel, red when stranded);
-    /// the patrol line while waypoints are entered; the fleet panel with the docked ships per class; and the
-    /// selection panel with a fuel bar per ship. Clicks on a panel are not world clicks.
+    /// a faint dotted line from each selected ship to where it is heading (the first 30); the patrol line while
+    /// waypoints are entered; the fleet panel with the docked ships per class; and the selection panel with a
+    /// fuel bar per ship. Clicks on a panel are not world clicks.
     /// </summary>
     public sealed class SandboxPanels : MonoBehaviour
     {
@@ -21,11 +22,15 @@ namespace Mothership.Game.Sandbox
         private const float MarkerPixels = 12f;
         private const float SelectedMarkerPixels = 22f;
 
+        /// <summary>Heading lines are drawn for at most this many selected ships, to keep the screen readable.</summary>
+        private const int MaxHeadingLines = 30;
+
         private static readonly ShipRole[] Roles = { ShipRole.Fighter, ShipRole.Miner, ShipRole.Tanker };
         private static readonly Color SelectedColor = new Color(0.3f, 1f, 0.4f);
         private static readonly Color MarkerColor = new Color(1f, 1f, 1f, 0.45f);
         private static readonly Color LowFuelColor = new Color(1f, 0.85f, 0.1f);
         private static readonly Color StrandedColor = new Color(1f, 0.25f, 0.2f);
+        private static readonly Color HeadingColor = new Color(0.3f, 1f, 0.4f, 0.35f);
 
         private const float SelectionRowHeight = 22f;
 
@@ -149,6 +154,7 @@ namespace Mothership.Game.Sandbox
 
             if (Event.current.type == EventType.Repaint && !_builder.BuildMode)
             {
+                DrawHeadingLines();
                 DrawMarkers();
                 DrawPatrolLine();
             }
@@ -301,6 +307,34 @@ namespace Mothership.Game.Sandbox
             GUI.color = Color.white;
         }
 
+        /// <summary>A faint dotted line from each selected ship to where it is heading.</summary>
+        private void DrawHeadingLines()
+        {
+            GUI.color = HeadingColor;
+            var ships = _commands.Selection.Ships;
+            for (var i = 0; i < ships.Count && i < MaxHeadingLines; i++)
+            {
+                var ship = ships[i];
+                if (Fleet.IsVisible(ship) && Fleet.TryGetDestination(ship, out var destination)
+                    && ToGui(Fleet.Positions[ship], out var from) && ToGui(destination, out var to))
+                {
+                    DottedLine(from, to, spacing: 14f, size: 3f);
+                }
+            }
+
+            GUI.color = Color.white;
+        }
+
+        private void DottedLine(Vector2 from, Vector2 to, float spacing, float size)
+        {
+            var steps = Mathf.Min(400, Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, to) / spacing)));
+            for (var s = 0; s <= steps; s++)
+            {
+                var p = Vector2.Lerp(from, to, (float)s / steps);
+                GUI.DrawTexture(new Rect(p.x - size / 2f, p.y - size / 2f, size, size), _dot);
+            }
+        }
+
         private void DrawPatrolLine()
         {
             if (!_commands.PatrolInput || _commands.PatrolPoints.Count == 0 || _commands.Selection.Ships.Count == 0)
@@ -326,14 +360,7 @@ namespace Mothership.Game.Sandbox
             GUI.color = SelectedColor;
             for (var i = 1; i < points.Count; i++)
             {
-                var from = points[i - 1];
-                var to = points[i];
-                var steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, to) / 10f));
-                for (var s = 0; s <= steps; s++)
-                {
-                    var p = Vector2.Lerp(from, to, (float)s / steps);
-                    GUI.DrawTexture(new Rect(p.x - 2f, p.y - 2f, 4f, 4f), _dot);
-                }
+                DottedLine(points[i - 1], points[i], spacing: 10f, size: 4f);
             }
 
             GUI.color = Color.white;

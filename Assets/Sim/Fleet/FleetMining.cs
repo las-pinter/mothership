@@ -80,7 +80,7 @@ namespace Mothership.Sim
         /// <summary>The share of a full tank a flight between two points burns.</summary>
         private float FuelFor(int ship, Vector3 from, Vector3 to)
         {
-            var route = Route.Plan(from, to, _world.Clearance, _class[ship].Speed);
+            var route = Route.PlanDirect(from, to, _world.Clearance, _class[ship].Speed);
             return route.Length / _class[ship].Speed / _class[ship].FuelSeconds;
         }
 

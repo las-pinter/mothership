@@ -94,6 +94,25 @@ namespace Mothership.Sim.Tests.Fleet
         }
 
         [Test]
+        public void AMove_FliesStraight_WhenTheLineMissesTheShip()
+        {
+            var (_, world) = Setup();
+            var ship = world.Fleet.Spawn(Fighter(fuelSeconds: 1000f));
+            world.Fleet.Order(OrderKind.Move, new[] { ship }, new Vector3(1500f, 0f, 0f));
+            Run(world, 90f);
+            Assert.That(world.Fleet.StateOf(ship), Is.EqualTo(PlayerShipState.Idle));
+
+            world.Fleet.Order(OrderKind.Move, new[] { ship }, new Vector3(1500f, 0f, 1500f));
+            for (var i = 0; i < 30 * 20; i++)
+            {
+                world.Step();
+                Assert.That(world.Fleet.Positions[ship].X, Is.EqualTo(1500f).Within(0.5f), "no detour around the ship");
+            }
+
+            Assert.That(world.Fleet.Positions[ship], Is.EqualTo(new Vector3(1500f, 0f, 1500f)));
+        }
+
+        [Test]
         public void SameOrders_GiveTheSameFleet()
         {
             Vector3[] Once()
