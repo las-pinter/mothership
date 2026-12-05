@@ -11,7 +11,7 @@ can be changed, but record changes in `decisions.md`.
 | Scale target: about 2,000 autonomous ships for a large mothership, plus up to about 100 player ships | (decided) |
 | Play space: thin slab, navigation on a plane, automatic height in a small band | (decided, see `vision.md`) |
 | Render pipeline: URP (`com.unity.render-pipelines.universal` 17.6.0); settings in `Assets/Game/Settings` | (decided) |
-| Input: Input System package 1.20.1 only | (decided; controls not designed yet) |
+| Input: Input System package 1.20.1 only | (decided; M4 controls in `vision.md`, Player control) |
 | Blender for models | (decided) |
 | Export format glTF (`.glb`) | (proposal) |
 | Git LFS for binaries | (decided) |
@@ -40,12 +40,14 @@ can be changed, but record changes in `decisions.md`.
 ## Repo layout (decided at M0 and M2 for `Assets/Sim`, `Assets/Game`, `scripts/`; the rest is a proposal)
 ```
 Assets/
-  Sim/              Mothership.Sim (asmdef, no engine references): Swarm/, Parts/, Hub/ + Sim/Tests (EditMode)
+  Sim/              Mothership.Sim (asmdef, no engine references): Swarm/, Parts/, Hub/ (World, Hub, registries),
+                    Fleet/ (player ships, formations, missions) + Sim/Tests (EditMode)
   Game/             Mothership.Game (asmdef): presentation, input, UI + Game/Tests (PlayMode)
     Parts/          ScriptableObject types (HullAsset, PartAsset, PartCatalog) and the converter to sim definitions
     Content/        data assets: hulls, parts, the part catalog (data-driven)
     Builder/        ship builder; Scenes/Builder.unity
-    Sandbox/        the live sandbox (hub + builder mode + top bar); Scenes/Sandbox.unity
+    Sandbox/        the live sandbox (world, time control, panels, builder mode); Scenes/Sandbox.unity
+    Command/        command mode: selection, picking, context orders, control groups
   Spikes/           throwaway experiments in the default assembly, clearly labelled
 blender/            Blender sources and export scripts
 docs/               vision, architecture, roadmap, decisions, verification
@@ -64,7 +66,8 @@ scripts/            build/test helpers (test.sh runs all Unity tests in batchmod
 | Launch bay | On a hull or part: class (civilian, military/utility), slots by size, a launch pose; ships launch and land through it (`BayRegistry`) |
 | Construction site | A placed, unbuilt part; construction drones add progress until it is complete |
 | Build queue | On a shipyard part; produces ships over time |
-| Order | Move, dock, refuel, mine, attack...; individual or group; can be given while paused |
+| World | Owns the shared facility and bay registries, asteroids, resources and the step order; holds the hub and the fleet (M4) |
+| Order | Move, dock, launch, patrol, escort, guard, mine, refuel (attack in M6); individual or group; queued and applied at the next step, so it can be given while paused |
 | Autonomous agent | Civilian, maintenance ship or construction drone; picks jobs from installed facilities; shares their queues with fleet ships |
 | Population | Fixed civilian count; grows only when newcomers join (sandbox: Add buttons) |
 

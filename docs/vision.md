@@ -67,6 +67,18 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 - Up to about **100** player ships at once, each individually selectable.
 - Later: a buildable **mining vessel** that stays near the asteroids and refuels mining ships there.
 
+### Player control (M4, settled 2026-12-04)
+- The sandbox starts in command mode; **B** toggles build mode.
+- Left click selects, left drag box-selects, Shift adds. **Right click** gives the context order: on the plane move;
+  on an own ship tankers refuel it and others escort it; on the mothership guard (Shift: dock); on an asteroid
+  miners mine (loop until told otherwise). Right drag orbits the camera.
+- **P**, right clicks, **Enter** set a waypoint patrol (Esc cancels); **F** cycles cluster, line, wedge, wall;
+  **L** launches docked ships; **Ctrl+digit** saves a control group, the digit recalls it, a double tap centres it.
+- **Space** pauses (orders still work); **+/-** set 1x, 2x, 4x.
+- Classes: fighter (S, fast), miner (M, cargo), tanker (M, fuel cargo). Below 25 % fuel the marker turns yellow;
+  only miners refuel on their own. Idle tankers help stranded player ships within 2 km; maintenance ships rescue
+  them too. Player ships avoid each other and pass through civilians. At most 100 player ships.
+
 ### Resources and fuel
 - One generic resource, mined from asteroids by civilian miners and player miners, unloaded at drop-off
   parts. In the sandbox it is only counted.
