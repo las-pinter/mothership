@@ -27,4 +27,5 @@ MonoBehaviour:
   fuelSeconds: 240
   refuelThreshold: 0.3
   clearanceMargin: 100
+  skirtMargin: 40
   maintenanceSpeed: 90

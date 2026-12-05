@@ -455,7 +455,7 @@ namespace Mothership.Sim
             {
                 if (float.IsNaN(_routeGoal[ship].X) || Vector3.Distance(_routeGoal[ship], goal) > 50f)
                 {
-                    _route[ship] = Route.PlanDirect(before, goal, _world.Clearance, _class[ship].Speed);
+                    _route[ship] = FlightPath.Plan(before, goal, _world.Footprint, _class[ship].Speed);
                     _routeGoal[ship] = goal;
                 }
 

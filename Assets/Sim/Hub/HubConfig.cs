@@ -45,6 +45,9 @@ namespace Mothership.Sim
         /// <summary>Routes stay this far outside the ship's extent until the final straight approach.</summary>
         public float ClearanceMargin = 100f;
 
+        /// <summary>How far outside the mothership's boxes player ships skirt it, in metres.</summary>
+        public float SkirtMargin = 40f;
+
         /// <summary>Waiting lines start this far in front of a berth or bay and space ships this far apart.</summary>
         public float ApproachDistance = 80f;
         public float LineSpacing = 40f;
@@ -68,6 +71,7 @@ namespace Mothership.Sim
         public void Validate()
         {
             Require(TickRate > 0, "TickRate must be positive.");
+            Require(SkirtMargin >= 0f, "SkirtMargin must not be negative.");
             Require(StartCivilians >= 0 && StartCivilians <= MaxCivilians, "StartCivilians must be within 0..MaxCivilians.");
             Require(MinSpeed > 0f && MinSpeed <= MaxSpeed, "Speeds must be positive, with MinSpeed <= MaxSpeed.");
             Require(SmallShare >= 0f && MediumShare >= 0f && SmallShare + MediumShare <= 1f, "Size shares must lie in 0..1.");

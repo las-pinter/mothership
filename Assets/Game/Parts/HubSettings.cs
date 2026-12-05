@@ -39,6 +39,8 @@ namespace Mothership.Game.Parts
 
         [Header("Flight")]
         public float clearanceMargin = 100f;
+        [Tooltip("How far outside the mothership's boxes player ships skirt it, in metres.")]
+        [Min(0f)] public float skirtMargin = 40f;
         public float maintenanceSpeed = 90f;
 
         public HubConfig ToSim()
@@ -64,6 +66,7 @@ namespace Mothership.Game.Parts
                 FuelSeconds = fuelSeconds,
                 RefuelThreshold = refuelThreshold,
                 ClearanceMargin = clearanceMargin,
+                SkirtMargin = skirtMargin,
                 MaintenanceSpeed = maintenanceSpeed,
             };
         }

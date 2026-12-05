@@ -225,7 +225,7 @@ namespace Mothership.Sim.Tests.Fleet
             Assert.That(world.Fleet.MissionOf(tanker), Is.EqualTo(ShipMission.None), "too far away");
 
             var near = world.Fleet.Spawn(Fighter(fuelSeconds: 14f)); // runs dry about halfway, within 2 km of the tanker
-            world.Fleet.Order(OrderKind.Move, new[] { near }, new Vector3(1200f, 0f, 400f));
+            world.Fleet.Order(OrderKind.Move, new[] { near }, new Vector3(3500f, 0f, 400f));
             var stranded = false;
             var helped = false;
             for (var i = 0; i < 30 * 200 && !(stranded && helped); i++)

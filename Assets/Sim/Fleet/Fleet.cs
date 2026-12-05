@@ -18,7 +18,7 @@ namespace Mothership.Sim
         private readonly ShipClassDef[] _class;
         private readonly PlayerShipState[] _state;
         private readonly float[] _fuel;
-        private readonly Route[] _route;
+        private readonly FlightPath[] _route;
         private readonly Vector3[] _goal;
         private readonly bool[] _hasGoal;
         private readonly bool[] _wantsDock;
@@ -39,7 +39,7 @@ namespace Mothership.Sim
             _class = new ShipClassDef[capacity];
             _state = new PlayerShipState[capacity];
             _fuel = new float[capacity];
-            _route = new Route[capacity];
+            _route = new FlightPath[capacity];
             _goal = new Vector3[capacity];
             _hasGoal = new bool[capacity];
             _wantsDock = new bool[capacity];
@@ -266,7 +266,7 @@ namespace Mothership.Sim
 
             // Straight out of the bay to a spot just in front of it, then hold.
             var exit = launch + _world.BayOutward(bay) * (_config.ApproachDistance + 2f * _config.LineSpacing);
-            _route[ship] = Route.Plan(launch, exit, 0f, _class[ship].Speed);
+            _route[ship] = FlightPath.Straight(launch, exit, _class[ship].Speed);
             _state[ship] = PlayerShipState.Moving;
         }
 
@@ -376,7 +376,8 @@ namespace Mothership.Sim
             _avoid[ship] = Vector3.Zero; // the route starts where the ship is, offset included
             _world.Bays.Cancel(id);
             _world.Bays.ReserveLanding(bay, id, _class[ship].Size);
-            _route[ship] = Route.PlanDirect(Positions[ship], _world.BayLineSpot(bay, 0), _world.Clearance, _class[ship].Speed);
+            _route[ship] = FlightPath.Plan(Positions[ship], _world.BayLineSpot(bay, 0), _world.Footprint, _class[ship].Speed,
+                _world.BayOutward(bay));
             _state[ship] = PlayerShipState.Inbound;
         }
 
@@ -384,7 +385,7 @@ namespace Mothership.Sim
         {
             _avoid[ship] = Vector3.Zero;
             _routeGoal[ship] = point;
-            _route[ship] = Route.PlanDirect(Positions[ship], point, _world.Clearance, _class[ship].Speed);
+            _route[ship] = FlightPath.Plan(Positions[ship], point, _world.Footprint, _class[ship].Speed);
             _state[ship] = PlayerShipState.Moving;
         }
 

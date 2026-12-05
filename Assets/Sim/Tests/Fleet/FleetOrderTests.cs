@@ -113,6 +113,33 @@ namespace Mothership.Sim.Tests.Fleet
         }
 
         [Test]
+        public void AMoveAcrossTheShip_SkirtsTheHull_InsideTheCivilianOrbit()
+        {
+            var (_, world) = Setup();
+            var ship = world.Fleet.Spawn(Fighter(fuelSeconds: 1000f));
+            world.Fleet.Order(OrderKind.Move, new[] { ship }, new Vector3(0f, 0f, -1500f));
+            Run(world, 90f);
+            Assert.That(world.Fleet.StateOf(ship), Is.EqualTo(PlayerShipState.Idle));
+
+            world.Fleet.Order(OrderKind.Move, new[] { ship }, new Vector3(0f, 0f, 1500f));
+            var closest = float.PositiveInfinity;
+            var last = new Vector2(0f, -1500f);
+            var hull = Footprint.Of(world.Tree, 0f); // the boxes themselves; a step may cut a corner of the margin
+            for (var i = 0; i < 30 * 60; i++)
+            {
+                world.Step();
+                var p = world.Fleet.Positions[ship];
+                var plane = new Vector2(p.X, p.Z);
+                Assert.That(Footprint.LengthInside(hull, last, plane), Is.LessThan(0.01f), "no step through the hull");
+                closest = System.Math.Min(closest, plane.Length());
+                last = plane;
+            }
+
+            Assert.That(world.Fleet.Positions[ship], Is.EqualTo(new Vector3(0f, 0f, 1500f)));
+            Assert.That(closest, Is.LessThan(world.Clearance - 50f), "passes closer than the civilian orbit");
+        }
+
+        [Test]
         public void SameOrders_GiveTheSameFleet()
         {
             Vector3[] Once()

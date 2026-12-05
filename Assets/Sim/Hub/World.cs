@@ -54,6 +54,9 @@ namespace Mothership.Sim
         /// <summary>Routes stay this far from the centre until their final straight approach.</summary>
         public float Clearance { get; private set; }
 
+        /// <summary>The mothership's outline on the plane, grown by the skirt margin; player ships fly around it.</summary>
+        public System.Numerics.Vector2[] Footprint { get; private set; } = System.Array.Empty<System.Numerics.Vector2>();
+
         /// <summary>First registry id of the maintenance ships; civilians use 0 up to here.</summary>
         public int MaintenanceBase { get; }
 
@@ -129,6 +132,7 @@ namespace Mothership.Sim
 
             _treeVersion = Tree.Version;
             Clearance = Tree.Extent() + _config.ClearanceMargin;
+            Footprint = Mothership.Sim.Footprint.Of(Tree, _config.SkirtMargin);
             Facilities.Sync(Tree, _releasedFacility);
             Bays.Sync(Tree, _releasedOutside, _releasedInside);
             Hub.TreeChanged();
