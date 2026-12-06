@@ -48,7 +48,8 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 - **Construction:** the mothership hull carries a fixed pool of construction drones (6). A placed part is a faint
   ghost with a progress bar; each part has a work amount (S 10, M 30, L 60 drone-seconds), at most 3 drones work
   one site, sites are built in placement order and a child waits for its parent. A site's facilities, bays and
-  snap points work only when it is complete. Deleting is instant. Drones use no fuel and take no crew.
+  snap points work only when it is complete. Deleting is instant. Drones use no fuel and take no crew. They never
+  fly through the ship: up out of the hatch, across above the tallest part, straight down onto the site.
 - **Factories:** one factory part per ship class. M5 has the Fighter Factory, the Utility Factory (miners,
   tankers) and the Frigate Factory. Each builds one ship at a time from its own queue (build times are class data:
   fighter 10 s, miner and tanker 20 s, frigate 90 s). A Production panel lists every factory and its queue:

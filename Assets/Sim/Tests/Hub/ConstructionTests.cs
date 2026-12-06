@@ -169,6 +169,75 @@ namespace Mothership.Sim.Tests.Hub
         }
 
         [Test]
+        public void Drones_NeverFlyThroughTheShip_OnlyUpAndDownTheHatchShaft()
+        {
+            var world = NewWorld(6);
+            var parent = Site(world, ShipTree.HullNode, SideSlot, Medium());
+            Site(world, parent, 0, Small());
+            Site(world, ShipTree.HullNode, OtherSide, Medium());
+            var inside = new System.Collections.Generic.List<string>();
+            var highest = 0f;
+
+            for (var step = 0; step < 30 * 90; step++)
+            {
+                world.Step();
+                for (var d = 0; d < world.Construction.Count; d++)
+                {
+                    var p = world.Construction.Position(d);
+                    highest = System.MathF.Max(highest, p.Y);
+                    var inShaft = System.MathF.Abs(p.X) < 1e-3f && System.MathF.Abs(p.Z) < 1e-3f && p.Y <= world.Construction.Hatch.Y;
+                    if (!inShaft && world.Tree.NodeIds.Any(n => world.Tree.WorldBoxes(n).Any(b => Contains(b, p))))
+                    {
+                        inside.Add($"drone {d} at {p} on step {step}");
+                    }
+                }
+            }
+
+            Assert.That(world.Tree.SiteCount, Is.Zero, "all sites were built");
+            Assert.That(inside, Is.Empty);
+            Assert.That(highest, Is.EqualTo(world.Construction.CruiseHeight).Within(1e-3f), "they cross at cruise height");
+        }
+
+        [Test]
+        public void Hatch_IsOnTopOfTheHull_AndCruiseClearsTheTallestPart()
+        {
+            var world = NewWorld(1);
+            var hullTop = world.Tree.WorldBoxes(ShipTree.HullNode).Max(b => b.Center.Y + b.HalfExtents.Y);
+            var before = world.Construction.CruiseHeight;
+
+            const int topSlot = 2; // on top of the test hull, growing up
+            Site(world, ShipTree.HullNode, topSlot, TestShapes.Block("tall", SizeClass.Medium, SizeClass.Small));
+            var partTop = world.Tree.WorldBoxes(world.Tree.NodeIds.Last()).Max(TopOf);
+
+            Assert.That(world.Construction.Hatch, Is.EqualTo(new System.Numerics.Vector3(0f, hullTop, 0f)));
+            Assert.That(before, Is.EqualTo(hullTop + Construction.CruiseClearance));
+            Assert.That(partTop, Is.GreaterThan(hullTop));
+            Assert.That(world.Construction.CruiseHeight, Is.EqualTo(partTop + Construction.CruiseClearance).Within(1e-3f));
+        }
+
+        /// <summary>The highest corner of a box.</summary>
+        private static float TopOf(OrientedBox box)
+        {
+            var top = float.MinValue;
+            for (var corner = 0; corner < 8; corner++)
+            {
+                var local = new System.Numerics.Vector3((corner & 1) == 0 ? -1f : 1f, (corner & 2) == 0 ? -1f : 1f, (corner & 4) == 0 ? -1f : 1f)
+                    * box.HalfExtents;
+                top = System.MathF.Max(top, (box.Center + System.Numerics.Vector3.Transform(local, box.Rotation)).Y);
+            }
+
+            return top;
+        }
+
+        /// <summary>Whether a point lies strictly inside a box (touching the surface does not count).</summary>
+        private static bool Contains(OrientedBox box, System.Numerics.Vector3 point)
+        {
+            var local = System.Numerics.Vector3.Transform(point - box.Center, System.Numerics.Quaternion.Inverse(box.Rotation));
+            var h = box.HalfExtents - new System.Numerics.Vector3(0.01f);
+            return System.MathF.Abs(local.X) < h.X && System.MathF.Abs(local.Y) < h.Y && System.MathF.Abs(local.Z) < h.Z;
+        }
+
+        [Test]
         public void HullWithoutDrones_LeavesSitesUnbuilt()
         {
             var world = NewWorld(0);

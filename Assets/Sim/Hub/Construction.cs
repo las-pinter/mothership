@@ -15,12 +15,17 @@ namespace Mothership.Sim
     /// <summary>
     /// The hull's construction drones. A free drone takes the oldest construction site whose parent is built and
     /// that has fewer than the per-site maximum of drones, flies to it, adds work each step until it is built, then
-    /// takes the next site or flies home. Drones fly straight over the hull and need no fuel.
+    /// takes the next site or flies home. Drones never cross the ship: they climb straight up (out of the hatch on
+    /// top of the hull), fly level at a cruise height above the tallest part, and drop straight down onto the site;
+    /// the same way back. They need no fuel.
     /// </summary>
     public sealed class Construction
     {
         private const float WorkPointSpacing = 15f;
         private const float WorkPointHeight = 10f;
+
+        /// <summary>The cruise height lies this far above the highest box of the ship.</summary>
+        public const float CruiseClearance = 20f;
 
         private readonly ShipTree _tree;
         private readonly HubConfig _config;
@@ -29,6 +34,9 @@ namespace Mothership.Sim
         private readonly DroneState[] _state;
         private readonly int[] _site;
         private readonly int[] _place; // 0..MaxDronesPerSite-1: where around the site the drone works
+        private int _treeVersion = -1;
+        private float _cruise;
+        private Vector3 _hatch;
 
         public Construction(ShipTree tree, HubConfig config)
         {
@@ -53,6 +61,26 @@ namespace Mothership.Sim
 
         /// <summary>Drones leave from and return to the hull origin.</summary>
         public static Vector3 Home => Vector3.Zero;
+
+        /// <summary>Where drones pass the hull's top surface, straight above <see cref="Home"/>.</summary>
+        public Vector3 Hatch
+        {
+            get
+            {
+                Measure();
+                return _hatch;
+            }
+        }
+
+        /// <summary>The height drones fly level at, above every box of the ship.</summary>
+        public float CruiseHeight
+        {
+            get
+            {
+                Measure();
+                return _cruise;
+            }
+        }
 
         public Vector3 Position(int drone) => _position[drone];
 
@@ -181,23 +209,93 @@ namespace Mothership.Sim
             var box = boxes[0];
             var across = Vector3.Transform(Vector3.UnitX, box.Rotation);
             var offset = (place - (_config.MaxDronesPerSite - 1) * 0.5f) * WorkPointSpacing;
-            return box.Center + across * offset + Vector3.UnitY * (box.HalfExtents.Y + WorkPointHeight);
+            var point = box.Center + across * offset;
+            return new Vector3(point.X, Top(box) + WorkPointHeight, point.Z);
         }
 
-        /// <summary>Moves a drone straight towards a point; true once it is there.</summary>
+        /// <summary>Moves a drone one step along its route to a point; true once it is there.</summary>
         private bool Fly(int drone, Vector3 target, float dt)
         {
-            var to = target - _position[drone];
-            var distance = to.Length();
             var step = _config.DroneSpeed * dt;
-            if (distance <= step)
+            while (step > 0f)
             {
-                _position[drone] = target;
-                return true;
+                var waypoint = NextWaypoint(_position[drone], target);
+                var to = waypoint - _position[drone];
+                var distance = to.Length();
+                if (distance <= step)
+                {
+                    _position[drone] = waypoint;
+                    step -= distance;
+                    if (waypoint == target)
+                    {
+                        return true;
+                    }
+
+                    if (distance <= 0f)
+                    {
+                        break; // no progress possible; never loop forever
+                    }
+
+                    continue;
+                }
+
+                _position[drone] += to * (step / distance);
+                return false;
             }
 
-            _position[drone] += to * (step / distance);
-            return false;
+            return _position[drone] == target;
+        }
+
+        /// <summary>Up to cruise height, level until straight above the target, then down to it.</summary>
+        private Vector3 NextWaypoint(Vector3 from, Vector3 target)
+        {
+            var dx = target.X - from.X;
+            var dz = target.Z - from.Z;
+            if (dx * dx + dz * dz <= 1e-4f)
+            {
+                return target;
+            }
+
+            Measure();
+            return from.Y < _cruise - 1e-3f ? new Vector3(from.X, _cruise, from.Z) : new Vector3(target.X, _cruise, target.Z);
+        }
+
+        /// <summary>Hatch and cruise height, measured again whenever the tree changed.</summary>
+        private void Measure()
+        {
+            if (_tree.Version == _treeVersion)
+            {
+                return;
+            }
+
+            _treeVersion = _tree.Version;
+            var hullTop = 0f;
+            foreach (var box in _tree.WorldBoxes(ShipTree.HullNode))
+            {
+                hullTop = MathF.Max(hullTop, Top(box));
+            }
+
+            var top = hullTop;
+            foreach (var node in _tree.NodeIds)
+            {
+                foreach (var box in _tree.WorldBoxes(node))
+                {
+                    top = MathF.Max(top, Top(box));
+                }
+            }
+
+            _hatch = new Vector3(Home.X, hullTop, Home.Z);
+            _cruise = top + CruiseClearance;
+        }
+
+        /// <summary>The highest point of a box in ship space, whatever its rotation.</summary>
+        private static float Top(in OrientedBox box)
+        {
+            var x = Vector3.Transform(Vector3.UnitX, box.Rotation);
+            var y = Vector3.Transform(Vector3.UnitY, box.Rotation);
+            var z = Vector3.Transform(Vector3.UnitZ, box.Rotation);
+            return box.Center.Y + MathF.Abs(x.Y) * box.HalfExtents.X + MathF.Abs(y.Y) * box.HalfExtents.Y
+                + MathF.Abs(z.Y) * box.HalfExtents.Z;
         }
     }
 }

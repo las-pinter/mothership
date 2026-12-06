@@ -125,7 +125,7 @@ namespace Mothership.Game.Sandbox
             {
                 _markers.Add(new HullMarker
                 {
-                    Kind = MarkerKind.DroneHatch, Id = -1, Position = HatchPosition(world.Tree), Rotation = Quaternion.identity,
+                    Kind = MarkerKind.DroneHatch, Id = -1, Position = ToUnity(world.Construction.Hatch) + Vector3.up * Bar, Rotation = Quaternion.identity,
                     Active = world.Construction.SecondsSinceHatch < FlashSeconds,
                 });
             }
@@ -235,19 +235,6 @@ namespace Mothership.Game.Sandbox
             {
                 _doors.Remove(key);
             }
-        }
-
-        /// <summary>On top of the hull above its origin, where the drones leave and return.</summary>
-        private static Vector3 HatchPosition(ShipTree tree)
-        {
-            var top = 0f;
-            foreach (var box in tree.Hull.Boxes)
-            {
-                var placed = OrientedBox.From(box, Sim.Pose.Identity);
-                top = Mathf.Max(top, placed.Center.Y + placed.HalfExtents.Y);
-            }
-
-            return new Vector3(0f, top + Bar, 0f);
         }
 
         private static Color PadColor(MarkerKind kind) =>
