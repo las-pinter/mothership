@@ -42,6 +42,12 @@ namespace Mothership.Game.Sandbox
 
         /// <summary>Bays: a ship is launching or landing. Exits and the hatch: a ship or drone just passed.</summary>
         public bool Active;
+
+        /// <summary>Factory exits: the frame's width and height on the factory's face, or the outline's size on a pad.</summary>
+        public Vector2 Size;
+
+        /// <summary>Factory exits: the exit lies on a platform pad, so it is drawn as an outline lying on it.</summary>
+        public bool OnPad;
     }
 
     /// <summary>
@@ -61,6 +67,7 @@ namespace Mothership.Game.Sandbox
         private const float PadSize = 16f;
         private const float PlatformSize = 70f;
         private const float ExitWidth = 50f;
+        private const float FaceShare = 0.9f; // an exit frame covers this share of the factory's face
         private const float HatchSize = 14f;
         private const float Bar = 2f;
         private const float Light = 3f;
@@ -75,7 +82,8 @@ namespace Mothership.Game.Sandbox
         private static readonly Color PlatformColor = new Color(0.6f, 0.6f, 0.65f);
         private static readonly Color ExitColor = new Color(0.9f, 0.9f, 0.95f);
         private static readonly Color HatchColor = new Color(1f, 0.85f, 0.3f);
-        private static readonly Color LightOn = new Color(0.3f, 1f, 0.3f);
+        /// <summary>A lit light: a free bay slot, a docked ship, a berthed frigate.</summary>
+        public static readonly Color LightOn = new Color(0.3f, 1f, 0.3f);
         private static readonly Color LightBusy = new Color(1f, 0.75f, 0.2f);
         private static readonly Color LightOff = new Color(0.12f, 0.12f, 0.14f);
         private static readonly Color FlashColor = Color.white;
@@ -84,6 +92,7 @@ namespace Mothership.Game.Sandbox
         private readonly Dictionary<(MarkerKind, int), float> _doors = new Dictionary<(MarkerKind, int), float>();
         private readonly HashSet<(MarkerKind, int)> _seen = new HashSet<(MarkerKind, int)>();
         private readonly List<(MarkerKind, int)> _gone = new List<(MarkerKind, int)>();
+        private readonly HashSet<int> _platforms = new HashSet<int>();
 
         public IReadOnlyList<HullMarker> Markers => _markers;
 
@@ -106,19 +115,31 @@ namespace Mothership.Game.Sandbox
                 }, seconds);
             }
 
+            _platforms.Clear();
             foreach (var facility in world.Facilities.Facilities)
             {
                 AddFacility(world, facility, seconds);
+                if (facility.Def.Type == FacilityType.Platform)
+                {
+                    _platforms.Add(facility.Node);
+                }
             }
 
             foreach (var factory in world.Tree.Factories())
             {
-                _markers.Add(new HullMarker
+                var exit = new HullMarker
                 {
                     Kind = MarkerKind.FactoryExit, Id = factory.Node, Position = ToUnity(factory.Exit.Position),
                     Rotation = PartConverter.ToUnity(factory.Exit.Rotation),
                     Active = world.Production.IsFactory(factory.Node) && world.Production.SecondsSinceRelease(factory.Node) < FlashSeconds,
-                });
+                    OnPad = _platforms.Contains(factory.Node), Size = new Vector2(ExitWidth, ExitWidth),
+                };
+                if (!exit.OnPad)
+                {
+                    OntoFace(ref exit, world.Tree.WorldBoxes(factory.Node));
+                }
+
+                _markers.Add(exit);
             }
 
             if (world.Construction.Count > 0)
@@ -148,8 +169,9 @@ namespace Mothership.Game.Sandbox
                         var color = m.Kind == MarkerKind.CivilianBay ? CivilianBayColor : MilitaryBayColor;
                         Frame(add, root, width, width * 0.5f, color);
                         Doors(add, root, width, width * 0.5f, DoorOpening(m.Kind, m.Id));
-                        Cube(add, root, new Vector3(-width * 0.5f - Light, width * 0.5f, 0f), Vector3.one * Light, m.Lit ? LightOn : LightOff);
-                        Cube(add, root, new Vector3(width * 0.5f + Light, width * 0.5f, 0f), Vector3.one * Light,
+                        // Seen from outside (looking along -Z), +X is on the left: green there, the blinking one right.
+                        Cube(add, root, new Vector3(width * 0.5f + Light, width * 0.5f, 0f), Vector3.one * Light, m.Lit ? LightOn : LightOff);
+                        Cube(add, root, new Vector3(-width * 0.5f - Light, width * 0.5f, 0f), Vector3.one * Light,
                             m.Active && blinkOn ? LightBusy : LightOff);
                         break;
                     case MarkerKind.DockBerth:
@@ -170,7 +192,7 @@ namespace Mothership.Game.Sandbox
                         Corners(add, root, PlatformSize * 0.5f, m.Lit ? LightOn : LightOff);
                         break;
                     case MarkerKind.FactoryExit:
-                        Frame(add, root, ExitWidth, ExitWidth * 0.4f, m.Active ? FlashColor : ExitColor);
+                        Outline(add, root, m.Size, m.OnPad, m.Active ? FlashColor : ExitColor);
                         break;
                     case MarkerKind.DroneHatch:
                         Corners(add, root, HatchSize * 0.5f, m.Active ? FlashColor : HatchColor);
@@ -235,6 +257,65 @@ namespace Mothership.Game.Sandbox
             {
                 _doors.Remove(key);
             }
+        }
+
+        /// <summary>Moves an exit frame back onto the face of the factory box it leaves from, sized to that face.</summary>
+        private static void OntoFace(ref HullMarker exit, OrientedBox[] boxes)
+        {
+            if (boxes.Length == 0)
+            {
+                return;
+            }
+
+            var forward = exit.Rotation * Vector3.forward;
+            var right = exit.Rotation * Vector3.right;
+            var up = exit.Rotation * Vector3.up;
+            var best = boxes[0];
+            var bestFace = float.MinValue;
+            foreach (var box in boxes)
+            {
+                var face = Vector3.Dot(ToUnity(box.Center), forward) + Extent(box, forward); // the box's outermost face
+                if (face > bestFace)
+                {
+                    best = box;
+                    bestFace = face;
+                }
+            }
+
+            var behind = Vector3.Dot(exit.Position, forward) - bestFace;
+            exit.Position -= forward * (behind - Bar); // just in front of the face
+            exit.Size = new Vector2(2f * Extent(best, right) * FaceShare, 2f * Extent(best, up) * FaceShare);
+        }
+
+        /// <summary>Half the box's size along a direction, whatever its rotation.</summary>
+        private static float Extent(in OrientedBox box, Vector3 direction)
+        {
+            var rotation = PartConverter.ToUnity(box.Rotation);
+            var half = PartConverter.ToUnity(box.HalfExtents);
+            return Mathf.Abs(Vector3.Dot(rotation * Vector3.right, direction)) * half.x
+                + Mathf.Abs(Vector3.Dot(rotation * Vector3.up, direction)) * half.y
+                + Mathf.Abs(Vector3.Dot(rotation * Vector3.forward, direction)) * half.z;
+        }
+
+        /// <summary>A rectangle of bars: upright across the exit (on a face), or lying flat (on a pad).</summary>
+        private static void Outline(Action<Color, Matrix4x4> add, Matrix4x4 root, Vector2 size, bool onPad, Color color)
+        {
+            var w = size.x * 0.5f;
+            var h = size.y * 0.5f;
+            if (onPad)
+            {
+                var lift = new Vector3(0f, -Bar, 0f); // the pad's local -Y points away from the platform
+                Cube(add, root, lift + new Vector3(-w, 0f, 0f), new Vector3(Bar, Bar * 0.5f, size.y), color);
+                Cube(add, root, lift + new Vector3(w, 0f, 0f), new Vector3(Bar, Bar * 0.5f, size.y), color);
+                Cube(add, root, lift + new Vector3(0f, 0f, -h), new Vector3(size.x, Bar * 0.5f, Bar), color);
+                Cube(add, root, lift + new Vector3(0f, 0f, h), new Vector3(size.x, Bar * 0.5f, Bar), color);
+                return;
+            }
+
+            Cube(add, root, new Vector3(-w, 0f, 0f), new Vector3(Bar, size.y, Bar), color);
+            Cube(add, root, new Vector3(w, 0f, 0f), new Vector3(Bar, size.y, Bar), color);
+            Cube(add, root, new Vector3(0f, -h, 0f), new Vector3(size.x, Bar, Bar), color);
+            Cube(add, root, new Vector3(0f, h, 0f), new Vector3(size.x, Bar, Bar), color);
         }
 
         private static Color PadColor(MarkerKind kind) =>

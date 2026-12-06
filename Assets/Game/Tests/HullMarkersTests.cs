@@ -116,6 +116,48 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator FactoryExits_SitOnTheFactoryFace_OrLieOnThePad()
+        {
+            var utility = Attach("utility-factory", "Side Fore Starboard");
+            var frigate = Attach("frigate-factory", "Top Fore");
+            _game.Advance(1);
+
+            var markers = Refresh();
+
+            var face = markers.Single(m => m.Kind == MarkerKind.FactoryExit && m.Id == utility);
+            var exit = World.Tree.Factories().Single(f => f.Node == utility).Exit;
+            var outward = face.Rotation * Vector3.forward;
+            var simExit = new Vector3(exit.Position.X, exit.Position.Y, exit.Position.Z);
+            Assert.That(Vector3.Dot(simExit - face.Position, outward), Is.EqualTo(8f).Within(0.01f),
+                "the data exit is 10 m in front of the face; the frame sits 2 m in front of it");
+            Assert.That(face.OnPad, Is.False);
+            Assert.That(face.Size.x, Is.EqualTo(54f).Within(0.01f), "90 % of the 60 x 60 face");
+            Assert.That(face.Size.y, Is.EqualTo(54f).Within(0.01f));
+
+            var pad = markers.Single(m => m.Kind == MarkerKind.FactoryExit && m.Id == frigate);
+            Assert.That(pad.OnPad, Is.True);
+            yield return null; // and they draw without errors
+        }
+
+        [UnityTest]
+        public IEnumerator BayLights_GreenOnTheLeft_BlinkingOnTheRight_SeenFromOutside()
+        {
+            Attach("launch-bay", "Side Aft Starboard");
+            _game.Advance(1);
+            var bay = Single(MarkerKind.MilitaryBay);
+            var shapes = new System.Collections.Generic.List<(Color Color, Matrix4x4 Matrix)>();
+
+            _game.HullMarkers.Draw((c, m) => shapes.Add((c, m)), 0f);
+
+            var green = shapes.Select(s => (s.Color, Position: s.Matrix.GetPosition()))
+                .Single(s => s.Color == HullMarkers.LightOn && Vector3.Distance(s.Position, bay.Position) < 60f).Position;
+            var outward = bay.Rotation * Vector3.forward;
+            var viewerRight = Vector3.Cross(Vector3.up, -outward); // looking at the bay along -outward
+            Assert.That(Vector3.Dot(green - bay.Position, viewerRight), Is.LessThan(0f), "green is on the viewer's left");
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator FactoryExit_FlashesWhenAShipIsReleased()
         {
             Attach("launch-bay", "Side Aft Starboard");
