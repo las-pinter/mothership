@@ -283,12 +283,23 @@ namespace Mothership.Game.Sandbox
             GUILayout.EndArea();
         }
 
+        /// <summary>The selection panel's area this frame (GUI coordinates); empty without a selection.</summary>
+        public Rect SelectionArea => _selectionPanel;
+
+        /// <summary>The Parade button: top right of the selection panel.</summary>
+        public static Rect ParadeButton(Rect selectionPanel) => new Rect(selectionPanel.xMax - 108, selectionPanel.y + 5, 100, 20);
+
         private void SelectionPanel()
         {
             const float barWidth = 24f;
             const float rowHeight = SelectionRowHeight;
             var panel = _selectionPanel;
             GUI.Box(panel, GUIContent.none);
+            if (GUI.Button(ParadeButton(panel), "Parade (G)"))
+            {
+                _commands.ParadeSelected();
+            }
+
             var y = panel.y + 7;
             foreach (var role in SelectionRoles)
             {
@@ -302,7 +313,7 @@ namespace Mothership.Game.Sandbox
                 var x = panel.x + 120;
                 foreach (var ship in ships)
                 {
-                    if (x + barWidth > panel.xMax - 8)
+                    if (x + barWidth > ParadeButton(panel).x - 8)
                     {
                         break; // more ships than room: the count says how many
                     }

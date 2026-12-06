@@ -27,6 +27,7 @@ namespace Mothership.Sim
             _fuelCargo[ship] = def.FuelCargoTanks;
             Positions[ship] = PreviousPositions[ship] = at.Position;
             _state[ship] = PlayerShipState.Idle;
+            JoinParade(ship); // built or added without an order: to the parade
             return ship;
         }
 

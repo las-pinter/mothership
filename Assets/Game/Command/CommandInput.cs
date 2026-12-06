@@ -91,6 +91,11 @@ namespace Mothership.Game.Command
                 _commands.LaunchSelected();
             }
 
+            if (keyboard.gKey.wasPressedThisFrame)
+            {
+                _commands.ParadeSelected();
+            }
+
             var ctrl = keyboard.ctrlKey.isPressed;
             for (var digit = 0; digit < DigitKeys.Length; digit++)
             {

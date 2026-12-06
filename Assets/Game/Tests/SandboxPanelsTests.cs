@@ -164,5 +164,43 @@ namespace Mothership.Game.Tests
             Assert.That(_builder.IsBlocked(new Vector2(150, 116)), Is.False, "no fleet panel in build mode");
             yield return null;
         }
+
+        [UnityTest]
+        public IEnumerator TheParadeButton_SitsInTheSelectionPanel_RightOfTheFuelBars()
+        {
+            var ship = _panels.AddShip(Class(ShipRole.Frigate)); // capital ships need no Launch Bay
+            Assert.That(ship, Is.GreaterThanOrEqualTo(0));
+            _game.Commands.Selection.Box(new[] { ship }, additive: false);
+            _panels.UpdateLayout();
+            yield return null;
+
+            var panel = _panels.SelectionArea;
+            var button = SandboxPanels.ParadeButton(panel);
+            Assert.That(panel.width, Is.GreaterThan(0f), "a selection shows the panel");
+            Assert.That(panel.Contains(button.min) && panel.Contains(button.max - Vector2.one), Is.True, "inside the panel");
+            Assert.That(_builder.IsBlocked(button.center), Is.True, "a click on it is not a world click");
+            Assert.That(button.x, Is.GreaterThan(panel.x + 120f + 24f), "room for at least one fuel bar left of it");
+        }
+
+        [Test]
+        public void HubSettings_PassTheParadeNumbersToTheSim()
+        {
+            var settings = ScriptableObject.CreateInstance<HubSettings>();
+            settings.paradeGap = 300f;
+            settings.paradeColumns = 3;
+            settings.fighterParadeSpacing = 50f;
+            settings.frigateParadeSpacing = 200f;
+            settings.utilityParadeSpacing = 70f;
+            var config = settings.ToSim();
+            Assert.That(config.ParadeGap, Is.EqualTo(300f));
+            Assert.That(config.ParadeColumns, Is.EqualTo(3));
+            Assert.That(config.FighterParadeSpacing, Is.EqualTo(50f));
+            Assert.That(config.FrigateParadeSpacing, Is.EqualTo(200f));
+            Assert.That(config.UtilityParadeSpacing, Is.EqualTo(70f));
+
+            var outline = new[] { new System.Numerics.Vector2(-540f, -165f), new System.Numerics.Vector2(540f, 165f) };
+            Assert.That(new ParadeLayout(outline, config).Slot(ShipRole.Fighter, 1).X, Is.EqualTo(840f), "a bigger gap moves the fighter block out");
+            Object.Destroy(settings);
+        }
     }
 }

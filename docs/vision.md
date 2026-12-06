@@ -60,9 +60,16 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
   2026-12-06); only past the civilian cap are they lost.
 - A finished small ship is docked in the mothership and launches through a Launch Bay; a ship with no fitting
   bay or no room in the fleet waits in its factory (Blocked). Built miners act on orders only.
-- **Capital ships:** the frigate (Large) is built at the Frigate Factory's exit and stays outside. It has a fixed
+- **Capital ships:** the frigate (Large) is built at the Frigate Factory's exit and stays outside (it then flies to the parade). It has a fixed
   part tree from data; its weapons stay inert until M6. It docks, and refuels, at the nearer of a Dock Arm berth or
   a factory platform (one Large berth on the Frigate Factory, for capital ships only).
+- **Parade** (Las, 2026-12-06): ships without orders gather in Homeworld-like class blocks around the mothership.
+  The bow is +x. Fighters stand in rows ahead of the bow, frigates alternate between the two long sides from the
+  bow aft, miners and then tankers stand in rows behind the stern; every block starts 150 m outside the hull
+  outline and faces the bow. A ship launched or built without an order (also with the Launch button or L) goes
+  there; G or the Parade button sends the selection there (docked ships launch first). Any other order, a
+  mission or running dry takes a ship out, and the ships behind it in its block move up. After a move order a
+  ship still holds at its point. Gap, row width and spacings are settings.
 - **Later:** a Capital Ship Factory, an add-on whose drones build huge ships outside the hull, and huge ships
   such as a Shipyard; editing a frigate's part tree; reordering construction.
 - **Visuals of docks and release points:** every bay, berth, platform, factory exit and the drone hatch has a

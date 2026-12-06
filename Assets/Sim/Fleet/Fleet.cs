@@ -124,7 +124,7 @@ namespace Mothership.Sim
             return ship;
         }
 
-        /// <summary>Queues a move, dock, launch, guard or mine order for the given ships; it applies at the start of the
+        /// <summary>Queues a move, dock, launch, parade, guard or mine order for the given ships; it applies at the start of the
         /// next step. A move sends the group to the slots of its formation (the first ship's) around the point, facing
         /// the way it travels. Formation, patrol and on-ship orders have their own methods.</summary>
         public void Order(OrderKind kind, IReadOnlyList<int> ships, Vector3 point = default)
@@ -280,10 +280,9 @@ namespace Mothership.Sim
                 return;
             }
 
-            // Straight out of the bay to a spot just in front of it, then hold.
-            var exit = launch + _world.BayOutward(bay) * (_config.ApproachDistance + 2f * _config.LineSpacing);
-            _route[ship] = FlightPath.Straight(launch, exit, _class[ship].Speed);
-            _state[ship] = PlayerShipState.Moving;
+            // No order: to the ship's parade slot.
+            _state[ship] = PlayerShipState.Idle;
+            JoinParade(ship);
         }
 
         internal void OnLanded(int id)
@@ -292,7 +291,7 @@ namespace Mothership.Sim
             _state[ship] = PlayerShipState.Docked;
             _fuel[ship] = 1f; // docking refuels, and refills a tanker's cargo
             _fuelCargo[ship] = _class[ship].FuelCargoTanks;
-            if (_hasGoal[ship] || _mission[ship] != ShipMission.None)
+            if (_hasGoal[ship] || _mission[ship] != ShipMission.None || InParade(ship))
             {
                 RequestLaunch(ship); // ordered out while landing, or a miner back to work
             }
@@ -300,6 +299,7 @@ namespace Mothership.Sim
 
         internal void StepShips()
         {
+            SyncParade();
             AutoAssist();
             for (var ship = 0; ship < Count; ship++)
             {
@@ -359,6 +359,10 @@ namespace Mothership.Sim
                         RequestLaunch(ship);
                     }
 
+                    break;
+
+                case OrderKind.Parade:
+                    JoinParade(ship);
                     break;
             }
         }
@@ -438,6 +442,10 @@ namespace Mothership.Sim
                     if (_wantsDock[ship])
                     {
                         TryDock(ship);
+                    }
+                    else if (InParade(ship))
+                    {
+                        HoldParadeSlot(ship);
                     }
                     else if (_mission[ship] != ShipMission.None)
                     {

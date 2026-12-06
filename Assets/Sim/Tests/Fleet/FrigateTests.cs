@@ -66,8 +66,12 @@ namespace Mothership.Sim.Tests.Fleet
 
             var exit = world.Tree.Factories().Single().Exit.Position;
             Assert.That(world.Fleet.IsVisible(0), Is.True);
-            Assert.That(world.Fleet.StateOf(0), Is.EqualTo(PlayerShipState.Idle));
             Assert.That(Vector3.Distance(world.Fleet.Positions[0], exit), Is.LessThan(1f));
+            Assert.That(world.Fleet.InParade(0), Is.True, "without an order it leaves for the parade");
+
+            Assert.That(StepUntil(world, () => world.Fleet.HoldsParade(0), 60f), Is.True, "it reached its slot");
+            var flank = new ParadeLayout(world.Footprint, new HubConfig()).Slot(ShipRole.Frigate, 0);
+            Assert.That(Vector3.Distance(world.Fleet.Positions[0], flank), Is.LessThan(1f), "the first frigate's flank slot");
             Assert.That(world.Hub.Population, Is.EqualTo(10));
         }
 

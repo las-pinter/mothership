@@ -76,5 +76,8 @@ namespace Mothership.Sim
 
         /// <summary>A right click on an asteroid: miners mine in a loop, others move there.</summary>
         Mine,
+
+        /// <summary>To the ship's slot in the parade around the mothership (a ship inside launches first).</summary>
+        Parade,
     }
 }

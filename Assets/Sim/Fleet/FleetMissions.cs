@@ -282,6 +282,8 @@ namespace Mothership.Sim
 
         private void ClearMission(int ship)
         {
+            LeaveParade(ship); // any order, mission or running dry takes a ship out of the parade
+
             if (_trip[ship] == TripFacility)
             {
                 _world.Facilities.Cancel(RegistryId(ship));

@@ -215,7 +215,8 @@ namespace Mothership.Game.Sandbox
                     : role == ShipRole.Miner ? PlayerMinerColor
                     : role == ShipRole.Tanker ? TankerColor
                     : FighterColor;
-                Add(color, Ship(fleet.PreviousPositions[ship], fleet.Positions[ship], alpha, ShipLength(fleet.ClassOf(ship).Size)));
+                Add(color, Ship(fleet.PreviousPositions[ship], fleet.Positions[ship], alpha, ShipLength(fleet.ClassOf(ship).Size),
+                    fleet.HoldsParade(ship) ? ParadeFacing : (Vector3?)null));
             }
 
             var drones = _world.Construction;
@@ -244,22 +245,27 @@ namespace Mothership.Game.Sandbox
         /// <summary>Placeholder lengths in metres per size class.</summary>
         private static float ShipLength(SizeClass size) => size == SizeClass.Small ? 12f : size == SizeClass.Medium ? 20f : 32f;
 
-        private static Matrix4x4 Ship(System.Numerics.Vector3 previous, System.Numerics.Vector3 current, float alpha, float size)
+        /// <summary>Ships holding their parade slot face the bow.</summary>
+        private static readonly Vector3 ParadeFacing = PartConverter.ToUnity(ParadeLayout.Facing);
+
+        /// <summary>A ship box at its interpolated position, facing its direction of travel (or <paramref name="facing"/>).</summary>
+        private static Matrix4x4 Ship(System.Numerics.Vector3 previous, System.Numerics.Vector3 current, float alpha, float size, Vector3? facing = null)
         {
             var from = PartConverter.ToUnity(previous);
             var to = PartConverter.ToUnity(current);
-            var direction = to - from;
+            var direction = facing ?? to - from;
             var rotation = direction.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(direction) : Quaternion.identity;
             return Matrix4x4.TRS(Vector3.LerpUnclamped(from, to, alpha), rotation, new Vector3(size * 0.4f, size * 0.25f, size));
         }
 
-        /// <summary>A ship with a fixed model, level on the plane, facing its last direction of travel.</summary>
+        /// <summary>A ship with a fixed model, level on the plane, facing its last direction of travel (the bow when
+        /// it holds its parade slot).</summary>
         private void AddModel(int ship, List<(Matrix4x4 Local, Color Color)> model, bool stranded, float alpha)
         {
             var fleet = _world.Fleet;
             var from = PartConverter.ToUnity(fleet.PreviousPositions[ship]);
             var to = PartConverter.ToUnity(fleet.Positions[ship]);
-            var flat = new Vector3(to.x - from.x, 0f, to.z - from.z);
+            var flat = fleet.HoldsParade(ship) ? ParadeFacing : new Vector3(to.x - from.x, 0f, to.z - from.z);
             if (flat.sqrMagnitude > 1e-6f)
             {
                 _headings[ship] = Quaternion.LookRotation(flat);

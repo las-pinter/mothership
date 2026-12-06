@@ -192,6 +192,16 @@ namespace Mothership.Game.Command
             }
         }
 
+        /// <summary>G or the Parade button: the selection goes to its parade slots (docked ships launch first).</summary>
+        public void ParadeSelected()
+        {
+            if (_selection.Ships.Count > 0)
+            {
+                ShowHeadings();
+                Fleet.Order(OrderKind.Parade, _selection.Ships);
+            }
+        }
+
         public void SaveGroup(int digit) => _selection.Save(digit);
 
         /// <summary>Selects the group; a double tap centres the camera on its visible ships.</summary>

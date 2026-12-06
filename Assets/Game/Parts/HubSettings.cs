@@ -45,6 +45,15 @@ namespace Mothership.Game.Parts
         [Min(0.01f)] public float droneWorkRate = 1f;
         [Min(1)] public int maxDronesPerSite = 3;
 
+        [Header("Parade")]
+        [Tooltip("The parade's blocks start this far outside the hull outline (with the skirt margin), in metres.")]
+        [Min(0f)] public float paradeGap = 150f;
+        [Tooltip("Ships per row in the fighter and utility blocks.")]
+        [Min(1)] public int paradeColumns = 5;
+        [Min(1f)] public float fighterParadeSpacing = 40f;
+        [Min(1f)] public float frigateParadeSpacing = 120f;
+        [Min(1f)] public float utilityParadeSpacing = 60f;
+
         public HubConfig ToSim()
         {
             return new HubConfig
@@ -72,6 +81,11 @@ namespace Mothership.Game.Parts
                 DroneSpeed = droneSpeed,
                 DroneWorkRate = droneWorkRate,
                 MaxDronesPerSite = maxDronesPerSite,
+                ParadeGap = paradeGap,
+                ParadeColumns = paradeColumns,
+                FighterParadeSpacing = fighterParadeSpacing,
+                FrigateParadeSpacing = frigateParadeSpacing,
+                UtilityParadeSpacing = utilityParadeSpacing,
             };
         }
     }

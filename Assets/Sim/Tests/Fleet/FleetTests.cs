@@ -43,10 +43,9 @@ namespace Mothership.Sim.Tests.Fleet
 
             Run(world, 1.2f); // a Small ship launches in 1 s
             Assert.That(fleet.IsVisible(ship), Is.True);
-            Run(world, 5f);
+            Run(world, 30f);
             Assert.That(fleet.StateOf(ship), Is.EqualTo(PlayerShipState.Idle));
-            var bay = world.Bays.Get(LaunchBayId(world)).Launch.Position;
-            Assert.That(Vector3.Distance(fleet.Positions[ship], bay), Is.InRange(100f, 200f), "it waits just outside the bay");
+            Assert.That(fleet.HoldsParade(ship), Is.True, "without an order it waits in the parade");
         }
 
         [Test]
@@ -83,7 +82,7 @@ namespace Mothership.Sim.Tests.Fleet
         {
             var (_, world) = Setup();
             var ship = world.Fleet.Spawn(Fighter());
-            Run(world, 5f);
+            Run(world, 30f); // launched and in its parade slot
             var before = world.Fleet.Positions[ship];
             world.Fleet.Order(OrderKind.Move, new[] { ship }, new Vector3(2000f, 0f, 0f));
             Assert.That(world.Fleet.StateOf(ship), Is.EqualTo(PlayerShipState.Idle), "nothing happens until the next step");

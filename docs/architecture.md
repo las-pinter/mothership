@@ -41,7 +41,7 @@ can be changed, but record changes in `decisions.md`.
 ```
 Assets/
   Sim/              Mothership.Sim (asmdef, no engine references): Swarm/, Parts/, Hub/ (World, Hub, registries),
-                    Fleet/ (player ships, formations, missions) + Sim/Tests (EditMode)
+                    Fleet/ (player ships, formations, missions, the parade) + Sim/Tests (EditMode)
   Game/             Mothership.Game (asmdef): presentation, input, UI + Game/Tests (PlayMode)
     Parts/          ScriptableObject types (HullAsset, PartAsset, PartCatalog) and the converter to sim definitions
     Content/        data assets: hulls, parts, the part catalog (data-driven)

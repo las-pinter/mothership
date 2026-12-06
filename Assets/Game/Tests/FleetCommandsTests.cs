@@ -233,6 +233,26 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator G_SendsTheSelectionToTheParade_AndDoesNothingWithoutOne()
+        {
+            var a = Ready(Fighter, new Vector3(1500f, 0f, 0f));
+            var b = Ready(Fighter, new Vector3(1500f, 0f, 400f));
+            yield return null;
+            _commands.Selection.Clear();
+            _commands.ParadeSelected();
+            _game.Advance(1);
+            Assert.That(Fleet.InParade(a) || Fleet.InParade(b), Is.False, "no selection: no order");
+
+            _commands.Selection.Box(new[] { a, b }, additive: false);
+            _commands.ParadeSelected();
+            _game.Advance(1);
+            Assert.That(Fleet.InParade(a) && Fleet.InParade(b), Is.True);
+            Assert.That(_commands.ShowsHeading(a) && _commands.ShowsHeading(b), Is.True, "lines to their slots");
+            _game.Advance(30 * 60);
+            Assert.That(Fleet.HoldsParade(a) && Fleet.HoldsParade(b), Is.True, "holding their slots");
+        }
+
+        [UnityTest]
         public IEnumerator ControlGroups_SaveRecall_AndADoubleTapCentresTheCamera()
         {
             var a = Ready(Fighter, new Vector3(2500f, 0f, 2500f));
