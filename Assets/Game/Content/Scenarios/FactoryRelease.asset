@@ -98,12 +98,12 @@ MonoBehaviour:
     shipClass: {fileID: 0}
     count: 1
     order: 0
-    point: {x: -85, y: 0, z: -240}
+    point: {x: -85, y: 0, z: -260}
     waypoints: []
     asteroid: 0
-    distance: 900
+    distance: 600
     yaw: 0
-    pitch: 15
+    pitch: 25
     speed: 1
   - time: 8
     kind: 7

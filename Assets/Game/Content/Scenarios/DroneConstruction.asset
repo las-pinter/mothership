@@ -23,12 +23,12 @@ MonoBehaviour:
     shipClass: {fileID: 0}
     count: 1
     order: 0
-    point: {x: 0, y: 0, z: 0}
+    point: {x: 0, y: 60, z: 60}
     waypoints: []
     asteroid: 0
-    distance: 1300
+    distance: 750
     yaw: 180
-    pitch: 30
+    pitch: 25
     speed: 1
   - time: 0
     kind: 7
