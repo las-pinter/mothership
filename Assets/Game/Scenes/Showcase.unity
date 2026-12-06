@@ -465,6 +465,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e605b17bbe2cc27fdb30c73d84adb97b, type: 2}
   - {fileID: 11400000, guid: bf3d5b23ecaa98362be42499b2b19a71, type: 2}
   - {fileID: 11400000, guid: d6db8685b37f1236b9046d3073d314dc, type: 2}
+  - {fileID: 11400000, guid: fa2f323ae22b77feab8b8b18c5999977, type: 2}
   scenario: 0
   restart: 0
 --- !u!4 &1906677624

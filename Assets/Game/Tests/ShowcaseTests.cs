@@ -14,7 +14,7 @@ namespace Mothership.Game.Tests
     public class ShowcaseTests
     {
         private const string ScenePath = "Assets/Game/Scenes/Showcase.unity";
-        private const int ScenarioCount = 4;
+        private const int ScenarioCount = 5;
 
         private SandboxGame _game;
         private ShipBuilder _builder;
@@ -75,12 +75,12 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
-        public void TheSceneOffersTheFourScenarios()
+        public void TheSceneOffersTheScenarios()
         {
             Assert.That(_runner.Scenarios.Count, Is.EqualTo(ScenarioCount));
             Assert.That(_runner.Scenarios.Select(s => s.displayName), Is.EqualTo(new[]
             {
-                "Factory release", "Drone construction", "Bay doors and lights", "Hull skirting and lines",
+                "Factory release", "Drone construction", "Bay doors and lights", "Hull skirting and lines", "Parade",
             }));
         }
 
@@ -104,6 +104,20 @@ namespace Mothership.Game.Tests
             if (scenario.expectedSites >= 0)
             {
                 Assert.That(_builder.Tree.SiteCount, Is.EqualTo(scenario.expectedSites), $"{scenario.name}: sites left");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheParadeScenario_EndsWithEveryShipHoldingItsSlot()
+        {
+            yield return Play(4);
+            RunToEnd();
+            var fleet = _game.World.Fleet;
+            Assert.That(fleet.Count, Is.EqualTo(14));
+            for (var ship = 0; ship < fleet.Count; ship++)
+            {
+                Assert.That(fleet.HoldsParade(ship), Is.True, $"ship {ship} ({fleet.ClassOf(ship).Name}) {fleet.StateOf(ship)}");
+                Assert.That(fleet.TryGetParadeSlot(ship, out var slot) && System.Numerics.Vector3.Distance(fleet.Positions[ship], slot) < 1f, Is.True, $"ship {ship} at its slot");
             }
         }
 

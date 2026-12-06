@@ -1,0 +1,166 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68e24bce5be53c0d681f863279a25040, type: 3}
+  m_Name: Parade
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Showcase.ScenarioAsset
+  displayName: Parade
+  description: 'Ships of every class are added without orders: they launch (frigates appear outside) and gather in their parade blocks - fighters ahead of the bow, frigates on the flanks, miners and tankers behind the stern - facing the bow. Top-down view.'
+  steps:
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: 64821e26cad4c74deb57750c6a3cf27f, type: 2}
+    slot: Side Stern Port
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 0
+    kind: 6
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 2400
+    yaw: 0
+    pitch: 85
+    speed: 1
+  - time: 1
+    kind: 2
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 7
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 1
+    kind: 2
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 11400000, guid: 518fd4a504b547b1a0a7e3be34d531cf, type: 2}
+    count: 2
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 1
+    kind: 2
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 11400000, guid: 6eb5c3c2828846ab86bf1a9697b163ee, type: 2}
+    count: 2
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 1
+    kind: 2
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 11400000, guid: c67113d1287f484489bba2a8e910b6ab, type: 2}
+    count: 3
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 1
+    kind: 7
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 2
+  - time: 50
+    kind: 7
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 60
+    kind: 8
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  expectedShips:
+  - shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 7
+    outside: 7
+  - shipClass: {fileID: 11400000, guid: 518fd4a504b547b1a0a7e3be34d531cf, type: 2}
+    count: 2
+    outside: 2
+  - shipClass: {fileID: 11400000, guid: 6eb5c3c2828846ab86bf1a9697b163ee, type: 2}
+    count: 2
+    outside: 2
+  - shipClass: {fileID: 11400000, guid: c67113d1287f484489bba2a8e910b6ab, type: 2}
+    count: 3
+    outside: 3
+  expectedSites: 0
