@@ -40,7 +40,7 @@ namespace Mothership.Sim
     public sealed class PartDef
     {
         public PartDef(string id, string name, PartKind kind, SizeClass size, IReadOnlyList<SlotDef> slots, IReadOnlyList<BoxDef> boxes,
-            FacilityDef facility = null, IReadOnlyList<BayDef> bays = null, float workAmount = 0f)
+            FacilityDef facility = null, IReadOnlyList<BayDef> bays = null, float workAmount = 0f, FactoryDef factory = null)
         {
             if (!(workAmount >= 0f) || float.IsInfinity(workAmount))
             {
@@ -56,6 +56,7 @@ namespace Mothership.Sim
             Facility = facility;
             Bays = CheckBays(bays);
             WorkAmount = workAmount > 0f ? workAmount : DefaultWork(size);
+            Factory = factory;
         }
 
         public string Id { get; }
@@ -69,6 +70,9 @@ namespace Mothership.Sim
         public FacilityDef Facility { get; }
 
         public IReadOnlyList<BayDef> Bays { get; }
+
+        /// <summary>The factory this part provides, or null.</summary>
+        public FactoryDef Factory { get; }
 
         /// <summary>Drone-seconds of work a construction site of this part needs.</summary>
         public float WorkAmount { get; }

@@ -67,8 +67,8 @@ namespace Mothership.Game.Tests
 
             var fighter = defs[ShipRole.Fighter];
             Assert.That((fighter.Size, fighter.Speed, fighter.FuelSeconds), Is.EqualTo((SizeClass.Small, 120f, 120f)));
-            Assert.That(defs.Values.Select(d => (d.Role, d.Crew)),
-                Is.EquivalentTo(new[] { (ShipRole.Fighter, 1), (ShipRole.Miner, 1), (ShipRole.Tanker, 2) }));
+            Assert.That(defs.Values.Select(d => (d.Role, d.Crew, d.BuildSeconds)),
+                Is.EquivalentTo(new[] { (ShipRole.Fighter, 1, 10f), (ShipRole.Miner, 1, 20f), (ShipRole.Tanker, 2, 20f) }));
             var miner = defs[ShipRole.Miner];
             Assert.That((miner.Size, miner.Speed, miner.FuelSeconds, miner.Cargo), Is.EqualTo((SizeClass.Medium, 60f, 240f, 10)));
             var tanker = defs[ShipRole.Tanker];

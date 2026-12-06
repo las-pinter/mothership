@@ -13,13 +13,14 @@ namespace Mothership.Sim
     public sealed class ShipClassDef
     {
         public ShipClassDef(string id, string name, ShipRole role, SizeClass size, float speed, float fuelSeconds,
-            int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f, int crew = 0)
+            int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f, int crew = 0, float buildSeconds = 10f)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A ship class needs an id.", nameof(id));
             if (!(speed > 0f)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "Speed must be positive.");
             if (!(fuelSeconds > 0f)) throw new ArgumentOutOfRangeException(nameof(fuelSeconds), fuelSeconds, "The tank must hold some fuel.");
             if (cargo < 0 || fuelCargoTanks < 0 || pumpSecondsPerTank < 0f) throw new ArgumentException("Cargo and pump numbers must not be negative.");
             if (crew < 0) throw new ArgumentOutOfRangeException(nameof(crew), crew, "Crew must not be negative.");
+            if (!(buildSeconds > 0f) || float.IsInfinity(buildSeconds)) throw new ArgumentOutOfRangeException(nameof(buildSeconds), buildSeconds, "Build time must be positive.");
 
             Id = id;
             Name = name ?? id;
@@ -31,6 +32,7 @@ namespace Mothership.Sim
             FuelCargoTanks = fuelCargoTanks;
             PumpSecondsPerTank = pumpSecondsPerTank;
             Crew = crew;
+            BuildSeconds = buildSeconds;
         }
 
         public string Id { get; }
@@ -54,5 +56,8 @@ namespace Mothership.Sim
 
         /// <summary>Civilians the ship takes from the population when it is built.</summary>
         public int Crew { get; }
+
+        /// <summary>Seconds a factory needs to build one ship of this class.</summary>
+        public float BuildSeconds { get; }
     }
 }

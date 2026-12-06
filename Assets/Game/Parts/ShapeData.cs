@@ -38,6 +38,16 @@ namespace Mothership.Game.Parts
         public Vector3 berthEulerAngles;
     }
 
+    /// <summary>A factory on a part: the ship roles it builds and the exit for ships too big for a bay.</summary>
+    [Serializable]
+    public struct FactoryData
+    {
+        public bool enabled;
+        public ShipRole[] builds;
+        public Vector3 exitPosition;
+        public Vector3 exitEulerAngles;
+    }
+
     /// <summary>A launch bay as edited in the Inspector. Its forward (+Z) points out of the ship.</summary>
     [Serializable]
     public struct BayData

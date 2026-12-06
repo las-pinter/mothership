@@ -22,3 +22,4 @@ MonoBehaviour:
   fuelCargoTanks: 4
   pumpSecondsPerTank: 5
   crew: 2
+  buildSeconds: 20

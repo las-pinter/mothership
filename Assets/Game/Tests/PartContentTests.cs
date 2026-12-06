@@ -23,7 +23,7 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
-        public void Catalog_HoldsTheBaseHullAndTenParts()
+        public void Catalog_HoldsTheBaseHullAndItsParts()
         {
             var catalog = LoadCatalog();
             var hull = PartConverter.ToSim(catalog.Hull);
@@ -38,8 +38,24 @@ namespace Mothership.Game.Tests
             Assert.That(parts.Select(p => p.Id), Is.EquivalentTo(new[]
             {
                 "connector-strut", "hab-module", "dock-arm", "light-turret", "heavy-cannon", "sensor-mast",
-                "drop-off-bay", "fuel-depot", "maintenance-dock", "launch-bay",
+                "drop-off-bay", "fuel-depot", "maintenance-dock", "launch-bay", "fighter-factory", "utility-factory",
             }));
+        }
+
+        [Test]
+        public void Factories_BuildTheirClasses_AndTheHullCarriesSixDrones()
+        {
+            var catalog = LoadCatalog();
+            PartDef Part(string id) => PartConverter.ToSim(catalog.Parts.Single(p => p.id == id));
+
+            var fighter = Part("fighter-factory");
+            var utility = Part("utility-factory");
+
+            Assert.That(fighter.Factory.Builds, Is.EqualTo(new[] { ShipRole.Fighter }));
+            Assert.That(utility.Factory.Builds, Is.EqualTo(new[] { ShipRole.Miner, ShipRole.Tanker }));
+            Assert.That((fighter.Size, utility.Size), Is.EqualTo((SizeClass.Medium, SizeClass.Medium)));
+            Assert.That(Part("hab-module").Factory, Is.Null);
+            Assert.That(PartConverter.ToSim(catalog.Hull).ConstructionDrones, Is.EqualTo(6));
         }
 
         [Test]
