@@ -66,10 +66,10 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 - **Later:** a Capital Ship Factory, an add-on whose drones build huge ships outside the hull, and huge ships
   such as a Shipyard; editing a frigate's part tree; reordering construction.
 - **Visuals of docks and release points:** every bay, berth, platform, factory exit and the drone hatch has a
-  simple marker, one colour per kind. Launch Bays: a door frame with sliding doors and two lights (green while a
-  slot is free, blinking while a ship launches or lands). Dock Arm berths: ring pads, lit while a ship is docked,
-  with a sliding door. Factory platforms: a pad with corner lights. Factory exits and the drone hatch flash on
-  release. Doors open for traffic and close 1 s after the last ship; ships fly in and out at speed.
+  simple marker, one colour per kind. Launch Bays: a door frame with sliding doors and two lights (seen from
+  outside: green on the left while a slot is free, blinking on the right while a ship launches or lands). Dock Arm berths: ring pads, lit while a ship is docked,
+  with a sliding door. Factory platforms: a pad with corner lights. Factory exits (a frame on the factory's front
+  face, or an outline on the platform pad) and the drone hatch flash on release. Doors open for traffic and close 1 s after the last ship; ships fly in and out at speed.
 
 ### The living hub
 - Parts provide **facilities**: docks, drop-offs, refuel points, maintenance docks.
