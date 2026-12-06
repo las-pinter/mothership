@@ -7,14 +7,15 @@ namespace Mothership.Game.Sandbox
     /// </summary>
     public sealed class TimeControl
     {
-        /// <summary>At most this many steps per frame at 1x (scaled by the speed); a slower frame drops the rest of
-        /// its time rather than falling ever further behind.</summary>
+        /// <summary>At most this many steps per frame at 1x (scaled by the speed, never below one); a slower frame
+        /// drops the rest of its time rather than falling ever further behind.</summary>
         public const int MaxStepsPerFramePerSpeed = 5;
 
-        private static readonly int[] Speeds = { 1, 2, 4 };
+        private static readonly float[] Speeds = { 0.1f, 0.25f, 0.5f, 1f, 2f, 4f };
+        private const int NormalSpeedIndex = 3;
 
         private readonly float _stepSeconds;
-        private int _speedIndex;
+        private int _speedIndex = NormalSpeedIndex;
         private float _accumulator;
 
         public TimeControl(float stepSeconds)
@@ -24,8 +25,8 @@ namespace Mothership.Game.Sandbox
 
         public bool Paused { get; private set; }
 
-        /// <summary>1, 2 or 4.</summary>
-        public int Speed => Speeds[_speedIndex];
+        /// <summary>0.1, 0.25, 0.5, 1, 2 or 4: slow motion below 1x, for watching short events.</summary>
+        public float Speed => Speeds[_speedIndex];
 
         /// <summary>How far the picture is between the last two steps, 0..1, for interpolation.</summary>
         public float Alpha => _accumulator / _stepSeconds;
@@ -45,7 +46,7 @@ namespace Mothership.Game.Sandbox
             }
 
             _accumulator += frameSeconds * Speed;
-            var cap = MaxStepsPerFramePerSpeed * Speed;
+            var cap = System.Math.Max(1, (int)System.Math.Ceiling(MaxStepsPerFramePerSpeed * Speed));
             var steps = 0;
             while (_accumulator >= _stepSeconds && steps < cap)
             {

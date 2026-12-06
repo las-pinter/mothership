@@ -243,7 +243,7 @@ namespace Mothership.Game.Sandbox
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             var clock = _game.Clock;
-            GUILayout.Label(clock.Paused ? "PAUSED (Space)" : $"Speed {clock.Speed}x (+/-)", GUILayout.Width(110));
+            GUILayout.Label(clock.Paused ? "PAUSED (Space)" : "Speed " + clock.Speed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "x (+/-)", GUILayout.Width(125));
             var selection = _commands.Selection.Ships;
             GUILayout.Label(selection.Count > 0 ? $"Formation {Fleet.FormationOf(selection[0])} (F)" : "No selection", GUILayout.Width(150));
             GUILayout.Label($"FPS {_game.Fps:F0}   sim {_game.StepMs:F2} ms/frame", GUILayout.Width(220));

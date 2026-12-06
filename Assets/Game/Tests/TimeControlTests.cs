@@ -41,19 +41,68 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
-        public void FasterAndSlower_Go1x2x4x_AndStopAtTheEnds()
+        public void FasterAndSlower_WalkAllSixSpeeds_AndStopAtTheEnds()
         {
             var time = new TimeControl(Step);
-            Assert.That(time.Speed, Is.EqualTo(1));
+            Assert.That(time.Speed, Is.EqualTo(1f), "starts at 1x");
             time.Faster();
-            Assert.That(time.Speed, Is.EqualTo(2));
+            Assert.That(time.Speed, Is.EqualTo(2f));
             time.Faster();
             time.Faster();
-            Assert.That(time.Speed, Is.EqualTo(4));
-            time.Slower();
-            time.Slower();
-            time.Slower();
-            Assert.That(time.Speed, Is.EqualTo(1));
+            Assert.That(time.Speed, Is.EqualTo(4f), "stops at 4x");
+
+            var seen = new System.Collections.Generic.List<float> { time.Speed };
+            for (var i = 0; i < 7; i++)
+            {
+                time.Slower();
+                seen.Add(time.Speed);
+            }
+
+            Assert.That(seen, Is.EqualTo(new[] { 4f, 2f, 1f, 0.5f, 0.25f, 0.1f, 0.1f, 0.1f }), "stops at 0.1x");
+        }
+
+        [TestCase(0.5f, 0, 60)]
+        [TestCase(0.25f, 1, 30)]
+        [TestCase(0.1f, 2, 12)]
+        public void ASlowerSpeed_RunsThatFractionOfTheSteps(float speed, int extraSlower, int seconds)
+        {
+            var time = new TimeControl(Step);
+            for (var i = 0; i <= extraSlower; i++)
+            {
+                time.Slower();
+            }
+
+            Assert.That(time.Speed, Is.EqualTo(speed));
+            var expected = 30f * speed * seconds;
+            Assert.That(StepsOver(time, 60 * seconds, 1f / 60f), Is.EqualTo((int)System.Math.Round(expected)).Within(1));
+        }
+
+        [Test]
+        public void At01x_TenSecondsGiveThirtySteps_AndTheAlphaMovesEveryFrame()
+        {
+            var time = new TimeControl(Step);
+            for (var i = 0; i < 3; i++)
+            {
+                time.Slower();
+            }
+
+            var before = time.Alpha;
+            time.StepsFor(1f / 60f);
+            Assert.That(time.Alpha, Is.GreaterThan(before), "the picture keeps moving between slow steps");
+            Assert.That(StepsOver(time, 600, 1f / 60f), Is.EqualTo(30).Within(1));
+        }
+
+        [Test]
+        public void AtASlowSpeed_ASlowFrame_StillRunsAtLeastOneStep()
+        {
+            var time = new TimeControl(Step);
+            for (var i = 0; i < 3; i++)
+            {
+                time.Slower();
+            }
+
+            Assert.That(time.StepsFor(2f), Is.EqualTo(1), "the cap never drops below one step");
+            Assert.That(time.Alpha, Is.Zero, "no backlog spiral");
         }
 
         [TestCase(2)]
@@ -62,7 +111,7 @@ namespace Mothership.Game.Tests
         {
             var normal = new TimeControl(Step);
             var fast = new TimeControl(Step);
-            while (fast.Speed < speed)
+            while (fast.Speed < (float)speed)
             {
                 fast.Faster();
             }
