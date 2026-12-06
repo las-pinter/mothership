@@ -57,6 +57,10 @@ namespace Mothership.Sim
 
         public float BerthSpacing = 20f;
         public float MaintenanceSpeed = 90f;
+        public float DroneSpeed = 120f;
+        /// <summary>Work units one drone adds to a construction site per second.</summary>
+        public float DroneWorkRate = 1f;
+        public int MaxDronesPerSite = 3;
         public int MaxMaintenanceShips = 256;
 
         /// <summary>Player ships at most, docked and outside.</summary>
@@ -81,6 +85,7 @@ namespace Mothership.Sim
             Require(MiningSeconds >= 0f && CargoPerTrip > 0, "Mining needs a time >= 0 and a cargo > 0.");
             Require(FuelSeconds > 0f && RefuelThreshold >= 0f && RefuelThreshold < 1f, "Fuel settings are out of range.");
             Require(MaintenanceSpeed > 0f && GlideSpeed > 0f, "Speeds must be positive.");
+            Require(DroneSpeed > 0f && DroneWorkRate > 0f && MaxDronesPerSite > 0, "Drone settings must be positive.");
             Require(MaxMaintenanceShips > 0, "MaxMaintenanceShips must be positive.");
             Require(MaxPlayerShips >= 0, "MaxPlayerShips must not be negative.");
             Require(PointMinRadius > 0f && PointMinRadius <= PointMaxRadius, "Point radii must be ordered.");

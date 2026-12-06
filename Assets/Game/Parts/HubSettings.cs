@@ -42,6 +42,9 @@ namespace Mothership.Game.Parts
         [Tooltip("How far outside the mothership's boxes player ships skirt it, in metres.")]
         [Min(0f)] public float skirtMargin = 40f;
         public float maintenanceSpeed = 90f;
+        [Min(1f)] public float droneSpeed = 120f;
+        [Min(0.01f)] public float droneWorkRate = 1f;
+        [Min(1)] public int maxDronesPerSite = 3;
 
         public HubConfig ToSim()
         {
@@ -68,6 +71,9 @@ namespace Mothership.Game.Parts
                 ClearanceMargin = clearanceMargin,
                 SkirtMargin = skirtMargin,
                 MaintenanceSpeed = maintenanceSpeed,
+                DroneSpeed = droneSpeed,
+                DroneWorkRate = droneWorkRate,
+                MaxDronesPerSite = maxDronesPerSite,
             };
         }
     }

@@ -97,8 +97,14 @@ namespace Mothership.Sim
     public sealed class HullDef
     {
         public HullDef(string id, string name, string faction, string shipClass, IReadOnlyList<SlotDef> slots, IReadOnlyList<BoxDef> boxes,
-            IReadOnlyList<BayDef> bays = null)
+            IReadOnlyList<BayDef> bays = null, int constructionDrones = 0)
         {
+            if (constructionDrones < 0)
+            {
+                throw new ArgumentException("Drone count must not be negative.", nameof(constructionDrones));
+            }
+
+            ConstructionDrones = constructionDrones;
             Bays = PartDef.CheckBays(bays);
             Id = id ?? throw new ArgumentNullException(nameof(id));
             Name = name;
@@ -115,5 +121,8 @@ namespace Mothership.Sim
         public IReadOnlyList<SlotDef> Slots { get; }
         public IReadOnlyList<BoxDef> Boxes { get; }
         public IReadOnlyList<BayDef> Bays { get; }
+
+        /// <summary>Construction drones the hull carries; they build the ship's construction sites.</summary>
+        public int ConstructionDrones { get; }
     }
 }

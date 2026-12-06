@@ -38,6 +38,7 @@ namespace Mothership.Sim
             PlaceAsteroids();
             Hub = new Hub(this, config);
             Fleet = new Fleet(this, config);
+            Construction = new Construction(tree, config);
             SyncTree(); // bays and facilities are known before the first step
         }
 
@@ -46,6 +47,7 @@ namespace Mothership.Sim
         public BayRegistry Bays { get; }
         public Hub Hub { get; }
         public Fleet Fleet { get; }
+        public Construction Construction { get; }
         public long Tick { get; private set; }
         public long Resources { get; private set; }
         public float StepSeconds { get; }
@@ -120,6 +122,7 @@ namespace Mothership.Sim
 
             Hub.StepShips();
             Fleet.StepShips();
+            Construction.Step(StepSeconds); // a site built now switches on at the next step's sync
             Tick++;
         }
 
