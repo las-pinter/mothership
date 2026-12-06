@@ -54,12 +54,13 @@ namespace Mothership.Sim.Tests.Hub
             Run(bays, Dt);
             Assert.That(Enumerable.Range(0, 5).Count(bays.IsLaunching), Is.EqualTo(3), "2 Small slots + 1 Large slot");
 
-            var events = Run(bays, 1f);
+            var events = Run(bays, 0.32f); // a Small launch takes 0.3 s
             Assert.That(events.Launched.Select(e => e.Ship), Is.EquivalentTo(new[] { 0, 1, 2 }));
             Assert.That(Enumerable.Range(0, 5).Count(bays.IsLaunching), Is.EqualTo(2));
         }
 
-        [TestCase(SizeClass.Small, 1f)]
+        [TestCase(SizeClass.Small, 0.3f)]
+        [TestCase(SizeClass.Medium, 0.6f)]
         [TestCase(SizeClass.Large, 3f)]
         public void LaunchTime_DependsOnShipSize(SizeClass size, float seconds)
         {
@@ -79,7 +80,7 @@ namespace Mothership.Sim.Tests.Hub
             Run(bays, Dt);
             Assert.That(bays.IsLaunching(0), Is.True);
             Assert.That(bays.IsLaunching(1), Is.False, "the only slot that fits is busy");
-            Assert.That(Run(bays, 2.1f).Launched.Select(e => e.Ship), Is.EqualTo(new[] { 0 }));
+            Assert.That(Run(bays, 0.65f).Launched.Select(e => e.Ship), Is.EqualTo(new[] { 0 })); // Medium: 0.6 s
         }
 
         [Test]

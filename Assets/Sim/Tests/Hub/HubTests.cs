@@ -229,10 +229,14 @@ namespace Mothership.Sim.Tests.Hub
         public void RemovingABay_SendsItsShipsElsewhere()
         {
             var (tree, hub) = Setup(Config(start: 200), (Top, LaunchBay()));
-            Run(hub, 60f);
             var launchBayNode = tree.Bays().Single(b => b.Def.Class == BayClass.MilitaryUtility).Node;
-            Assert.That(Ships(hub, s => hub.Bays.BayOf(s) >= 0 && hub.Bays.Get(hub.Bays.BayOf(s)).Node == launchBayNode), Is.Not.Empty,
-                "civilians use the Launch Bay too");
+            bool UsingIt() => Ships(hub, s => hub.Bays.BayOf(s) >= 0 && hub.Bays.Get(hub.Bays.BayOf(s)).Node == launchBayNode).Any();
+            for (var i = 0; i < 30 * 120 && !UsingIt(); i++)
+            {
+                hub.World.Step();
+            }
+
+            Assert.That(UsingIt(), Is.True, "civilians use the Launch Bay too");
             tree.Detach(launchBayNode);
             Run(hub, 120f, h =>
             {

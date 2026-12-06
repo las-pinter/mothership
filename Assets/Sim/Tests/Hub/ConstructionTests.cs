@@ -153,6 +153,22 @@ namespace Mothership.Sim.Tests.Hub
         }
 
         [Test]
+        public void Hatch_IsTimed_FromTheLastDroneThroughIt()
+        {
+            var world = NewWorld(1);
+            var never = world.Construction.SecondsSinceHatch;
+            Site(world, ShipTree.HullNode, SideSlot, Small());
+            world.Step();
+            var leaving = world.Construction.SecondsSinceHatch;
+
+            Run(world, 2f);
+
+            Assert.That(never, Is.EqualTo(float.PositiveInfinity));
+            Assert.That(leaving, Is.Zero, "the drone left on the first step");
+            Assert.That(world.Construction.SecondsSinceHatch, Is.EqualTo(2f).Within(0.1f));
+        }
+
+        [Test]
         public void HullWithoutDrones_LeavesSitesUnbuilt()
         {
             var world = NewWorld(0);

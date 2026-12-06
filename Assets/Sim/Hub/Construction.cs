@@ -48,6 +48,9 @@ namespace Mothership.Sim
 
         public int Count => _state.Length;
 
+        /// <summary>Seconds since a drone last left or entered the hull; infinity before the first.</summary>
+        public float SecondsSinceHatch { get; private set; } = float.PositiveInfinity;
+
         /// <summary>Drones leave from and return to the hull origin.</summary>
         public static Vector3 Home => Vector3.Zero;
 
@@ -79,6 +82,7 @@ namespace Mothership.Sim
         public void Step(float dt)
         {
             Array.Copy(_position, _previous, _position.Length);
+            SecondsSinceHatch += dt;
             for (var i = 0; i < _state.Length; i++)
             {
                 if (_site[i] >= 0 && !IsOpen(_site[i]))
@@ -107,6 +111,7 @@ namespace Mothership.Sim
                     case DroneState.Returning:
                         if (Fly(i, Home, dt))
                         {
+                            SecondsSinceHatch = 0f; // back in through the hatch
                             _state[i] = DroneState.Home;
                         }
 
@@ -131,6 +136,11 @@ namespace Mothership.Sim
                 if (place < 0)
                 {
                     continue;
+                }
+
+                if (_state[drone] == DroneState.Home)
+                {
+                    SecondsSinceHatch = 0f; // leaves through the hatch
                 }
 
                 _site[drone] = site;

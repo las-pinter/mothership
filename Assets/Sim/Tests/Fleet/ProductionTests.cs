@@ -62,6 +62,20 @@ namespace Mothership.Sim.Tests.Fleet
         }
 
         [Test]
+        public void Release_IsTimed_FromTheLastFinishedShip()
+        {
+            var (world, factory) = Setup();
+            var never = world.Production.SecondsSinceRelease(factory);
+            world.Production.Enqueue(factory, Fighter());
+            SecondsUntil(world, () => world.Fleet.Count == 1);
+
+            FleetTests.Run(world, 2f);
+
+            Assert.That(never, Is.EqualTo(float.PositiveInfinity));
+            Assert.That(world.Production.SecondsSinceRelease(factory), Is.EqualTo(2f).Within(0.1f));
+        }
+
+        [Test]
         public void Crew_IsTakenWhenTheBuildStarts()
         {
             var (world, factory) = Setup();

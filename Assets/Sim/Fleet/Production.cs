@@ -57,6 +57,9 @@ namespace Mothership.Sim
 
         public ProductionStatus StatusOf(int node) => Get(node).Status;
 
+        /// <summary>Seconds since the factory last released a finished ship; infinity when it never has.</summary>
+        public float SecondsSinceRelease(int node) => Get(node).SinceRelease;
+
         /// <summary>Share of the current build done, 0 to 1; 0 when nothing is being built.</summary>
         public float ProgressOf(int node)
         {
@@ -122,6 +125,7 @@ namespace Mothership.Sim
 
         private void StepFactory(Factory f, float dt)
         {
+            f.SinceRelease += dt;
             if (f.Queue.Count == 0)
             {
                 f.Status = ProductionStatus.Idle;
@@ -158,6 +162,7 @@ namespace Mothership.Sim
             f.Queue.RemoveAt(0);
             f.Building = false;
             f.Elapsed = 0f;
+            f.SinceRelease = 0f;
             f.Status = f.Queue.Count > 0 ? ProductionStatus.Building : ProductionStatus.Idle;
         }
 
@@ -230,6 +235,7 @@ namespace Mothership.Sim
             public bool Building { get; set; }
             public float Elapsed { get; set; }
             public ProductionStatus Status { get; set; }
+            public float SinceRelease { get; set; } = float.PositiveInfinity;
         }
     }
 }

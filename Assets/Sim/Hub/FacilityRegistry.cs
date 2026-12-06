@@ -232,8 +232,16 @@ namespace Mothership.Sim
                     f.Queue.RemoveAt(0);
                     Berth(f, next);
                 }
+
+                f.DoorTimer = IsBusy(f) ? BayRegistry.DoorCloseSeconds : MathF.Max(0f, f.DoorTimer - dt);
             }
         }
+
+        /// <summary>Whether a facility's door or clamp is open: ships berthed or waiting now, or within the close
+        /// delay after the last one left. False for a removed facility.</summary>
+        public bool IsDoorOpen(int node) => _byNode.TryGetValue(node, out var f) && (IsBusy(f) || f.DoorTimer > 0f);
+
+        private static bool IsBusy(Facility f) => f.Berthed.Count > 0 || f.Queue.Count > 0;
 
         public int FacilityOf(int ship) => _at[ship];
 
@@ -271,6 +279,7 @@ namespace Mothership.Sim
             public List<int> Inbound { get; } = new List<int>();
             public List<int> Queue { get; } = new List<int>();
             public List<int> Berthed { get; } = new List<int>();
+            public float DoorTimer { get; set; }
         }
     }
 }

@@ -7,8 +7,10 @@ namespace Mothership.Sim
     /// <summary>
     /// Launch bays and the ships passing through them. Inside, ships wait in a launch queue; outside, landing
     /// ships line up on the approach. A slot handles one ship at a time, of its size or smaller, for
-    /// 1 s (Small), 2 s (Medium) or 3 s (Large). Landings take free slots before launches; each queue is first
-    /// come, first served. Ships are addressed by the caller's ids, 0..capacity-1.
+    /// 0.3 s (Small), 0.6 s (Medium) or 3 s (Large), so small ships stream through an open door. Landings take free
+    /// slots before launches; each queue is first come, first served. A bay's door is open while ships are in its
+    /// slots, its launch queue or its landing line, and closes <see cref="DoorCloseSeconds"/> after the last one.
+    /// Ships are addressed by the caller's ids, 0..capacity-1.
     /// </summary>
     public sealed class BayRegistry
     {
@@ -39,7 +41,15 @@ namespace Mothership.Sim
             }
         }
 
-        public static float SlotSeconds(SizeClass size) => 1f + (int)size;
+        /// <summary>A bay door stays open this long after its last ship.</summary>
+        public const float DoorCloseSeconds = 1f;
+
+        public static float SlotSeconds(SizeClass size) => size switch
+        {
+            SizeClass.Small => 0.3f,
+            SizeClass.Medium => 0.6f,
+            _ => 3f,
+        };
 
         /// <summary>The installed bays in id order; rebuilt only when the tree changes.</summary>
         public IReadOnlyList<InstalledBay> Bays { get; private set; } = Array.Empty<InstalledBay>();
@@ -227,8 +237,17 @@ namespace Mothership.Sim
 
                 Fill(bay, bay.Line, Landing);
                 Fill(bay, bay.LaunchQueue, Launching);
+                bay.DoorTimer = IsBusy(bay) ? DoorCloseSeconds : MathF.Max(0f, bay.DoorTimer - dt);
             }
         }
+
+        /// <summary>Whether a bay's door is open: traffic now, or within the close delay after it. False for a removed bay.</summary>
+        public bool IsDoorOpen(int bay) => _byId.TryGetValue(bay, out var b) && (IsBusy(b) || b.DoorTimer > 0f);
+
+        private static bool IsBusy(Bay bay) => bay.InSlot.Count > 0 || bay.LaunchQueue.Count > 0 || bay.Line.Count > 0;
+
+        /// <summary>Ships launching or landing in a bay's slots right now; 0 for a removed bay.</summary>
+        public int SlotsInUse(int bay) => _byId.TryGetValue(bay, out var b) ? b.InSlot.Count : 0;
 
         public int BayOf(int ship) => _at[ship];
 
@@ -347,6 +366,7 @@ namespace Mothership.Sim
             public List<int> Line { get; } = new List<int>();
             public List<int> InSlot { get; } = new List<int>();
             public Dictionary<int, int> SlotOf { get; } = new Dictionary<int, int>();
+            public float DoorTimer { get; set; }
         }
     }
 }
