@@ -23,7 +23,6 @@ MonoBehaviour:
   fieldMaxRadius: 4000
   fieldSpread: 300
   miningSeconds: 10
-  cargoPerTrip: 10
   fuelSeconds: 240
   refuelThreshold: 0.3
   clearanceMargin: 100

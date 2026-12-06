@@ -50,6 +50,23 @@ namespace Mothership.Sim.Tests.Fleet
         }
 
         [Test]
+        public void Spawn_TakesItsCrew_AndNeedsEnough()
+        {
+            var config = Config(start: 3);
+            var world = HubTestKit.Setup(config, (Top, LaunchBay())).Hub.World;
+            var crewed = new ShipClassDef("tanker", "Tanker", ShipRole.Tanker, SizeClass.Medium, 50f, 300f, crew: 2);
+
+            var first = world.Fleet.Spawn(crewed);
+            var canSecond = world.Fleet.CanSpawn(crewed);
+            var second = world.Fleet.Spawn(crewed);
+
+            Assert.That(first, Is.EqualTo(0));
+            Assert.That(world.Hub.Population, Is.EqualTo(1));
+            Assert.That(canSecond, Is.False);
+            Assert.That(second, Is.EqualTo(-1));
+        }
+
+        [Test]
         public void Spawn_NeedsALaunchBay_AndStopsAtTheCap()
         {
             var noBay = Setup(launchBay: false).World;

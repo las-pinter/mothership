@@ -199,7 +199,7 @@ namespace Mothership.Sim.Tests.Hub
             if ((state == CivilianState.Launching) != h.Bays.IsLaunching(ship)) return "launch slot";
             if ((state == CivilianState.LandingLine) != (h.Bays.LineIndex(ship) >= 0)) return "landing line";
             if ((state == CivilianState.Landing) != h.Bays.IsLanding(ship)) return "landing slot";
-            var idle = state == CivilianState.Docked || state == CivilianState.Stranded || state == CivilianState.Mining;
+            var idle = state == CivilianState.Docked || state == CivilianState.Stranded;
             if (idle && (h.Bays.BayOf(ship) >= 0 || h.Facilities.FacilityOf(ship) >= 0)) return "idle but booked";
             if (h.RoleOf(ship) == CivilianRole.Jobless && h.Facilities.FacilityOf(ship) >= 0) return "jobless at a facility";
             return null;

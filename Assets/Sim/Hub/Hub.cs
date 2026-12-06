@@ -7,8 +7,8 @@ namespace Mothership.Sim
     /// <summary>
     /// The living hub around the mothership. Civilians live docked inside and launch through bays. The
     /// population is fixed and grows only through <see cref="AddCivilians"/>: newcomers fly in and dock.
-    /// Jobless civilians rest and visit from bay to bay; others take the job with the most room: miners
-    /// (stand-ins until built miners exist; they use military/utility bays) and shuttles (dock to dock).
+    /// Jobless civilians rest and visit from bay to bay; others take the shuttle job (dock to dock) while docks have
+    /// room. Civilians do not mine; they are the crew pool for built ships (<see cref="TakeCrew"/>).
     /// Job ships burn fuel, refuel at depots or by docking, and strand when empty until a maintenance ship
     /// refuels them. The hub lives in a <see cref="World"/>, which owns the registries and the step order; it
     /// never changes the ship tree. Own seeded generator.
@@ -17,7 +17,6 @@ namespace Mothership.Sim
     {
         private const byte TargetNone = 0;
         private const byte TargetFacility = 1;
-        private const byte TargetAsteroid = 2;
         private const byte TargetPoint = 3;
         private const byte TargetBay = 4;
 
@@ -33,12 +32,12 @@ namespace Mothership.Sim
         private readonly SizeClass[] _size;
         private readonly float[] _speed;
         private readonly float[] _fuel;
-        private readonly int[] _cargo;
         private readonly float[] _timer;
         private readonly Route[] _route;
         private readonly byte[] _targetKind;
         private readonly int[] _lastDock;
         private readonly int[] _rescuer;
+        private readonly bool[] _crewOnLanding;
 
         private bool _needsRebalance = true;
         private bool _maintenanceOutOfDate;
@@ -58,12 +57,12 @@ namespace Mothership.Sim
             _size = new SizeClass[capacity];
             _speed = new float[capacity];
             _fuel = new float[capacity];
-            _cargo = new int[capacity];
             _timer = new float[capacity];
             _route = new Route[capacity];
             _targetKind = new byte[capacity];
             _lastDock = new int[capacity];
             _rescuer = new int[capacity];
+            _crewOnLanding = new bool[capacity];
 
             _registry = world.Facilities;
             _bays = world.Bays;
@@ -101,7 +100,6 @@ namespace Mothership.Sim
         public CivilianState StateOf(int ship) => _state[ship];
         public SizeClass SizeOf(int ship) => _size[ship];
         public float FuelOf(int ship) => _fuel[ship];
-        public int CargoOf(int ship) => _cargo[ship];
 
         /// <summary>The dock a shuttle was last served at, or -1.</summary>
         public int LastDockOf(int ship) => _lastDock[ship];
@@ -143,7 +141,7 @@ namespace Mothership.Sim
             var n = 0;
             for (var ship = 0; ship < Count; ship++)
             {
-                if (!IsVisible(ship))
+                if (!IsVisible(ship) && _state[ship] != CivilianState.Retired)
                 {
                     n++;
                 }
@@ -153,11 +151,11 @@ namespace Mothership.Sim
         }
 
         /// <summary>Newcomers join the colony: they fly in from the edge of the area and dock. Returns how many
-        /// joined; the population never passes the configured maximum.</summary>
+        /// joined; ships in use (population plus civilians flying home as crew) never pass the configured maximum.</summary>
         public int AddCivilians(int count)
         {
             var added = 0;
-            while (added < count && Count < Capacity)
+            while (added < count && CanAddCivilians)
             {
                 var ship = NewCivilian();
                 var angle = _random.Range(0f, 2f * MathF.PI);
@@ -217,9 +215,10 @@ namespace Mothership.Sim
             StepMaintenance();
         }
 
+        /// <summary>A new civilian takes a retired civilian's slot first, so the population can always refill.</summary>
         private int NewCivilian()
         {
-            var ship = Count++;
+            var ship = _retired > 0 ? TakeRetiredSlot() : Count++;
             var pick = _random.NextFloat();
             _size[ship] = pick < _config.SmallShare ? SizeClass.Small
                 : pick < _config.SmallShare + _config.MediumShare ? SizeClass.Medium
@@ -278,28 +277,14 @@ namespace Mothership.Sim
             }
         }
 
-        /// <summary>Job room per role for a ship of this size: miners need drop-off room and a military/utility bay
-        /// that fits them, shuttles dock room and any bay that fits them.</summary>
-        private int Room(CivilianRole role, SizeClass size)
-        {
-            switch (role)
-            {
-                case CivilianRole.Miner:
-                    return _bays.Any(size, utility: true) ? _registry.JobRoom(FacilityType.DropOff) : 0;
-                case CivilianRole.Shuttle:
-                    return _bays.Any(size, utility: false) ? _registry.JobRoom(FacilityType.Dock) : 0;
-                default:
-                    return 0;
-            }
-        }
+        /// <summary>Shuttle room for a ship of this size: dock room, and a bay that fits it.</summary>
+        private int ShuttleRoom(SizeClass size) => _bays.Any(size, utility: false) ? _registry.JobRoom(FacilityType.Dock) : 0;
 
-        /// <summary>Gives civilians the job with the most room: demotes job ships beyond the room, then
-        /// promotes resting civilians while room is left. Stranded ships keep their job until rescued.</summary>
+        /// <summary>Gives shuttle jobs while docks have room: demotes shuttles beyond the room, then promotes resting
+        /// civilians while room is left. Stranded ships keep their job until rescued.</summary>
         private void Rebalance()
         {
-            var minerRoom = _registry.JobRoom(FacilityType.DropOff);
             var shuttleRoom = _registry.JobRoom(FacilityType.Dock);
-            var miners = CountRole(CivilianRole.Miner);
             var shuttles = CountRole(CivilianRole.Shuttle);
 
             for (var ship = Count - 1; ship >= 0; ship--)
@@ -309,12 +294,7 @@ namespace Mothership.Sim
                     continue;
                 }
 
-                if (_role[ship] == CivilianRole.Miner && (miners > minerRoom || !_bays.Any(_size[ship], utility: true)))
-                {
-                    Demote(ship);
-                    miners--;
-                }
-                else if (_role[ship] == CivilianRole.Shuttle && (shuttles > shuttleRoom || !_bays.Any(_size[ship], utility: false)))
+                if (_role[ship] == CivilianRole.Shuttle && (shuttles > shuttleRoom || !_bays.Any(_size[ship], utility: false)))
                 {
                     Demote(ship);
                     shuttles--;
@@ -328,11 +308,9 @@ namespace Mothership.Sim
                     continue;
                 }
 
-                var freeMiners = Room(CivilianRole.Miner, _size[ship]) - miners;
-                var freeShuttles = Room(CivilianRole.Shuttle, _size[ship]) - shuttles;
-                if (freeMiners <= 0 && freeShuttles <= 0)
+                if (ShuttleRoom(_size[ship]) - shuttles <= 0)
                 {
-                    if (minerRoom - miners <= 0 && shuttleRoom - shuttles <= 0)
+                    if (shuttleRoom - shuttles <= 0)
                     {
                         break; // no room for anyone
                     }
@@ -340,18 +318,8 @@ namespace Mothership.Sim
                     continue; // no room for this ship's size
                 }
 
-                if (freeMiners >= freeShuttles)
-                {
-                    _role[ship] = CivilianRole.Miner;
-                    miners++;
-                }
-                else
-                {
-                    _role[ship] = CivilianRole.Shuttle;
-                    shuttles++;
-                }
-
-                _cargo[ship] = 0;
+                _role[ship] = CivilianRole.Shuttle;
+                shuttles++;
                 _lastDock[ship] = -1;
             }
         }
@@ -360,7 +328,6 @@ namespace Mothership.Sim
         private void Demote(int ship)
         {
             _role[ship] = CivilianRole.Jobless;
-            _cargo[ship] = 0;
             _registry.Cancel(ship);
             switch (_state[ship])
             {

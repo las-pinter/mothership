@@ -40,7 +40,6 @@ namespace Mothership.Game.Sandbox
         private float _smoothedDelta = 1f / 60f;
 
         private static readonly Color JoblessColor = new Color(0.55f, 0.6f, 0.7f);
-        private static readonly Color MinerColor = new Color(1f, 0.7f, 0.25f);
         private static readonly Color ShuttleColor = new Color(0.3f, 0.85f, 1f);
         private static readonly Color StrandedColor = new Color(1f, 0.2f, 0.2f);
         private static readonly Color MaintenanceColor = new Color(0.4f, 1f, 0.5f);
@@ -166,7 +165,6 @@ namespace Mothership.Game.Sandbox
                 }
 
                 var color = _hub.StateOf(ship) == CivilianState.Stranded ? StrandedColor
-                    : _hub.RoleOf(ship) == CivilianRole.Miner ? MinerColor
                     : _hub.RoleOf(ship) == CivilianRole.Shuttle ? ShuttleColor
                     : JoblessColor;
                 Add(color, Ship(_hub.PreviousPositions[ship], _hub.Positions[ship], alpha, ShipLength(_hub.SizeOf(ship))));

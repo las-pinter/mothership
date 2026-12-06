@@ -26,8 +26,10 @@ namespace Mothership.Game.Parts
 
         [Tooltip("Seconds a tanker needs to pump one tank.")]
         [Min(0f)] public float pumpSecondsPerTank;
+        [Tooltip("Civilians the ship takes from the population when it is built.")]
+        [Min(0)] public int crew;
 
         public ShipClassDef ToSim() =>
-            new ShipClassDef(id, displayName, role, size, speed, fuelSeconds, cargo, fuelCargoTanks, pumpSecondsPerTank);
+            new ShipClassDef(id, displayName, role, size, speed, fuelSeconds, cargo, fuelCargoTanks, pumpSecondsPerTank, crew);
     }
 }

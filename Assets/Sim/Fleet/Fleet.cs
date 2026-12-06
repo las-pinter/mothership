@@ -87,14 +87,16 @@ namespace Mothership.Sim
         /// <summary>The ship's id in the world's shared registries.</summary>
         public int RegistryId(int ship) => _world.PlayerBase + ship;
 
-        /// <summary>A ship of this class can be added: below the cap, and a military/utility bay fits it.</summary>
+        /// <summary>A ship of this class can be added: below the cap, a military/utility bay fits it, and the population
+        /// has its crew.</summary>
         public bool CanSpawn(ShipClassDef def) =>
-            def != null && Count < Capacity && _world.Bays.Any(def.Size, utility: true);
+            def != null && Count < Capacity && _world.Bays.Any(def.Size, utility: true) && _world.Hub.Population >= def.Crew;
 
-        /// <summary>Adds a ship docked inside; it launches at once. Returns its number, or -1 when it cannot be added.</summary>
+        /// <summary>Adds a ship docked inside, taking its crew from the population; it launches at once. Returns its
+        /// number, or -1 when it cannot be added.</summary>
         public int Spawn(ShipClassDef def)
         {
-            if (!CanSpawn(def))
+            if (!CanSpawn(def) || !_world.Hub.TakeCrew(def.Crew))
             {
                 return -1;
             }

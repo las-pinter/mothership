@@ -32,8 +32,8 @@ namespace Mothership.Sim
         public float FieldMaxRadius = 4000f;
         public float FieldSpread = 300f;
 
+        /// <summary>Seconds a player miner spends at a rock.</summary>
         public float MiningSeconds = 10f;
-        public int CargoPerTrip = 10;
 
         /// <summary>Seconds of flight on a full tank.</summary>
         public float FuelSeconds = 240f;
@@ -82,7 +82,7 @@ namespace Mothership.Sim
             Require(RestMinSeconds >= 0f && RestMinSeconds <= RestMaxSeconds, "Rest times must be ordered.");
             Require(AsteroidFields > 0 && AsteroidsPerField > 0, "There must be asteroids.");
             Require(FieldMinRadius > 0f && FieldMinRadius <= FieldMaxRadius, "Field radii must be ordered.");
-            Require(MiningSeconds >= 0f && CargoPerTrip > 0, "Mining needs a time >= 0 and a cargo > 0.");
+            Require(MiningSeconds >= 0f, "MiningSeconds must not be negative.");
             Require(FuelSeconds > 0f && RefuelThreshold >= 0f && RefuelThreshold < 1f, "Fuel settings are out of range.");
             Require(MaintenanceSpeed > 0f && GlideSpeed > 0f, "Speeds must be positive.");
             Require(DroneSpeed > 0f && DroneWorkRate > 0f && MaxDronesPerSite > 0, "Drone settings must be positive.");

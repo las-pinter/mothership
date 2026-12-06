@@ -65,7 +65,13 @@ namespace Mothership.Game.Sandbox
                 return $"Fleet full ({Fleet.Capacity}).";
             }
 
-            return Fleet.CanSpawn(shipClass.ToSim()) ? null : "Player ships need a Launch Bay.";
+            var def = shipClass.ToSim();
+            if (_game.Hub.Population < def.Crew)
+            {
+                return $"{shipClass.displayName} needs {def.Crew} crew; {_game.Hub.Population} civilians free.";
+            }
+
+            return Fleet.CanSpawn(def) ? null : "Player ships need a Launch Bay.";
         }
 
         /// <summary>The docked player ships of the role, in id order.</summary>
@@ -174,16 +180,16 @@ namespace Mothership.Game.Sandbox
             var hub = _game.Hub;
             GUILayout.BeginArea(_bar, GUI.skin.box);
             GUILayout.Label(
-                $"Resources {hub.Resources}   Civilians {hub.Count}/{hub.Capacity}   docked {hub.CountInside()}   " +
-                $"miners {hub.CountRole(CivilianRole.Miner)}  shuttles {hub.CountRole(CivilianRole.Shuttle)}   " +
+                $"Resources {hub.Resources}   Civilians {hub.Population}/{hub.Capacity}   docked {hub.CountInside()}   " +
+                $"shuttles {hub.CountRole(CivilianRole.Shuttle)}   crew in ships {hub.CrewTaken}   " +
                 $"stranded {hub.CountState(CivilianState.Stranded)}   maintenance {hub.MaintenanceCount}");
             GUILayout.Label(
                 $"Player ships {Fleet.Count}/{Fleet.Capacity}   docked {Fleet.CountState(PlayerShipState.Docked)}   " +
                 $"stranded {Fleet.CountState(PlayerShipState.Stranded)}" +
-                (hub.Bays.Any(SizeClass.Small, utility: true) ? "" : "   No Launch Bay: no mining, no rescue, no player ships."));
+                (hub.Bays.Any(SizeClass.Small, utility: true) ? "" : "   No Launch Bay: no rescue, no player ships."));
 
             GUILayout.BeginHorizontal();
-            GUI.enabled = hub.Count < hub.Capacity;
+            GUI.enabled = hub.CanAddCivilians;
             if (GUILayout.Button("Add 10", GUILayout.Width(70)))
             {
                 hub.AddCivilians(10);

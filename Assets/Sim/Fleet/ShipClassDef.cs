@@ -9,16 +9,17 @@ namespace Mothership.Sim
         Tanker,
     }
 
-    /// <summary>A player ship class as plain data: size, speed, fuel and cargo.</summary>
+    /// <summary>A player ship class as plain data: size, speed, fuel, cargo and crew.</summary>
     public sealed class ShipClassDef
     {
         public ShipClassDef(string id, string name, ShipRole role, SizeClass size, float speed, float fuelSeconds,
-            int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f)
+            int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f, int crew = 0)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A ship class needs an id.", nameof(id));
             if (!(speed > 0f)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "Speed must be positive.");
             if (!(fuelSeconds > 0f)) throw new ArgumentOutOfRangeException(nameof(fuelSeconds), fuelSeconds, "The tank must hold some fuel.");
             if (cargo < 0 || fuelCargoTanks < 0 || pumpSecondsPerTank < 0f) throw new ArgumentException("Cargo and pump numbers must not be negative.");
+            if (crew < 0) throw new ArgumentOutOfRangeException(nameof(crew), crew, "Crew must not be negative.");
 
             Id = id;
             Name = name ?? id;
@@ -29,6 +30,7 @@ namespace Mothership.Sim
             Cargo = cargo;
             FuelCargoTanks = fuelCargoTanks;
             PumpSecondsPerTank = pumpSecondsPerTank;
+            Crew = crew;
         }
 
         public string Id { get; }
@@ -49,5 +51,8 @@ namespace Mothership.Sim
         public int FuelCargoTanks { get; }
 
         public float PumpSecondsPerTank { get; }
+
+        /// <summary>Civilians the ship takes from the population when it is built.</summary>
+        public int Crew { get; }
     }
 }

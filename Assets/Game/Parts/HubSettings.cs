@@ -30,7 +30,6 @@ namespace Mothership.Game.Parts
 
         [Header("Mining")]
         public float miningSeconds = 10f;
-        public int cargoPerTrip = 10;
 
         [Header("Fuel")]
         [Tooltip("Seconds of flight on a full tank.")]
@@ -65,7 +64,6 @@ namespace Mothership.Game.Parts
                 FieldMaxRadius = fieldMaxRadius,
                 FieldSpread = fieldSpread,
                 MiningSeconds = miningSeconds,
-                CargoPerTrip = cargoPerTrip,
                 FuelSeconds = fuelSeconds,
                 RefuelThreshold = refuelThreshold,
                 ClearanceMargin = clearanceMargin,

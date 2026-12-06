@@ -21,3 +21,4 @@ MonoBehaviour:
   cargo: 0
   fuelCargoTanks: 4
   pumpSecondsPerTank: 5
+  crew: 2

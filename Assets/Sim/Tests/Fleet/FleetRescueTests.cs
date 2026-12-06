@@ -104,7 +104,7 @@ namespace Mothership.Sim.Tests.Fleet
         [Test]
         public void StrandedCivilians_AndPlayerShips_AreBothRescued()
         {
-            var (_, hub) = Setup(Config(start: 100, fuelSeconds: 40f), (Starboard, DropOff(20)), (Port, Maintenance()), (Top, LaunchBay()));
+            var (_, hub) = Setup(Config(start: 100, fuelSeconds: 40f), (Starboard, Dock(12)), (Port, Maintenance()), (Top, LaunchBay()));
             var world = hub.World;
             var ship = Strand(world, new Vector3(1500f, 0f, 4000f));
             var civilianRescued = false;

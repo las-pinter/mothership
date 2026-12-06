@@ -4,7 +4,6 @@ namespace Mothership.Sim
     {
         /// <summary>No job: rests docked and makes visits from bay to bay.</summary>
         Jobless,
-        Miner,
         Shuttle,
     }
 
@@ -18,6 +17,9 @@ namespace Mothership.Sim
 
         /// <summary>Inside, in a bay slot, launching.</summary>
         Launching,
+
+        /// <summary>Taken as crew for a built ship: gone from the population, never launches again.</summary>
+        Retired,
 
         /// <summary>On a route.</summary>
         Flying,
@@ -33,8 +35,6 @@ namespace Mothership.Sim
 
         /// <summary>In a bay slot, landing.</summary>
         Landing,
-
-        Mining,
 
         /// <summary>Out of fuel, waiting for a maintenance ship.</summary>
         Stranded,

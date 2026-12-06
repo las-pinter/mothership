@@ -6,8 +6,6 @@ namespace Mothership.Sim
     /// <summary>Civilian behaviour: launching, landing, visits, jobs, and how each state advances a tick.</summary>
     public sealed partial class Hub
     {
-        private bool IsUtility(int ship) => _role[ship] == CivilianRole.Miner;
-
         /// <summary>A docked civilian whose rest is over launches through the usable bay with the shortest wait.
         /// A jobless civilian launches only when there is another bay to visit.</summary>
         private void TryLaunch(int ship)
@@ -18,7 +16,7 @@ namespace Mothership.Sim
                 return;
             }
 
-            var bay = _bays.ChooseLaunch(_size[ship], IsUtility(ship));
+            var bay = _bays.ChooseLaunch(_size[ship], utility: false);
             if (bay < 0)
             {
                 _timer[ship] = RestTime();
@@ -64,6 +62,12 @@ namespace Mothership.Sim
 
         private void Landed(int ship)
         {
+            if (_crewOnLanding[ship])
+            {
+                Retire(ship);
+                return;
+            }
+
             _state[ship] = CivilianState.Docked;
             _targetKind[ship] = TargetNone;
             _fuel[ship] = 1f; // docking refuels
@@ -82,7 +86,7 @@ namespace Mothership.Sim
         /// is and tries again next tick.</summary>
         private void GoLand(int ship)
         {
-            var bay = _bays.ChooseLanding(Positions[ship], _speed[ship], _size[ship], IsUtility(ship));
+            var bay = _bays.ChooseLanding(Positions[ship], _speed[ship], _size[ship], utility: false);
             if (bay < 0)
             {
                 _route[ship] = Route.Plan(Positions[ship], Positions[ship], _world.Clearance, _speed[ship]);
@@ -142,6 +146,12 @@ namespace Mothership.Sim
         private void Decide(int ship)
         {
             _targetKind[ship] = TargetNone;
+            if (_crewOnLanding[ship])
+            {
+                GoLand(ship); // taken as crew: no more job legs
+                return;
+            }
+
             if (_fuel[ship] < _config.RefuelThreshold && TryRefuel(ship))
             {
                 return;
@@ -150,28 +160,7 @@ namespace Mothership.Sim
             var node = -1;
             Vector3 target;
             byte kind;
-            if (_role[ship] == CivilianRole.Miner)
-            {
-                if (!_registry.Any(FacilityType.DropOff))
-                {
-                    Demote(ship);
-                    _needsRebalance = true;
-                    return;
-                }
-
-                if (_cargo[ship] > 0)
-                {
-                    node = _registry.Choose(FacilityType.DropOff, Positions[ship], _speed[ship]);
-                    target = _world.FacilityLineSpot(node, 0);
-                    kind = TargetFacility;
-                }
-                else
-                {
-                    target = NearestAsteroid(Positions[ship]);
-                    kind = TargetAsteroid;
-                }
-            }
-            else if (_role[ship] == CivilianRole.Shuttle)
+            if (_role[ship] == CivilianRole.Shuttle)
             {
                 if (!_registry.Any(FacilityType.Dock))
                 {
@@ -230,7 +219,7 @@ namespace Mothership.Sim
                 return true;
             }
 
-            var bay = _bays.ChooseLanding(Positions[ship], _speed[ship], _size[ship], IsUtility(ship));
+            var bay = _bays.ChooseLanding(Positions[ship], _speed[ship], _size[ship], utility: false);
             if (bay < 0)
             {
                 return false;
@@ -301,16 +290,6 @@ namespace Mothership.Sim
                 case CivilianState.Landing:
                     Positions[ship] = _world.GlideIntoBay(ship, Positions[ship], _config.MaxSpeed);
                     break;
-
-                case CivilianState.Mining:
-                    _timer[ship] -= _dt;
-                    if (_timer[ship] <= 0f)
-                    {
-                        _cargo[ship] = _config.CargoPerTrip;
-                        Decide(ship);
-                    }
-
-                    break;
             }
         }
 
@@ -346,11 +325,6 @@ namespace Mothership.Sim
                     _state[ship] = _registry.IsBerthed(ship) ? CivilianState.Berthed : CivilianState.Queued;
                     break;
 
-                case TargetAsteroid:
-                    _state[ship] = CivilianState.Mining;
-                    _timer[ship] = _config.MiningSeconds;
-                    break;
-
                 case TargetBay:
                     _bays.ArriveLanding(ship);
                     _state[ship] = CivilianState.LandingLine;
@@ -366,10 +340,6 @@ namespace Mothership.Sim
         {
             switch (_registry.Get(node).Def.Type)
             {
-                case FacilityType.DropOff:
-                    _world.AddResources(_cargo[ship]);
-                    _cargo[ship] = 0;
-                    break;
                 case FacilityType.Refuel:
                     _fuel[ship] = 1f;
                     break;
@@ -380,8 +350,6 @@ namespace Mothership.Sim
 
             Decide(ship);
         }
-
-        private Vector3 NearestAsteroid(Vector3 from) => _world.NearestAsteroid(from, _random);
 
         private Vector3 RandomPoint()
         {

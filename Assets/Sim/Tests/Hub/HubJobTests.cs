@@ -10,86 +10,48 @@ namespace Mothership.Sim.Tests.Hub
     public class HubJobTests
     {
         [Test]
-        public void Jobs_GoToTheRoleWithTheMostRoom()
+        public void Shuttles_FillTheDockRoom()
         {
             var (_, hub) = Setup(Config(start: 25, allSmall: true), (Starboard, DropOff(20)), (Port, Dock(12)), (Top, LaunchBay()));
+
             hub.World.Step();
-            // Miners until both have 12 free, then alternating: 8 + 9 miners, 8 shuttles.
-            Assert.That(hub.CountRole(CivilianRole.Miner), Is.EqualTo(17));
-            Assert.That(hub.CountRole(CivilianRole.Shuttle), Is.EqualTo(8));
+
+            Assert.That(hub.CountRole(CivilianRole.Shuttle), Is.EqualTo(12));
+            Assert.That(hub.CountRole(CivilianRole.Jobless), Is.EqualTo(13), "a drop-off gives civilians no job");
         }
 
         [Test]
-        public void WithoutALaunchBay_NobodyMines_UntilOneIsBuilt()
+        public void Civilians_NeverMine()
         {
-            var (tree, hub) = Setup(Config(), (Starboard, DropOff(20)));
-            Run(hub, 30f);
-            Assert.That(hub.CountRole(CivilianRole.Miner), Is.EqualTo(0));
+            var (_, hub) = Setup(Config(), (Starboard, DropOff(20)), (Port, Dock(12)), (Top, LaunchBay()));
 
-            tree.Attach(ShipTree.HullNode, Top, LaunchBay(), out _);
-            Run(hub, 30f);
-            Assert.That(hub.CountRole(CivilianRole.Miner), Is.GreaterThan(0));
-            Assert.That(Ships(hub, s => hub.RoleOf(s) == CivilianRole.Miner).Select(hub.SizeOf), Has.None.EqualTo(SizeClass.Large),
-                "the Launch Bay has Medium slots");
+            Run(hub, 300f);
+
+            Assert.That(hub.Resources, Is.Zero);
+            Assert.That(hub.Facilities.BerthedCount(hub.World.Tree.Facilities().First(f => f.Def.Type == FacilityType.DropOff).Node),
+                Is.Zero);
         }
 
         [Test]
-        public void Miners_LaunchOnlyFromTheLaunchBay()
+        public void DeletingTheDock_SendsShuttlesHome()
         {
-            var (_, hub) = Setup(Config(), (Starboard, DropOff(20)), (Top, LaunchBay()));
-            var launches = 0;
-            Run(hub, 120f, h =>
-            {
-                for (var ship = 0; ship < h.Count; ship++)
-                {
-                    if (h.RoleOf(ship) == CivilianRole.Miner && h.StateOf(ship) == CivilianState.Launching)
-                    {
-                        Assert.That(h.Bays.Get(h.Bays.BayOf(ship)).Def.Class, Is.EqualTo(BayClass.MilitaryUtility));
-                        launches++;
-                    }
-                }
-            });
-
-            Assert.That(launches, Is.GreaterThan(0));
-        }
-
-        [Test]
-        public void Miners_AddTenPerUnload()
-        {
-            var (_, hub) = Setup(Config(), (Starboard, DropOff(20)), (Top, LaunchBay()));
-            var seen = new List<long>();
-            Run(hub, 360f, h =>
-            {
-                if (seen.Count == 0 || seen[seen.Count - 1] != h.Resources)
-                {
-                    seen.Add(h.Resources);
-                }
-            });
-
-            Assert.That(hub.Resources, Is.GreaterThan(0));
-            Assert.That(seen.All(r => r % 10 == 0), Is.True, "every change is a whole unload of 10");
-        }
-
-        [Test]
-        public void DeletingTheDropOff_SendsMinersHome()
-        {
-            var (tree, hub) = Setup(Config(), (Starboard, DropOff(20)), (Top, LaunchBay()));
+            var (tree, hub) = Setup(Config(), (Starboard, Dock(12)), (Top, LaunchBay()));
             Run(hub, 120f);
+            var before = hub.CountRole(CivilianRole.Shuttle);
+
             tree.Detach(tree.Facilities().Single().Node);
-            hub.World.Step();
-            var resources = hub.Resources;
             Run(hub, 120f);
 
-            Assert.That(hub.CountRole(CivilianRole.Miner), Is.EqualTo(0));
-            Assert.That(hub.CountState(CivilianState.Mining), Is.EqualTo(0));
-            Assert.That(hub.Resources, Is.EqualTo(resources));
+            Assert.That(before, Is.GreaterThan(0));
+            Assert.That(hub.CountRole(CivilianRole.Shuttle), Is.EqualTo(0));
+            Assert.That(hub.CountState(CivilianState.Berthed) + hub.CountState(CivilianState.Queued), Is.EqualTo(0));
         }
 
         [Test]
         public void QueuedShips_TakeFreedBerths_AndStopBurningFuel()
         {
-            // 20 miners share one slow berth: lines form, and line heads move into the freed berth.
-            var slow = ShipTreeFacilityTests.FacilityBlock(FacilityType.DropOff, berths: 1, service: 20f, jobRoom: 20);
+            // 20 shuttles share one slow berth: lines form, and line heads move into the freed berth.
+            var slow = ShipTreeFacilityTests.FacilityBlock(FacilityType.Dock, berths: 1, service: 20f, jobRoom: 20);
             var (_, hub) = Setup(Config(), (Starboard, slow), (Top, LaunchBay()));
             var promoted = 0;
             var wasQueued = new bool[hub.Capacity];
@@ -162,7 +124,7 @@ namespace Mothership.Sim.Tests.Hub
         [Test]
         public void Fuel_DrainsOnlyWhileMoving_AndJoblessShipsNeverDrain()
         {
-            var (_, hub) = Setup(Config(fuelSeconds: 600f), (Starboard, DropOff(20)), (Top, LaunchBay()));
+            var (_, hub) = Setup(Config(fuelSeconds: 600f), (Starboard, Dock(12)), (Top, LaunchBay()));
             var lastFuel = new float[hub.Capacity];
             var lastState = new CivilianState[hub.Capacity];
             hub.World.Step();
@@ -171,8 +133,8 @@ namespace Mothership.Sim.Tests.Hub
                 for (var ship = 0; ship < h.Count; ship++)
                 {
                     var state = h.StateOf(ship);
-                    var still = state == CivilianState.Mining || state == CivilianState.Berthed || !h.IsVisible(ship);
-                    var wasStill = lastState[ship] == CivilianState.Mining || lastState[ship] == CivilianState.Berthed
+                    var still = state == CivilianState.Berthed || !h.IsVisible(ship);
+                    var wasStill = lastState[ship] == CivilianState.Berthed
                         || lastState[ship] < CivilianState.Flying;
                     if (still && wasStill && h.FuelOf(ship) < lastFuel[ship])
                     {
@@ -193,7 +155,8 @@ namespace Mothership.Sim.Tests.Hub
         [Test]
         public void LowFuel_GoesToRefuel_AndNobodyStrands()
         {
-            var (_, hub) = Setup(Config(), (Starboard, DropOff(20)), (Port, Depot()), (Top, LaunchBay()));
+            // Two docks: shuttles fly dock to dock (a single dock sends them out to far points; see the M5 study).
+            var (_, hub) = Setup(Config(), (Starboard, Dock(12)), (Port, Depot()), (Top, LaunchBay()), (PortEnd, Dock(12)));
             var refuels = 0;
             var last = Enumerable.Repeat(1f, hub.Capacity).ToArray();
             Run(hub, 600f, h =>
@@ -215,16 +178,16 @@ namespace Mothership.Sim.Tests.Hub
         }
 
         [Test]
-        public void WithoutADepot_MinersDockToRefuel()
+        public void WithoutADepot_ShuttlesDockToRefuel()
         {
-            var (_, hub) = Setup(Config(), (Starboard, DropOff(20)), (Top, LaunchBay()));
+            var (_, hub) = Setup(Config(), (Starboard, Dock(12)), (Top, LaunchBay()));
             var dockRefuels = 0;
             var last = Enumerable.Repeat(1f, hub.Capacity).ToArray();
             Run(hub, 900f, h =>
             {
                 for (var ship = 0; ship < h.Count; ship++)
                 {
-                    if (h.RoleOf(ship) == CivilianRole.Miner && !h.IsVisible(ship) && h.FuelOf(ship) > last[ship] + 0.05f)
+                    if (h.RoleOf(ship) == CivilianRole.Shuttle && !h.IsVisible(ship) && h.FuelOf(ship) > last[ship] + 0.05f)
                     {
                         dockRefuels++;
                     }
@@ -239,7 +202,7 @@ namespace Mothership.Sim.Tests.Hub
         [Test]
         public void ShortTanks_StrandJobShips_Only()
         {
-            var (_, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, DropOff(20)), (Top, LaunchBay()));
+            var (_, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, Dock(12)), (Top, LaunchBay()));
             Run(hub, 300f);
             var stranded = Ships(hub, s => hub.StateOf(s) == CivilianState.Stranded);
             Assert.That(stranded, Is.Not.Empty);
@@ -249,7 +212,7 @@ namespace Mothership.Sim.Tests.Hub
         [Test]
         public void MaintenanceShips_RescueStrandedShips()
         {
-            var (_, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, DropOff(20)), (Port, Maintenance()), (Top, LaunchBay()));
+            var (_, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, Dock(12)), (Port, Maintenance()), (Top, LaunchBay()));
             Assert.That(hub.MaintenanceCount, Is.EqualTo(0), "ships appear on the first step");
             hub.World.Step();
             Assert.That(hub.MaintenanceCount, Is.EqualTo(3));
@@ -278,8 +241,8 @@ namespace Mothership.Sim.Tests.Hub
         [Test]
         public void WithoutALaunchBay_NobodyIsRescued()
         {
-            // Miners need the Launch Bay; remove it once some are out and strand.
-            var (tree, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, DropOff(20)), (Port, Maintenance()), (Top, LaunchBay()));
+            // Maintenance ships need the Launch Bay; remove it once some shuttles strand.
+            var (tree, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, Dock(12)), (Port, Maintenance()), (Top, LaunchBay()));
             var guard = 0;
             while (hub.CountState(CivilianState.Stranded) == 0 && guard++ < 30 * 600)
             {
@@ -301,7 +264,7 @@ namespace Mothership.Sim.Tests.Hub
         [Test]
         public void Rescue_LaunchesRefuelsForTheServiceTimeAndLandsAgain()
         {
-            var (_, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, DropOff(20)), (Port, Maintenance()), (Top, LaunchBay()));
+            var (_, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, Dock(12)), (Port, Maintenance()), (Top, LaunchBay()));
             var states = new List<MState>();
             var refuelTicks = 0;
             Run(hub, 600f, h =>
@@ -331,7 +294,7 @@ namespace Mothership.Sim.Tests.Hub
         [Test]
         public void DeletingTheMaintenanceDock_RemovesItsShips_AndTheirTargetsWait()
         {
-            var (tree, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, DropOff(20)), (Port, Maintenance()), (Top, LaunchBay()));
+            var (tree, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, Dock(12)), (Port, Maintenance()), (Top, LaunchBay()));
             var guard = 0;
             while (Enumerable.Range(0, hub.Count).All(s => hub.RescuerOf(s) < 0) && guard++ < 30 * 600)
             {
@@ -366,7 +329,7 @@ namespace Mothership.Sim.Tests.Hub
         [Test]
         public void ReplacingTheMaintenanceDockAndLaunchBayAtOnce_LeavesTheNewShipsDocked()
         {
-            var (tree, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, DropOff(20)), (Port, Maintenance()), (Top, LaunchBay()));
+            var (tree, hub) = Setup(Config(fuelSeconds: 40f), (Starboard, Dock(12)), (Port, Maintenance()), (Top, LaunchBay()));
             var guard = 0;
             while (!Enumerable.Range(0, hub.MaintenanceCount).Any(i => hub.MaintenanceStateOf(i) == MState.LandingLine) && guard++ < 30 * 900)
             {

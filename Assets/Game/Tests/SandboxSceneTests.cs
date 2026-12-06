@@ -67,6 +67,8 @@ namespace Mothership.Game.Tests
 
             var fighter = defs[ShipRole.Fighter];
             Assert.That((fighter.Size, fighter.Speed, fighter.FuelSeconds), Is.EqualTo((SizeClass.Small, 120f, 120f)));
+            Assert.That(defs.Values.Select(d => (d.Role, d.Crew)),
+                Is.EquivalentTo(new[] { (ShipRole.Fighter, 1), (ShipRole.Miner, 1), (ShipRole.Tanker, 2) }));
             var miner = defs[ShipRole.Miner];
             Assert.That((miner.Size, miner.Speed, miner.FuelSeconds, miner.Cargo), Is.EqualTo((SizeClass.Medium, 60f, 240f, 10)));
             var tanker = defs[ShipRole.Tanker];
@@ -93,18 +95,7 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator ADropOffBayAlone_StartsNoMining()
-        {
-            var dropOff = _builder.Parts.Single(p => p.id == "drop-off-bay");
-            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), dropOff, out _, asSite: false), Is.EqualTo(AttachResult.Ok));
-            _game.Advance(30 * 30);
-            yield return null;
-
-            Assert.That(_game.Hub.CountRole(CivilianRole.Miner), Is.EqualTo(0), "miners need a Launch Bay");
-        }
-
-        [UnityTest]
-        public IEnumerator ADropOffAndALaunchBay_StartMining()
+        public IEnumerator ADropOffAndALaunchBay_StartNoCivilianMining()
         {
             var dropOff = _builder.Parts.Single(p => p.id == "drop-off-bay");
             var launch = _builder.Parts.Single(p => p.id == "launch-bay");
@@ -113,8 +104,25 @@ namespace Mothership.Game.Tests
             _game.Advance(30 * 360);
             yield return null;
 
-            Assert.That(_game.Hub.CountRole(CivilianRole.Miner), Is.EqualTo(20));
-            Assert.That(_game.Hub.Resources, Is.GreaterThan(0));
+            Assert.That(_game.Hub.Resources, Is.Zero, "only built miners mine");
+        }
+
+        [UnityTest]
+        public IEnumerator AddShip_TakesCrew_AndIsRefusedWithoutEnough()
+        {
+            var launch = _builder.Parts.Single(p => p.id == "launch-bay");
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Aft Starboard"), launch, out _, asSite: false), Is.EqualTo(AttachResult.Ok));
+            _game.Advance(1);
+            var tanker = _game.ShipClasses.Single(c => c.role == ShipRole.Tanker);
+            var population = _game.Hub.Population;
+
+            Assert.That(_game.Panels.AddShip(tanker), Is.GreaterThanOrEqualTo(0));
+            Assert.That(_game.Hub.Population, Is.EqualTo(population - 2));
+
+            _game.Hub.TakeCrew(_game.Hub.Population - 1);
+            Assert.That(_game.Panels.AddHint(tanker), Does.Contain("crew"));
+            Assert.That(_game.Panels.AddShip(tanker), Is.EqualTo(-1));
+            yield return null;
         }
 
         [UnityTest]
