@@ -46,6 +46,51 @@ namespace Mothership.Game.Tests
             _game.Advance(1);
         }
 
+        private int AddFactory(string id, string slotName)
+        {
+            var slot = Enumerable.Range(0, _builder.Tree.Hull.Slots.Count).Single(i => _builder.Tree.Hull.Slots[i].Name == slotName);
+            Assert.That(_builder.Attach(ShipTree.HullNode, slot, _builder.Parts.Single(p => p.id == id), out var node, asSite: false),
+                Is.EqualTo(AttachResult.Ok));
+            _game.Advance(1);
+            return node;
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionPanel_QueuesAMiner_ThatJoinsTheFleet()
+        {
+            AddLaunchBay();
+            var factory = AddFactory("utility-factory", "Side Fore Starboard");
+            var production = _panels.Production;
+
+            Assert.That(production.ClassesOf(factory).Select(c => c.role), Is.EqualTo(new[] { ShipRole.Miner, ShipRole.Tanker }));
+            Assert.That(production.Enqueue(factory, Class(ShipRole.Fighter)), Is.False, "a Utility Factory builds no fighters");
+            Assert.That((ProductionPanel.CountFor(false), ProductionPanel.CountFor(true)), Is.EqualTo((1, 5)));
+            Assert.That(production.Enqueue(factory, Class(ShipRole.Miner), ProductionPanel.CountFor(shift: true)), Is.True);
+            production.Cancel(factory, 4);
+            _game.Advance(2);
+            Assert.That(production.StatusText(factory), Does.StartWith("Building Miner"));
+
+            _game.Advance(30 * 21);
+            yield return null;
+
+            Assert.That(Fleet.Count, Is.EqualTo(1));
+            Assert.That(Fleet.ClassOf(0).Role, Is.EqualTo(ShipRole.Miner));
+            Assert.That(_game.World.Production.QueueOf(factory).Count, Is.EqualTo(3), "five queued, one cancelled, one built");
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionPanel_ShowsNoCrew()
+        {
+            var factory = AddFactory("frigate-factory", "Top Fore");
+            _game.Hub.TakeCrew(_game.Hub.Population - 5);
+            _panels.Production.Enqueue(factory, Class(ShipRole.Frigate));
+
+            _game.Advance(2);
+            yield return null;
+
+            Assert.That(_panels.Production.StatusText(factory), Does.StartWith("No crew"));
+        }
+
         [UnityTest]
         public IEnumerator AddButtons_NeedALaunchBay_AndAddedShipsLaunch()
         {

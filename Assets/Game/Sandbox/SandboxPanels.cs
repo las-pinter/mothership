@@ -11,8 +11,9 @@ namespace Mothership.Game.Sandbox
     /// The sandbox's screen UI (placeholder IMGUI): the top bar with counts, Add buttons, build mode, speed and
     /// formation; a marker on every player ship (larger when selected; yellow below 25 % fuel, red when stranded);
     /// a faint dotted line to where a ship is heading, for ships just ordered while selected (until deselected)
-    /// and for the ship under the mouse; the patrol line while waypoints are entered; the fleet panel with the docked ships per class; and the selection panel with a
-    /// fuel bar per ship. Clicks on a panel are not world clicks.
+    /// and for the ship under the mouse; the patrol line while waypoints are entered; the fleet panel with the docked
+    /// ships per class; the Production panel (<see cref="ProductionPanel"/>); and the selection panel with a fuel bar
+    /// per ship. Clicks on a panel are not world clicks.
     /// </summary>
     public sealed class SandboxPanels : MonoBehaviour
     {
@@ -23,7 +24,11 @@ namespace Mothership.Game.Sandbox
         private const float SelectedMarkerPixels = 22f;
 
 
+        /// <summary>Classes that dock inside, for the fleet panel.</summary>
         private static readonly ShipRole[] Roles = { ShipRole.Fighter, ShipRole.Miner, ShipRole.Tanker };
+
+        /// <summary>Every class, for the selection panel.</summary>
+        private static readonly ShipRole[] SelectionRoles = { ShipRole.Fighter, ShipRole.Miner, ShipRole.Tanker, ShipRole.Frigate };
         private static readonly Color SelectedColor = new Color(0.3f, 1f, 0.4f);
         private static readonly Color MarkerColor = new Color(1f, 1f, 1f, 0.45f);
         private static readonly Color LowFuelColor = new Color(1f, 0.85f, 0.1f);
@@ -31,10 +36,13 @@ namespace Mothership.Game.Sandbox
         private static readonly Color HeadingColor = new Color(0.3f, 1f, 0.4f, 0.35f);
 
         private const float SelectionRowHeight = 22f;
+        private const float MinProductionHeight = 60f;
 
         private Rect _bar;
         private Rect _fleetPanel;
         private Rect _selectionPanel;
+        private Rect _productionPanel;
+        private ProductionPanel _production;
         private SandboxGame _game;
         private ShipBuilder _builder;
         private FleetCommands _commands;
@@ -50,12 +58,16 @@ namespace Mothership.Game.Sandbox
             _builder = builder;
             _commands = commands;
             _view = view;
+            _production = new ProductionPanel(game);
             _ring = Circle(32, ring: true);
             _dot = Circle(8, ring: false);
         }
 
         /// <summary>Adds a docked ship of the class; it launches through a Launch Bay. Returns its id, or -1.</summary>
         public int AddShip(ShipClassAsset shipClass) => Fleet.Spawn(shipClass.ToSim());
+
+        /// <summary>The factory queues.</summary>
+        public ProductionPanel Production => _production;
 
         /// <summary>Why the class cannot be added now, or null when it can.</summary>
         public string AddHint(ShipClassAsset shipClass)
@@ -127,7 +139,7 @@ namespace Mothership.Game.Sandbox
             var command = !_builder.BuildMode;
             _fleetPanel = command ? new Rect(10, 10, 300, 32 + 26 * Roles.Length) : Rect.zero;
             var rows = 0;
-            foreach (var role in Roles)
+            foreach (var role in SelectionRoles)
             {
                 if (Selected(role).Count > 0)
                 {
@@ -138,7 +150,12 @@ namespace Mothership.Game.Sandbox
             _selectionPanel = command && rows > 0
                 ? new Rect(10, Screen.height - 64 - rows * SelectionRowHeight, Mathf.Min(Screen.width - 20, 900), 14 + rows * SelectionRowHeight)
                 : Rect.zero;
-            _builder.BlockedRects = new[] { _bar, _fleetPanel, _selectionPanel };
+            // Under the fleet panel, down to the selection panel (or the screen edge); the rest scrolls.
+            var top = _fleetPanel.yMax + 10;
+            var bottom = _selectionPanel.height > 0f ? _selectionPanel.y - 10 : Screen.height - 10;
+            var height = _production.Height(bottom - top);
+            _productionPanel = command && height >= MinProductionHeight ? new Rect(10, top, 300, height) : Rect.zero; // no room: hidden
+            _builder.BlockedRects = new[] { _bar, _fleetPanel, _productionPanel, _selectionPanel };
         }
 
         private void Update()
@@ -167,6 +184,11 @@ namespace Mothership.Game.Sandbox
             if (_fleetPanel.width > 0f)
             {
                 FleetPanel();
+            }
+
+            if (_productionPanel.width > 0f)
+            {
+                _production.Draw(_productionPanel);
             }
 
             if (_selectionPanel.width > 0f)
@@ -264,7 +286,7 @@ namespace Mothership.Game.Sandbox
             var panel = _selectionPanel;
             GUI.Box(panel, GUIContent.none);
             var y = panel.y + 7;
-            foreach (var role in Roles)
+            foreach (var role in SelectionRoles)
             {
                 var ships = Selected(role);
                 if (ships.Count == 0)
