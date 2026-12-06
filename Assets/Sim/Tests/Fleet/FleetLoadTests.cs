@@ -43,6 +43,41 @@ namespace Mothership.Sim.Tests.Fleet
             Assert.That(milliseconds, Is.LessThan(5.0));
         }
 
+        [Test]
+        public void AFullParade_WithShipsLeavingAndJoining_StepsUnderFiveMilliseconds()
+        {
+            // Parade study task 7: 100 ships in the parade next to 2,000 civilians, while front ships leave and rejoin
+            // every third of a second, so their blocks close up and re-route each time.
+            var (_, hub) = Setup(Config(start: 100), (Starboard, DropOff(20)), (Port, Dock(12)), (Top, LaunchBay()), (PortEnd, Depot()));
+            var world = hub.World;
+            hub.AddCivilians(1900);
+            for (var i = 0; i < 100; i++)
+            {
+                world.Fleet.Spawn(i % 2 == 0 ? Fighter(fuelSeconds: 1000f) : i % 4 == 1 ? Miner() : Tanker());
+            }
+
+            Run(world, 120f); // warm-up: everyone launched and in the parade
+            Assert.That(Enumerable.Range(0, 100).Count(world.Fleet.InParade), Is.EqualTo(100));
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            const int steps = 300;
+            for (var step = 0; step < steps; step++)
+            {
+                if (step % 10 == 0)
+                {
+                    var front = Enumerable.Range(0, 100).Where(s => world.Fleet.ParadeIndexOf(s) == 0).ToArray();
+                    world.Fleet.Order(OrderKind.Move, front, new Vector3(0f, 0f, -2500f)); // the front of every block leaves
+                    world.Fleet.Order(OrderKind.Parade, Enumerable.Range(0, 100).Where(s => !world.Fleet.InParade(s)).Except(front).ToArray());
+                }
+
+                world.Step();
+            }
+
+            var milliseconds = watch.Elapsed.TotalMilliseconds / steps;
+            TestContext.Out.WriteLine($"WORLD_STEP_MS {milliseconds:F3} for {hub.Count} civilians and a 100-ship parade with churn");
+            Assert.That(milliseconds, Is.LessThan(5.0));
+        }
+
         private static HullDef WithDrones(HullDef hull, int drones) =>
             new HullDef(hull.Id, hull.Name, hull.Faction, hull.ShipClass, hull.Slots, hull.Boxes, hull.Bays, constructionDrones: drones);
 
