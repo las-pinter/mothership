@@ -13,6 +13,7 @@ namespace Mothership.Game.Tests
     public class BuilderSceneTests
     {
         private const string ScenePath = "Assets/Game/Scenes/Builder.unity";
+        private const int HullSlots = 16;
         private ShipBuilder _builder;
 
         [UnitySetUp]
@@ -38,7 +39,7 @@ namespace Mothership.Game.Tests
         public IEnumerator StartsWithTheHullAndAMarkerPerSlot()
         {
             Assert.That(_builder.DrawnBoxCount, Is.EqualTo(1));
-            Assert.That(_builder.SlotMarkerCount, Is.EqualTo(10));
+            Assert.That(_builder.SlotMarkerCount, Is.EqualTo(HullSlots));
             yield return null;
         }
 
@@ -50,12 +51,35 @@ namespace Mothership.Game.Tests
             yield return null;
             Assert.That(_builder.DrawnBoxCount, Is.EqualTo(1 + hab.boxes.Length));
             Assert.That(_builder.Tree.IsBuilt(id), Is.True, "the Builder scene places parts built at once");
-            Assert.That(_builder.SlotMarkerCount, Is.EqualTo(10 - 1 + hab.slots.Length));
+            Assert.That(_builder.SlotMarkerCount, Is.EqualTo(HullSlots - 1 + hab.slots.Length));
 
             Assert.That(_builder.Detach(id), Is.EqualTo(1));
             yield return null;
             Assert.That(_builder.DrawnBoxCount, Is.EqualTo(1));
-            Assert.That(_builder.SlotMarkerCount, Is.EqualTo(10));
+            Assert.That(_builder.SlotMarkerCount, Is.EqualTo(HullSlots));
+        }
+
+        [UnityTest]
+        public IEnumerator EverySlotOfTheHull_TakesItsLargestPart_AllAtOnce()
+        {
+            var large = new[] { "Top Fore", "Top Aft", "Bottom Fore", "Bottom Aft" };
+            var medium = new[]
+            {
+                "Side Fore Starboard", "Side Aft Starboard", "Side Fore Port", "Side Aft Port",
+                "Side Bow Starboard", "Side Stern Starboard", "Side Bow Port", "Side Stern Port",
+            };
+
+            foreach (var slot in large)
+            {
+                Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot(slot), Part("frigate-factory"), out _), Is.EqualTo(AttachResult.Ok), slot);
+            }
+
+            foreach (var slot in medium)
+            {
+                Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot(slot), Part("launch-bay"), out _), Is.EqualTo(AttachResult.Ok), slot);
+            }
+
+            yield return null;
         }
 
         [UnityTest]

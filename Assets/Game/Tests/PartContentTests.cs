@@ -30,11 +30,11 @@ namespace Mothership.Game.Tests
             var parts = catalog.Parts.Select(PartConverter.ToSim).ToArray();
 
             int Count(SlotKind kind, SizeClass size) => hull.Slots.Count(s => s.Kind == kind && s.Size == size);
-            Assert.That(Count(SlotKind.Part, SizeClass.Medium), Is.EqualTo(4));
-            Assert.That(Count(SlotKind.Hybrid, SizeClass.Large), Is.EqualTo(2));
+            Assert.That(Count(SlotKind.Part, SizeClass.Medium), Is.EqualTo(8));
+            Assert.That(Count(SlotKind.Hybrid, SizeClass.Large), Is.EqualTo(4), "two on top, two on the bottom");
             Assert.That(Count(SlotKind.Utility, SizeClass.Small), Is.EqualTo(2));
             Assert.That(Count(SlotKind.Weapon, SizeClass.Small), Is.EqualTo(2));
-            Assert.That(hull.Slots.Count, Is.EqualTo(10));
+            Assert.That(hull.Slots.Count, Is.EqualTo(16));
             Assert.That(parts.Select(p => p.Id), Is.EquivalentTo(new[]
             {
                 "connector-strut", "hab-module", "dock-arm", "light-turret", "heavy-cannon", "sensor-mast",
@@ -162,7 +162,8 @@ namespace Mothership.Game.Tests
             foreach (var slot in hull.Slots.Where(s => s.Kind == SlotKind.Hybrid))
             {
                 var facing = SimVector3.Transform(SimVector3.UnitZ, slot.Pose.Rotation);
-                Assert.That(SimVector3.Distance(facing, SimVector3.UnitY), Is.LessThan(1e-4f), slot.Name + " faces up");
+                var outward = slot.Pose.Position.Y > 0f ? SimVector3.UnitY : -SimVector3.UnitY;
+                Assert.That(SimVector3.Distance(facing, outward), Is.LessThan(1e-4f), slot.Name + " faces away from the hull");
             }
         }
 

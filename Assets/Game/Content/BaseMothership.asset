@@ -68,6 +68,36 @@ MonoBehaviour:
     eulerAngles: {x: 0, y: 180, z: 0}
     kind: 1
     size: 0
+  - name: Bottom Fore
+    position: {x: 250, y: -75, z: 0}
+    eulerAngles: {x: 90, y: 0, z: 0}
+    kind: 3
+    size: 2
+  - name: Bottom Aft
+    position: {x: -250, y: -75, z: 0}
+    eulerAngles: {x: 90, y: 0, z: 0}
+    kind: 3
+    size: 2
+  - name: Side Bow Starboard
+    position: {x: 420, y: 0, z: 125}
+    eulerAngles: {x: 0, y: 0, z: 0}
+    kind: 0
+    size: 1
+  - name: Side Stern Starboard
+    position: {x: -420, y: 0, z: 125}
+    eulerAngles: {x: 0, y: 0, z: 0}
+    kind: 0
+    size: 1
+  - name: Side Bow Port
+    position: {x: 420, y: 0, z: -125}
+    eulerAngles: {x: 0, y: 180, z: 0}
+    kind: 0
+    size: 1
+  - name: Side Stern Port
+    position: {x: -420, y: 0, z: -125}
+    eulerAngles: {x: 0, y: 180, z: 0}
+    kind: 0
+    size: 1
   boxes:
   - center: {x: 0, y: 0, z: 0}
     size: {x: 1000, y: 150, z: 250}
