@@ -12,7 +12,7 @@ namespace Mothership.Game.Sandbox
 {
     /// <summary>
     /// The live sandbox: runs the hub around the ship the builder holds at a fixed 30 Hz, draws civilians,
-    /// maintenance ships, player ships, construction drones and asteroids with instancing; <see cref="SandboxPanels"/> draws the UI. It starts in command
+    /// maintenance ships, player ships, construction drones, asteroids and <see cref="HullMarkers"/> with instancing; <see cref="SandboxPanels"/> draws the UI. It starts in command
     /// mode (<see cref="FleetCommands"/>); B toggles build mode. Space pauses; + and - (main keys or keypad) change
     /// the speed between 1x, 2x and 4x.
     /// </summary>
@@ -38,6 +38,8 @@ namespace Mothership.Game.Sandbox
         private SandboxPanels _panels;
         private double _stepMs;
         private ShipModels _models;
+        private readonly HullMarkers _markers = new HullMarkers();
+        private System.Action<Color, Matrix4x4> _addShape;
         private Quaternion[] _headings;
         private float _smoothedDelta = 1f / 60f;
 
@@ -63,6 +65,9 @@ namespace Mothership.Game.Sandbox
 
         /// <summary>Fixed ship models (the frigate), drawn instead of a marker.</summary>
         public ShipModels Models => _models;
+
+        /// <summary>Bays, berths, platforms, factory exits and the drone hatch, drawn from the sim each frame.</summary>
+        public HullMarkers HullMarkers => _markers;
 
         /// <summary>The player ship classes the Add buttons offer.</summary>
         public IReadOnlyList<ShipClassAsset> ShipClasses => shipClasses;
@@ -90,6 +95,7 @@ namespace Mothership.Game.Sandbox
             _panels.Init(this, builder, _commands, UnityEngine.Camera.main);
             _cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             _models = new ShipModels(shipClasses);
+            _addShape = Add;
             _headings = new Quaternion[_world.Fleet.Capacity];
             for (var i = 0; i < _headings.Length; i++)
             {
@@ -220,6 +226,9 @@ namespace Mothership.Game.Sandbox
                     Add(DroneColor, Ship(drones.PreviousPosition(i), drones.Position(i), alpha, DroneSize));
                 }
             }
+
+            _markers.Update(_world, Time.deltaTime);
+            _markers.Draw(_addShape, Time.time);
 
             foreach (var asteroid in _asteroids)
             {

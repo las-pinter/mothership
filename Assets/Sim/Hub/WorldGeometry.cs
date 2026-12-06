@@ -23,12 +23,15 @@ namespace Mothership.Sim
 
         public Vector3 BayOutward(int bay) => Vector3.Transform(Vector3.UnitZ, Bays.Get(bay).Launch.Rotation);
 
-        /// <summary>The berth spot of a berthed ship: berths sit side by side across the berth point.</summary>
-        public Vector3 BerthPosition(int ship)
+        /// <summary>The berth spot of a berthed ship.</summary>
+        public Vector3 BerthPosition(int ship) => BerthSpot(Facilities.FacilityOf(ship), Facilities.BerthIndex(ship));
+
+        /// <summary>The n-th berth of a facility: berths sit side by side across the berth point.</summary>
+        public Vector3 BerthSpot(int node, int index)
         {
-            var facility = Facilities.Get(Facilities.FacilityOf(ship));
+            var facility = Facilities.Get(node);
             var side = Vector3.Transform(Vector3.UnitX, facility.Berth.Rotation);
-            var offset = Facilities.BerthIndex(ship) - 0.5f * (facility.Def.Berths - 1);
+            var offset = index - 0.5f * (facility.Def.Berths - 1);
             return facility.Berth.Position + side * offset * _config.BerthSpacing;
         }
 
