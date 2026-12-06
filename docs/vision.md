@@ -56,7 +56,7 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
   click adds one, Shift+click adds five, any entry can be cancelled. The base mothership starts with no factories.
 - **Crew:** civilians are the crew pool. A build takes its crew (fighter 1, miner 1, tanker 2, frigate 10) when it
   starts; without enough free civilians the factory waits and shows "No crew". The instant Add buttons take crew
-  too. Cancelling a build or removing its factory returns the crew: they become civilians again (Las, host check
+  too. Cancelling a build or removing its factory returns the crew: they become civilians again (Las,
   2026-12-06); only past the civilian cap are they lost.
 - A finished small ship is docked in the mothership and launches through a Launch Bay; a ship with no fitting
   bay or no room in the fleet waits in its factory (Blocked). Built miners act on orders only.

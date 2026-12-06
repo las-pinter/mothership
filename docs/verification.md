@@ -1,6 +1,6 @@
 # Verification
 
-The dev VM has **no GPU and no live editor access for agents**. Agents verify logic; Las judges how it looks and feels.
+Agents work **without a GPU**. Agents verify logic; Las judges how it looks and feels.
 
 ## What an agent can check
 | What | How |
@@ -24,7 +24,7 @@ Test assembly rules:
 
 ## What an agent cannot check
 - Look, feel, camera, UI layout, readability, art quality. Say what Las should look at.
-- Real frame rate on a GPU. The VM does not measure it.
+- Real frame rate on a GPU.
 
 ## Definition of done for a task
 1. Compiles in batchmode with no errors.
@@ -32,6 +32,6 @@ Test assembly rules:
 3. Docs updated (`roadmap.md` status, `decisions.md`).
 4. Report: what changed, how it was verified, what could not be verified, whether `dev` has unpushed commits.
 
-## Before Las pulls to his host
+## Before Las pulls
 Las reviews `dev` before he pulls it. He looks closely at changes to packages, `Editor/` scripts, hooks,
 `.github/`, `.claude/`, `.mcp.json`, assembly definitions and anything that looks like a secret. Expect to explain such changes.

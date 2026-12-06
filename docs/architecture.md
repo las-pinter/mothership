@@ -6,7 +6,7 @@ can be changed, but record changes in `decisions.md`.
 ## Engine and stack
 | Item | Status |
 |---|---|
-| Unity 6 (6000.x), Linux editor on Ubuntu 24 | (decided) |
+| Unity 6 (6000.x) | (decided) |
 | ECS/DOTS (Entities) for the large civilian swarm | (direction decided, confirm with the swarm spike, M1) |
 | Scale target: about 2,000 autonomous ships for a large mothership, plus up to about 100 player ships | (decided) |
 | Play space: thin slab, navigation on a plane, automatic height in a small band | (decided, see `vision.md`) |
