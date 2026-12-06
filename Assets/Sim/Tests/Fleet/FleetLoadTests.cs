@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using NUnit.Framework;
+using Mothership.Sim.Tests.Hub;
 using static Mothership.Sim.Tests.Fleet.FleetTests;
 using static Mothership.Sim.Tests.Hub.HubTestKit;
 
@@ -13,6 +14,41 @@ namespace Mothership.Sim.Tests.Fleet
         {
             // The milestone target: a full fleet on mixed missions next to the full civilian swarm.
             var (_, hub) = Setup(Config(start: 100), (Starboard, DropOff(20)), (Port, Dock(12)), (Top, LaunchBay()), (PortEnd, Depot()));
+            Populate(hub);
+
+            var milliseconds = MeasureStep(hub);
+
+            Assert.That(milliseconds, Is.LessThan(5.0));
+        }
+
+        [Test]
+        public void TheFullLoad_WithSixDronesBuildingSites_StepsUnderFiveMilliseconds()
+        {
+            // M5: the same load while six construction drones work a chain of open sites.
+            var (tree, hub) = SetupOn(WithDrones(ShipTreeBayTests.HullWithBays(), 6), Config(start: 100),
+                (Starboard, DropOff(20)), (Port, Dock(12)), (Top, LaunchBay()), (PortEnd, Depot()));
+            Populate(hub);
+            var end = tree.Facilities().Single(f => f.Def.Type == FacilityType.DropOff).Node;
+            for (var i = 0; i < 6; i++)
+            {
+                var site = Parts.TestShapes.Block("site" + i, SizeClass.Small, SizeClass.Small); // 10 work each, built one after another
+                Assert.That(tree.Attach(end, 0, site, out end, asSite: true), Is.EqualTo(AttachResult.Ok), "site " + i);
+            }
+
+            var milliseconds = MeasureStep(hub);
+
+            Assert.That(tree.SiteCount, Is.GreaterThan(0), "sites were still open while measured");
+            Assert.That(Enumerable.Range(0, hub.World.Construction.Count).Count(d => hub.World.Construction.StateOf(d) != DroneState.Home),
+                Is.GreaterThan(0));
+            Assert.That(milliseconds, Is.LessThan(5.0));
+        }
+
+        private static HullDef WithDrones(HullDef hull, int drones) =>
+            new HullDef(hull.Id, hull.Name, hull.Faction, hull.ShipClass, hull.Slots, hull.Boxes, hull.Bays, constructionDrones: drones);
+
+        /// <summary>1,900 more civilians and 100 player ships on mixed missions, warmed up for two minutes.</summary>
+        private static void Populate(Mothership.Sim.Hub hub)
+        {
             var world = hub.World;
             hub.AddCivilians(1900);
             var fighters = Enumerable.Range(0, 50).Select(_ => world.Fleet.Spawn(Fighter(fuelSeconds: 1000f))).ToArray();
@@ -25,14 +61,18 @@ namespace Mothership.Sim.Tests.Fleet
             world.Fleet.Order(OrderKind.Mine, miners, world.Asteroids[0]);
             world.Fleet.OrderOnShip(tankers, fighters[20]);
             Run(world, 120f); // warm-up: everyone launched and busy
+        }
 
+        private static double MeasureStep(Mothership.Sim.Hub hub)
+        {
+            var world = hub.World;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             const int steps = 300;
             Run(world, steps / 30f);
             var milliseconds = watch.Elapsed.TotalMilliseconds / steps;
             TestContext.Out.WriteLine($"WORLD_STEP_MS {milliseconds:F3} for {hub.Count} civilians and {world.Fleet.Count} player ships, " +
                 $"{Enumerable.Range(0, world.Fleet.Count).Count(world.Fleet.IsVisible)} outside");
-            Assert.That(milliseconds, Is.LessThan(5.0));
+            return milliseconds;
         }
     }
 }
