@@ -63,6 +63,14 @@ namespace Mothership.Sim
         public int MaxDronesPerSite = 3;
         public int MaxMaintenanceShips = 256;
 
+        /// <summary>The parade (<see cref="ParadeLayout"/>): its blocks start this far outside the outline; fighter
+        /// and utility blocks are this many ships wide; slot spacing per block.</summary>
+        public float ParadeGap = 150f;
+        public int ParadeColumns = 5;
+        public float FighterParadeSpacing = 40f;
+        public float FrigateParadeSpacing = 120f;
+        public float UtilityParadeSpacing = 60f;
+
         /// <summary>Player ships at most, docked and outside.</summary>
         public int MaxPlayerShips = 100;
 
@@ -88,6 +96,8 @@ namespace Mothership.Sim
             Require(DroneSpeed > 0f && DroneWorkRate > 0f && MaxDronesPerSite > 0, "Drone settings must be positive.");
             Require(MaxMaintenanceShips > 0, "MaxMaintenanceShips must be positive.");
             Require(MaxPlayerShips >= 0, "MaxPlayerShips must not be negative.");
+            Require(ParadeGap >= 0f && ParadeColumns > 0, "The parade gap must not be negative and its blocks need columns.");
+            Require(FighterParadeSpacing > 0f && FrigateParadeSpacing > 0f && UtilityParadeSpacing > 0f, "Parade spacings must be positive.");
             Require(PointMinRadius > 0f && PointMinRadius <= PointMaxRadius, "Point radii must be ordered.");
         }
 
