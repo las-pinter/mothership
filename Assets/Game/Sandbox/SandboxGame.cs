@@ -12,7 +12,7 @@ namespace Mothership.Game.Sandbox
 {
     /// <summary>
     /// The live sandbox: runs the hub around the ship the builder holds at a fixed 30 Hz, draws civilians,
-    /// maintenance ships, player ships and asteroids with instancing; <see cref="SandboxPanels"/> draws the UI. It starts in command
+    /// maintenance ships, player ships, construction drones and asteroids with instancing; <see cref="SandboxPanels"/> draws the UI. It starts in command
     /// mode (<see cref="FleetCommands"/>); B toggles build mode. Space pauses; + and - (main keys or keypad) change
     /// the speed between 1x, 2x and 4x.
     /// </summary>
@@ -48,6 +48,8 @@ namespace Mothership.Game.Sandbox
         private static readonly Color FighterColor = new Color(0.95f, 0.95f, 1f);
         private static readonly Color PlayerMinerColor = new Color(1f, 0.5f, 0.1f);
         private static readonly Color TankerColor = new Color(0.75f, 0.45f, 1f);
+        private static readonly Color DroneColor = new Color(1f, 0.85f, 0.3f);
+        private const float DroneSize = 8f;
 
         public World World => _world;
         public Hub Hub => _hub;
@@ -76,6 +78,7 @@ namespace Mothership.Game.Sandbox
             _hub = _world.Hub;
             _clock = new TimeControl(_world.StepSeconds);
             builder.BuildMode = false; // the sandbox starts in command mode
+            builder.PlaceAsSites = true; // drones build what the player places
             _commands = gameObject.AddComponent<FleetCommands>();
             _commands.Init(this, builder, UnityEngine.Camera.main);
             gameObject.AddComponent<CommandInput>();
@@ -191,6 +194,15 @@ namespace Mothership.Game.Sandbox
                     : role == ShipRole.Tanker ? TankerColor
                     : FighterColor;
                 Add(color, Ship(fleet.PreviousPositions[ship], fleet.Positions[ship], alpha, ShipLength(fleet.ClassOf(ship).Size)));
+            }
+
+            var drones = _world.Construction;
+            for (var i = 0; i < drones.Count; i++)
+            {
+                if (drones.StateOf(i) != DroneState.Home)
+                {
+                    Add(DroneColor, Ship(drones.PreviousPosition(i), drones.Position(i), alpha, DroneSize));
+                }
             }
 
             foreach (var asteroid in _asteroids)

@@ -10,7 +10,8 @@ namespace Mothership.Game.Builder
     /// <summary>
     /// The ship builder: holds a <see cref="ShipTree"/>, draws it as placeholder boxes with markers on free slots,
     /// and handles clicks. Click a slot marker to list the parts that fit; click a part and press Delete to remove
-    /// it with everything attached to it.
+    /// it with everything attached to it. With <see cref="PlaceAsSites"/> (the sandbox) a new part is a construction
+    /// site, drawn faint with a progress bar, until the drones finish it.
     /// </summary>
     public sealed class ShipBuilder : MonoBehaviour
     {
@@ -33,11 +34,19 @@ namespace Mothership.Game.Builder
         private string _message = "";
         private Rect _panel;
         private bool _buildMode = true;
+        private int _drawnVersion = -1;
+        private SiteBars _siteBars;
 
         public ShipTree Tree => _tree;
         public IReadOnlyList<PartAsset> Parts => catalog.Parts;
         public int DrawnBoxCount { get; private set; }
         public int SlotMarkerCount { get; private set; }
+
+        /// <summary>When on, new parts are placed as construction sites; when off (the Builder scene) they are built at once.</summary>
+        public bool PlaceAsSites { get; set; }
+
+        /// <summary>Construction sites drawn with a progress bar.</summary>
+        public int SiteBarCount => _siteBars.Count;
 
         /// <summary>When off, slot markers are hidden and clicks and keys are ignored (the sandbox's view mode).</summary>
         public bool BuildMode
@@ -91,6 +100,7 @@ namespace Mothership.Game.Builder
         private void Awake()
         {
             _block = new MaterialPropertyBlock();
+            _siteBars = new SiteBars(transform, partMaterial);
             foreach (var part in catalog.Parts)
             {
                 var def = PartConverter.ToSim(part);
@@ -109,13 +119,14 @@ namespace Mothership.Game.Builder
             var slotDef = _tree.SlotsOf(node)[slot];
             return catalog.Parts
                 .Where(p => SlotRules.Fits(_defs[p], slotDef))
-                .Select(p => new Candidate(p, _tree.CanAttach(node, slot, _defs[p])))
+                .Select(p => new Candidate(p, _tree.CanAttach(node, slot, _defs[p], PlaceAsSites)))
                 .ToArray();
         }
 
-        public AttachResult Attach(int node, int slot, PartAsset part, out int newNode)
+        /// <summary>Attaches a part; <paramref name="asSite"/> overrides <see cref="PlaceAsSites"/> (tests set up built parts).</summary>
+        public AttachResult Attach(int node, int slot, PartAsset part, out int newNode, bool? asSite = null)
         {
-            var result = _tree.Attach(node, slot, _defs[part], out newNode);
+            var result = _tree.Attach(node, slot, _defs[part], out newNode, asSite ?? PlaceAsSites);
             if (result == AttachResult.Ok)
             {
                 _dirty = true;
@@ -145,7 +156,13 @@ namespace Mothership.Game.Builder
                 HandleClick();
             }
 
+            if (_tree.Version != _drawnVersion)
+            {
+                _dirty = true; // a site was finished (or the tree changed elsewhere)
+            }
+
             Refresh();
+            _siteBars.Update(_tree);
         }
 
         private void HandleKeys()
@@ -267,7 +284,9 @@ namespace Mothership.Game.Builder
                     {
                         ClearSelection();
                         Attach(node, slot, candidate.Part, out _);
-                        _message = $"Added {candidate.Part.displayName}.";
+                        _message = PlaceAsSites
+                            ? $"Placed {candidate.Part.displayName}; drones will build it."
+                            : $"Added {candidate.Part.displayName}.";
                     }
                 }
 
@@ -310,6 +329,8 @@ namespace Mothership.Game.Builder
             }
 
             _drawn.Clear();
+            _siteBars.Clear();
+            _drawnVersion = _tree.Version;
             DrawnBoxCount = 0;
             SlotMarkerCount = 0;
 
@@ -317,6 +338,12 @@ namespace Mothership.Game.Builder
             {
                 var asset = node == ShipTree.HullNode ? null : _assets[_tree.PartOf(node)];
                 var color = asset != null ? asset.color : catalog.Hull.color;
+                if (!_tree.IsBuilt(node))
+                {
+                    color = SiteBars.Ghost(color);
+                    _siteBars.Add(node, _tree.WorldBoxes(node));
+                }
+
                 if (node == _selectedPart)
                 {
                     color = Color.Lerp(color, Color.white, 0.6f);

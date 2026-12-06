@@ -44,7 +44,7 @@ namespace Mothership.Game.Tests
             _view = UnityEngine.Camera.main;
             _game.Clock.TogglePause(); // the tests step the sim themselves
             var slot = Enumerable.Range(0, _builder.Tree.Hull.Slots.Count).Single(i => _builder.Tree.Hull.Slots[i].Name == "Side Aft Starboard");
-            Assert.That(_builder.Attach(ShipTree.HullNode, slot, _builder.Parts.Single(p => p.id == "launch-bay"), out _), Is.EqualTo(AttachResult.Ok));
+            Assert.That(_builder.Attach(ShipTree.HullNode, slot, _builder.Parts.Single(p => p.id == "launch-bay"), out _, asSite: false), Is.EqualTo(AttachResult.Ok));
             _game.Advance(1);
         }
 

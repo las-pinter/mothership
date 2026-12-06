@@ -49,6 +49,7 @@ namespace Mothership.Game.Tests
             Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), hab, out var id), Is.EqualTo(AttachResult.Ok));
             yield return null;
             Assert.That(_builder.DrawnBoxCount, Is.EqualTo(1 + hab.boxes.Length));
+            Assert.That(_builder.Tree.IsBuilt(id), Is.True, "the Builder scene places parts built at once");
             Assert.That(_builder.SlotMarkerCount, Is.EqualTo(10 - 1 + hab.slots.Length));
 
             Assert.That(_builder.Detach(id), Is.EqualTo(1));

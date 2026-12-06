@@ -96,7 +96,7 @@ namespace Mothership.Game.Tests
         public IEnumerator ADropOffBayAlone_StartsNoMining()
         {
             var dropOff = _builder.Parts.Single(p => p.id == "drop-off-bay");
-            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), dropOff, out _), Is.EqualTo(AttachResult.Ok));
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), dropOff, out _, asSite: false), Is.EqualTo(AttachResult.Ok));
             _game.Advance(30 * 30);
             yield return null;
 
@@ -108,13 +108,30 @@ namespace Mothership.Game.Tests
         {
             var dropOff = _builder.Parts.Single(p => p.id == "drop-off-bay");
             var launch = _builder.Parts.Single(p => p.id == "launch-bay");
-            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), dropOff, out _), Is.EqualTo(AttachResult.Ok));
-            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Aft Starboard"), launch, out _), Is.EqualTo(AttachResult.Ok));
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), dropOff, out _, asSite: false), Is.EqualTo(AttachResult.Ok));
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Aft Starboard"), launch, out _, asSite: false), Is.EqualTo(AttachResult.Ok));
             _game.Advance(30 * 360);
             yield return null;
 
             Assert.That(_game.Hub.CountRole(CivilianRole.Miner), Is.EqualTo(20));
             Assert.That(_game.Hub.Resources, Is.GreaterThan(0));
+        }
+
+        [UnityTest]
+        public IEnumerator PlacedPart_IsASite_ThatTheDronesBuild()
+        {
+            var hab = _builder.Parts.Single(p => p.id == "hab-module");
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), hab, out var node), Is.EqualTo(AttachResult.Ok));
+            yield return null;
+            Assert.That(_builder.Tree.IsBuilt(node), Is.False);
+            Assert.That(_builder.SiteBarCount, Is.EqualTo(1));
+
+            _game.Advance(30 * 120);
+            yield return null;
+
+            Assert.That(_builder.Tree.IsBuilt(node), Is.True);
+            Assert.That(_builder.SiteBarCount, Is.Zero);
+            Assert.That(_game.World.Construction.Count, Is.EqualTo(6));
         }
 
         [UnityTest]

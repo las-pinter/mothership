@@ -25,6 +25,7 @@ namespace Mothership.Sim
         private readonly ShipTree _tree;
         private readonly HubConfig _config;
         private readonly Vector3[] _position;
+        private readonly Vector3[] _previous;
         private readonly DroneState[] _state;
         private readonly int[] _site;
         private readonly int[] _place; // 0..MaxDronesPerSite-1: where around the site the drone works
@@ -35,6 +36,7 @@ namespace Mothership.Sim
             _config = config ?? throw new ArgumentNullException(nameof(config));
             var count = tree.Hull.ConstructionDrones;
             _position = new Vector3[count];
+            _previous = new Vector3[count];
             _state = new DroneState[count];
             _site = new int[count];
             _place = new int[count];
@@ -50,6 +52,9 @@ namespace Mothership.Sim
         public static Vector3 Home => Vector3.Zero;
 
         public Vector3 Position(int drone) => _position[drone];
+
+        /// <summary>The position before the last step, for drawing between steps.</summary>
+        public Vector3 PreviousPosition(int drone) => _previous[drone];
 
         public DroneState StateOf(int drone) => _state[drone];
 
@@ -73,6 +78,7 @@ namespace Mothership.Sim
 
         public void Step(float dt)
         {
+            Array.Copy(_position, _previous, _position.Length);
             for (var i = 0; i < _state.Length; i++)
             {
                 if (_site[i] >= 0 && !IsOpen(_site[i]))
