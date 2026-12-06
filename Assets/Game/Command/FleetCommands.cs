@@ -60,8 +60,8 @@ namespace Mothership.Game.Command
             _selection.Changed += () => _headings.RemoveWhere(ship => !_selection.Contains(ship));
         }
 
-        /// <summary>The selected ships were just given an order: show where they go.</summary>
-        private void ShowHeadings()
+        /// <summary>Shows the heading lines of the selected ships, as after a right-click order.</summary>
+        public void ShowHeadings()
         {
             foreach (var ship in _selection.Ships)
             {

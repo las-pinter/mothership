@@ -48,6 +48,9 @@ Assets/
     Builder/        ship builder; Scenes/Builder.unity
     Sandbox/        the live sandbox (world, time control, panels, builder mode); Scenes/Sandbox.unity
     Command/        command mode: selection, picking, context orders, control groups
+    Showcase/       scripted showcase scenarios (ScenarioAsset data, ScenarioRunner, picker); Scenes/Showcase.unity,
+                    scenario assets in Content/Scenarios. Presentation-side tooling: it drives the sandbox through the
+                    same calls as the panels and input, never the sim's internals
   Spikes/           throwaway experiments in the default assembly, clearly labelled
 blender/            Blender sources and export scripts
 docs/               vision, architecture, roadmap, decisions, verification

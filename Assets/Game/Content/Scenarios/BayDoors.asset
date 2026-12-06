@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68e24bce5be53c0d681f863279a25040, type: 3}
+  m_Name: BayDoors
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Showcase.ScenarioAsset
+  displayName: Bay doors and lights
+  description: 'Four fighters launch through a Launch Bay and land again, seen close up and slowed down: the door opens for traffic, the right light blinks while a ship passes, the left is green while a slot is free.'
+  steps:
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: 64821e26cad4c74deb57750c6a3cf27f, type: 2}
+    slot: Side Stern Port
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 0
+    kind: 6
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: -420, y: 0, z: -240}
+    waypoints: []
+    asteroid: 0
+    distance: 160
+    yaw: 0
+    pitch: 10
+    speed: 1
+  - time: 1
+    kind: 7
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 0.25
+  - time: 1
+    kind: 2
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 4
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 5
+    kind: 7
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 8
+    kind: 4
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 8
+    kind: 5
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 3
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  - time: 8
+    kind: 7
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 0.25
+  - time: 20
+    kind: 8
+    part: {fileID: 0}
+    slot: 
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+  expectedShips:
+  - shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 4
+    outside: 0
+  expectedSites: 0

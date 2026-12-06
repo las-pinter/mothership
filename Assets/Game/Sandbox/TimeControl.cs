@@ -33,6 +33,24 @@ namespace Mothership.Game.Sandbox
 
         public void TogglePause() => Paused = !Paused;
 
+        /// <summary>Pauses or resumes.</summary>
+        public void SetPaused(bool paused) => Paused = paused;
+
+        /// <summary>Sets the nearest available speed (0.1x to 4x).</summary>
+        public void SetSpeed(float speed)
+        {
+            var best = 0;
+            for (var i = 1; i < Speeds.Length; i++)
+            {
+                if (System.Math.Abs(Speeds[i] - speed) < System.Math.Abs(Speeds[best] - speed))
+                {
+                    best = i;
+                }
+            }
+
+            _speedIndex = best;
+        }
+
         public void Faster() => _speedIndex = System.Math.Min(_speedIndex + 1, Speeds.Length - 1);
 
         public void Slower() => _speedIndex = System.Math.Max(_speedIndex - 1, 0);

@@ -22,6 +22,11 @@ The design behind these milestones is in `vision.md`.
 | Blender export | Can an agent script a simple hull, export glTF and render a preview headless? | `.glb` and a PNG are produced; triangle count under 5,000 |
 | Rendering check | How does the swarm look and run with a GPU? | Las opens the project after reviewing the pull |
 
+## Tooling
+| Tool | Purpose | Status |
+|---|---|---|
+| Showcase scenarios and slow motion | Scripted, data-driven set-ups in `Assets/Game/Scenes/Showcase.unity` that play one feature without clicks (factory release, drone construction, bay doors and lights, hull skirting); speeds 0.1x to 4x to watch short events; every scenario also runs as a PlayMode test | built 2026-12-07; Las's check pending |
+
 ## Notes
 - Do not start M0 before the environment works, or M1 before M0's test script works.
 - Anything visual is Las's call. Agents verify logic; Las judges look and feel.

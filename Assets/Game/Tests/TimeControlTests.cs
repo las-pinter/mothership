@@ -135,5 +135,27 @@ namespace Mothership.Game.Tests
             time.Faster();
             Assert.That(time.StepsFor(2f), Is.EqualTo(4 * TimeControl.MaxStepsPerFramePerSpeed));
         }
+
+        [TestCase(0.3f, 0.25f)]
+        [TestCase(100f, 4f)]
+        [TestCase(0.05f, 0.1f)]
+        [TestCase(1f, 1f)]
+        public void SetSpeed_TakesTheNearestStep(float asked, float expected)
+        {
+            var time = new TimeControl(Step);
+            time.SetSpeed(asked);
+            Assert.That(time.Speed, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void SetPaused_PausesAndResumes()
+        {
+            var time = new TimeControl(Step);
+            time.SetPaused(true);
+            Assert.That(time.Paused, Is.True);
+            Assert.That(StepsOver(time, 60, 1f / 60f), Is.Zero);
+            time.SetPaused(false);
+            Assert.That(StepsOver(time, 60, 1f / 60f), Is.EqualTo(30).Within(1));
+        }
     }
 }

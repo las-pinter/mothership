@@ -131,6 +131,10 @@ namespace Mothership.Game.Sandbox
         public static Color FuelColor(float fuel, bool stranded, Color normal) =>
             stranded ? StrandedColor : fuel < LowFuel ? LowFuelColor : normal;
 
+        /// <summary>One more screen area (GUI coordinates) owned by another UI, such as the showcase picker; clicks
+        /// there are not world clicks.</summary>
+        public Rect ExtraPanel { get; set; }
+
         /// <summary>Places the panels for this frame and tells the builder and the command input where they are.
         /// The command panels show only in command mode; the selection panel only with a selection.</summary>
         public void UpdateLayout()
@@ -155,7 +159,7 @@ namespace Mothership.Game.Sandbox
             var bottom = _selectionPanel.height > 0f ? _selectionPanel.y - 10 : Screen.height - 10;
             var height = _production.Height(bottom - top);
             _productionPanel = command && height >= MinProductionHeight ? new Rect(10, top, 300, height) : Rect.zero; // no room: hidden
-            _builder.BlockedRects = new[] { _bar, _fleetPanel, _productionPanel, _selectionPanel };
+            _builder.BlockedRects = new[] { _bar, _fleetPanel, _productionPanel, _selectionPanel, ExtraPanel };
         }
 
         private void Update()

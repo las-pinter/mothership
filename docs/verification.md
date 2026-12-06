@@ -22,6 +22,15 @@ Test assembly rules:
 - PlayMode test assemblies keep `"includePlatforms": []`.
 - Sim tests live in `Assets/Sim/Tests` (EditMode); engine-level tests in `Assets/Game/Tests` (PlayMode).
 
+## Showcase scenarios (visual checks)
+Open `Assets/Game/Scenes/Showcase.unity` and press Play. The picker (top right, under the top bar) lists the
+scenarios; a click restarts the scene with that one. Each scenario sets the camera and the speed itself and pauses
+after its last step; Space resumes it as a normal sandbox, and +/- step the speed (0.1x, 0.25x, 0.5x, 1x, 2x, 4x).
+The `ScenarioRunner` component's `scenario` (index) and `restart` fields do the same from the Inspector or an
+editor tool. A new scenario is a `ScenarioAsset` (Create > Mothership > Showcase Scenario) added to the runner's
+list; `ShowcaseTests` then runs it fast-forwarded and checks its expected ship counts and sites, so update
+`ScenarioCount` and the name list there too.
+
 ## What an agent cannot check
 - Look, feel, camera, UI layout, readability, art quality. Say what Las should look at.
 - Real frame rate on a GPU.

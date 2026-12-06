@@ -1,0 +1,170 @@
+using System.Collections;
+using System.Linq;
+using Mothership.Game.Builder;
+using Mothership.Game.Parts;
+using Mothership.Game.Sandbox;
+using Mothership.Game.Showcase;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Mothership.Game.Tests
+{
+    public class ShowcaseTests
+    {
+        private const string ScenePath = "Assets/Game/Scenes/Showcase.unity";
+        private const int ScenarioCount = 4;
+
+        private SandboxGame _game;
+        private ShipBuilder _builder;
+        private ScenarioRunner _runner;
+
+        private static int[] ScenarioIndices => Enumerable.Range(0, ScenarioCount).ToArray();
+
+        [UnitySetUp]
+        public IEnumerator LoadScene()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            Assert.Ignore("needs the editor to load the scene by path");
+#endif
+            yield return null;
+            Find();
+            Assert.That(_runner, Is.Not.Null, "ScenarioRunner in " + ScenePath);
+        }
+
+        private void Find()
+        {
+            _game = Object.FindAnyObjectByType<SandboxGame>();
+            _builder = Object.FindAnyObjectByType<ShipBuilder>();
+            _runner = Object.FindAnyObjectByType<ScenarioRunner>();
+        }
+
+        /// <summary>Restarts the scene with the given scenario and waits until it has begun.</summary>
+        private IEnumerator Play(int index)
+        {
+            var expected = _runner.Scenarios[index];
+            _runner.Play(index);
+            for (var frame = 0; frame < 30; frame++)
+            {
+                yield return null;
+                Find();
+                if (_runner != null && _runner.Current == expected && _runner.Elapsed < 1f)
+                {
+                    yield break;
+                }
+            }
+
+            Assert.Fail($"scenario {index} did not start after a restart");
+        }
+
+        /// <summary>Runs the sim step by step, applying due steps, until the scenario has finished.</summary>
+        private void RunToEnd()
+        {
+            var limit = Mathf.CeilToInt(_runner.Current.Duration / _game.World.StepSeconds) + 30;
+            for (var step = 0; step < limit && !_runner.Finished; step++)
+            {
+                _game.Advance(1);
+                _runner.ApplyDue();
+            }
+
+            Assert.That(_runner.Finished, Is.True, "the scenario ran all its steps");
+        }
+
+        [Test]
+        public void TheSceneOffersTheFourScenarios()
+        {
+            Assert.That(_runner.Scenarios.Count, Is.EqualTo(ScenarioCount));
+            Assert.That(_runner.Scenarios.Select(s => s.displayName), Is.EqualTo(new[]
+            {
+                "Factory release", "Drone construction", "Bay doors and lights", "Hull skirting and lines",
+            }));
+        }
+
+        [UnityTest]
+        public IEnumerator EveryScenario_ReachesItsExpectedEndState([ValueSource(nameof(ScenarioIndices))] int index)
+        {
+            yield return Play(index);
+            var scenario = _runner.Current;
+            RunToEnd();
+
+            Assert.That(_runner.Problems, Is.Empty, scenario.name + " ran every step cleanly");
+            Assert.That(_game.Clock.Paused, Is.True, "paused after the last step");
+            var fleet = _game.World.Fleet;
+            foreach (var expected in scenario.expectedShips)
+            {
+                var ships = Enumerable.Range(0, fleet.Count).Where(s => fleet.ClassOf(s).Id == expected.shipClass.id).ToArray();
+                Assert.That(ships.Length, Is.EqualTo(expected.count), $"{scenario.name}: {expected.shipClass.displayName} ships");
+                Assert.That(ships.Count(fleet.IsVisible), Is.EqualTo(expected.outside), $"{scenario.name}: {expected.shipClass.displayName} ships outside");
+            }
+
+            if (scenario.expectedSites >= 0)
+            {
+                Assert.That(_builder.Tree.SiteCount, Is.EqualTo(scenario.expectedSites), $"{scenario.name}: sites left");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Restart_PlaysTheScenarioAgainFromTheStart()
+        {
+            yield return Play(3);
+            RunToEnd();
+            Assert.That(_game.World.Fleet.Count, Is.EqualTo(3));
+
+            yield return Play(3);
+            Assert.That(_runner.Finished, Is.False);
+            Assert.That(_game.Clock.Paused, Is.False, "a fresh scene runs");
+            Assert.That(_game.World.Fleet.Count, Is.Zero, "the fleet starts empty again");
+            RunToEnd();
+            Assert.That(_game.World.Fleet.Count, Is.EqualTo(3), "the replay ends the same way");
+        }
+
+        [UnityTest]
+        public IEnumerator SettingTheFields_StartsTheChosenScenario()
+        {
+            _runner.scenario = 2; // what an editor tool does: plain field sets, no method calls
+            _runner.restart = true;
+            for (var frame = 0; frame < 30 && (_runner == null || _runner.Current != _runner.Scenarios[2]); frame++)
+            {
+                yield return null;
+                Find();
+            }
+
+            Assert.That(_runner.Current, Is.SameAs(_runner.Scenarios[2]));
+            Assert.That(_runner.restart, Is.False, "the request clears itself");
+        }
+
+        [UnityTest]
+        public IEnumerator ThePicker_BlocksWorldClicks()
+        {
+            yield return null;
+            var panel = _runner.GetComponent<ShowcasePanel>();
+            Assert.That(panel.Area.width, Is.GreaterThan(0f));
+            Assert.That(_builder.IsBlocked(panel.Area.center), Is.True);
+        }
+
+        [Test]
+        public void Validate_ReportsAMissingSlot_AndStepsOutOfOrder()
+        {
+            var scenario = ScriptableObject.CreateInstance<ScenarioAsset>();
+            scenario.steps.Add(new ScenarioStep { time = 5f, kind = StepKind.PlacePart, part = _builder.Parts[0], slot = "Nowhere" });
+            scenario.steps.Add(new ScenarioStep { time = 1f, kind = StepKind.Pause });
+            var problems = scenario.Validate(ScenarioAsset.HullSlotNames(_builder.Tree));
+            Assert.That(problems, Has.Some.Contains("no slot 'Nowhere'"));
+            Assert.That(problems, Has.Some.Contains("time order"));
+            Object.Destroy(scenario);
+        }
+
+        [Test]
+        public void TheShippedScenarios_AreValid()
+        {
+            foreach (var scenario in _runner.Scenarios)
+            {
+                Assert.That(scenario.Validate(ScenarioAsset.HullSlotNames(_builder.Tree)), Is.Empty, scenario.name);
+            }
+        }
+    }
+}

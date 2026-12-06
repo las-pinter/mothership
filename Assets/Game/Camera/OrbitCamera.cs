@@ -19,6 +19,15 @@ namespace Mothership.Game
 
         public Vector3 Target => target;
 
+        /// <summary>Places the camera at once (scripted showcases); the distance is clamped to the zoom limits.</summary>
+        public void Set(Vector3 point, float newDistance, float newYaw, float newPitch)
+        {
+            target = point;
+            distance = Mathf.Clamp(newDistance, minDistance, maxDistance);
+            yaw = newYaw;
+            pitch = Mathf.Clamp(newPitch, -85f, 85f);
+        }
+
         private void LateUpdate()
         {
             var mouse = Mouse.current;
