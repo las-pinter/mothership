@@ -63,12 +63,14 @@ namespace Mothership.Game.Tests
         public IEnumerator ShipClasses_HaveTheAgreedNumbers()
         {
             var defs = _game.ShipClasses.Select(c => c.ToSim()).ToDictionary(d => d.Role);
-            Assert.That(defs.Keys, Is.EquivalentTo(new[] { ShipRole.Fighter, ShipRole.Miner, ShipRole.Tanker }));
+            Assert.That(defs.Keys, Is.EquivalentTo(new[] { ShipRole.Fighter, ShipRole.Miner, ShipRole.Tanker, ShipRole.Frigate }));
 
             var fighter = defs[ShipRole.Fighter];
             Assert.That((fighter.Size, fighter.Speed, fighter.FuelSeconds), Is.EqualTo((SizeClass.Small, 120f, 120f)));
             Assert.That(defs.Values.Select(d => (d.Role, d.Crew, d.BuildSeconds)),
-                Is.EquivalentTo(new[] { (ShipRole.Fighter, 1, 10f), (ShipRole.Miner, 1, 20f), (ShipRole.Tanker, 2, 20f) }));
+                Is.EquivalentTo(new[] { (ShipRole.Fighter, 1, 10f), (ShipRole.Miner, 1, 20f), (ShipRole.Tanker, 2, 20f), (ShipRole.Frigate, 10, 90f) }));
+            var frigate = defs[ShipRole.Frigate];
+            Assert.That((frigate.Size, frigate.Speed, frigate.FuelSeconds), Is.EqualTo((SizeClass.Large, 50f, 600f)));
             var miner = defs[ShipRole.Miner];
             Assert.That((miner.Size, miner.Speed, miner.FuelSeconds, miner.Cargo), Is.EqualTo((SizeClass.Medium, 60f, 240f, 10)));
             var tanker = defs[ShipRole.Tanker];
@@ -140,6 +142,19 @@ namespace Mothership.Game.Tests
             Assert.That(_builder.Tree.IsBuilt(node), Is.True);
             Assert.That(_builder.SiteBarCount, Is.Zero);
             Assert.That(_game.World.Construction.Count, Is.EqualTo(6));
+        }
+
+        [UnityTest]
+        public IEnumerator AddFrigate_AppearsOutside_WithItsModel()
+        {
+            var frigateClass = _game.ShipClasses.Single(c => c.role == ShipRole.Frigate);
+
+            var ship = _game.Panels.AddShip(frigateClass);
+            yield return null;
+
+            Assert.That(ship, Is.GreaterThanOrEqualTo(0), "a frigate needs no Launch Bay");
+            Assert.That(_game.World.Fleet.IsVisible(ship), Is.True);
+            Assert.That(_game.Models.BoxCount("frigate"), Is.EqualTo(8), "hull 2 boxes, three turrets of 2");
         }
 
         [UnityTest]

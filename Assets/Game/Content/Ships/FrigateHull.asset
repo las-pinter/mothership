@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dee59b0ba1a47da71b78adccef4dda58, type: 3}
+  m_Name: FrigateHull
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Parts.HullAsset
+  id: frigate-hull
+  displayName: Frigate Hull
+  faction: default
+  shipClass: frigate
+  color: {r: 0.55, g: 0.6, b: 0.68, a: 1}
+  slots:
+  - name: Gun Nose
+    position: {x: 0, y: 0, z: 45}
+    eulerAngles: {x: 0, y: 0, z: 0}
+    kind: 1
+    size: 0
+  - name: Gun Starboard
+    position: {x: 15, y: 0, z: 5}
+    eulerAngles: {x: 0, y: 90, z: 0}
+    kind: 1
+    size: 0
+  - name: Gun Port
+    position: {x: -15, y: 0, z: 5}
+    eulerAngles: {x: 0, y: -90, z: 0}
+    kind: 1
+    size: 0
+  boxes:
+  - center: {x: 0, y: 0, z: 0}
+    size: {x: 30, y: 20, z: 90}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  - center: {x: 0, y: 12, z: -25}
+    size: {x: 16, y: 8, z: 30}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  bays: []
+  constructionDrones: 0

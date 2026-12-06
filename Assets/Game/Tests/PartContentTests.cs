@@ -38,7 +38,7 @@ namespace Mothership.Game.Tests
             Assert.That(parts.Select(p => p.Id), Is.EquivalentTo(new[]
             {
                 "connector-strut", "hab-module", "dock-arm", "light-turret", "heavy-cannon", "sensor-mast",
-                "drop-off-bay", "fuel-depot", "maintenance-dock", "launch-bay", "fighter-factory", "utility-factory",
+                "drop-off-bay", "fuel-depot", "maintenance-dock", "launch-bay", "fighter-factory", "utility-factory", "frigate-factory",
             }));
         }
 
@@ -55,6 +55,10 @@ namespace Mothership.Game.Tests
             Assert.That(utility.Factory.Builds, Is.EqualTo(new[] { ShipRole.Miner, ShipRole.Tanker }));
             Assert.That((fighter.Size, utility.Size), Is.EqualTo((SizeClass.Medium, SizeClass.Medium)));
             Assert.That(Part("hab-module").Factory, Is.Null);
+            var frigate = Part("frigate-factory");
+            Assert.That(frigate.Size, Is.EqualTo(SizeClass.Large));
+            Assert.That(frigate.Factory.Builds, Is.EqualTo(new[] { ShipRole.Frigate }));
+            Assert.That((frigate.Facility.Type, frigate.Facility.Berths), Is.EqualTo((FacilityType.Platform, 1)));
             Assert.That(PartConverter.ToSim(catalog.Hull).ConstructionDrones, Is.EqualTo(6));
         }
 

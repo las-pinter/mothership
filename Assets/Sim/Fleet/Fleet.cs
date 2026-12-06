@@ -90,7 +90,7 @@ namespace Mothership.Sim
         /// <summary>A ship of this class can be added: below the cap, a military/utility bay fits it, and the population
         /// has its crew.</summary>
         public bool CanSpawn(ShipClassDef def) =>
-            def != null && CanSpawnBuilt(def) && _world.Hub.Population >= def.Crew;
+            def != null && (IsCapital(def) ? Count < Capacity : CanSpawnBuilt(def)) && _world.Hub.Population >= def.Crew;
 
         /// <summary>Adds a ship docked inside, taking its crew from the population; it launches at once. Returns its
         /// number, or -1 when it cannot be added.</summary>
@@ -101,7 +101,7 @@ namespace Mothership.Sim
                 return -1;
             }
 
-            return SpawnBuilt(def);
+            return IsCapital(def) ? SpawnOutside(def, CapitalSpawnPoint(def)) : SpawnBuilt(def);
         }
 
         /// <summary>A finished ship (its crew already taken) can join: below the cap, and a military/utility bay fits it.</summary>
@@ -379,6 +379,12 @@ namespace Mothership.Sim
         /// tries again each step.</summary>
         private void TryDock(int ship)
         {
+            if (IsCapital(_class[ship]))
+            {
+                TryBerth(ship);
+                return;
+            }
+
             var id = RegistryId(ship);
             var bay = _world.Bays.ChooseLanding(Positions[ship], _class[ship].Speed, _class[ship].Size, utility: true);
             if (bay < 0)

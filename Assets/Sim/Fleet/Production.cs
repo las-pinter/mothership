@@ -18,8 +18,9 @@ namespace Mothership.Sim
     /// <summary>
     /// The build queues of the factory parts. Each factory builds one ship at a time from its own queue: the crew is
     /// taken from the population when a build starts (the build waits while too few are free), and the finished ship
-    /// joins the fleet docked in the mothership. Factories are stepped in node id order; a removed factory drops its
-    /// queue, and crew already taken for its current build stays taken.
+    /// joins the fleet docked in the mothership, or outside at the factory's exit when it is too big for a bay.
+    /// Factories are stepped in node id order; a removed factory drops its queue, and crew already taken for its
+    /// current build stays taken.
     /// </summary>
     public sealed class Production
     {
@@ -147,7 +148,8 @@ namespace Mothership.Sim
                 return;
             }
 
-            if (_world.Fleet.SpawnBuilt(def) < 0)
+            var spawned = Fleet.IsCapital(def) ? _world.Fleet.SpawnOutside(def, f.Exit) : _world.Fleet.SpawnBuilt(def);
+            if (spawned < 0)
             {
                 f.Status = ProductionStatus.Blocked; // finished, waiting for a bay or room in the fleet
                 return;
@@ -175,7 +177,7 @@ namespace Mothership.Sim
                 keep.Add(factory.Node);
                 if (!_byNode.ContainsKey(factory.Node))
                 {
-                    _byNode[factory.Node] = new Factory(factory.Def);
+                    _byNode[factory.Node] = new Factory(factory.Def, factory.Exit);
                 }
             }
 
@@ -213,12 +215,17 @@ namespace Mothership.Sim
 
         private sealed class Factory
         {
-            public Factory(FactoryDef def)
+            public Factory(FactoryDef def, Pose exit)
             {
                 Def = def;
+                Exit = exit;
             }
 
             public FactoryDef Def { get; }
+
+            /// <summary>Where ships too big for a bay leave, in ship space.</summary>
+            public Pose Exit { get; }
+
             public List<ShipClassDef> Queue { get; } = new List<ShipClassDef>();
             public bool Building { get; set; }
             public float Elapsed { get; set; }

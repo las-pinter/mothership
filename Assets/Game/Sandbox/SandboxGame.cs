@@ -37,6 +37,8 @@ namespace Mothership.Game.Sandbox
         private FleetCommands _commands;
         private SandboxPanels _panels;
         private double _stepMs;
+        private ShipModels _models;
+        private Quaternion[] _headings;
         private float _smoothedDelta = 1f / 60f;
 
         private static readonly Color JoblessColor = new Color(0.55f, 0.6f, 0.7f);
@@ -58,6 +60,9 @@ namespace Mothership.Game.Sandbox
 
         /// <summary>Selection and orders in command mode.</summary>
         public FleetCommands Commands => _commands;
+
+        /// <summary>Fixed ship models (the frigate), drawn instead of a marker.</summary>
+        public ShipModels Models => _models;
 
         /// <summary>The player ship classes the Add buttons offer.</summary>
         public IReadOnlyList<ShipClassAsset> ShipClasses => shipClasses;
@@ -84,6 +89,12 @@ namespace Mothership.Game.Sandbox
             _panels = gameObject.AddComponent<SandboxPanels>();
             _panels.Init(this, builder, _commands, UnityEngine.Camera.main);
             _cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            _models = new ShipModels(shipClasses);
+            _headings = new Quaternion[_world.Fleet.Capacity];
+            for (var i = 0; i < _headings.Length; i++)
+            {
+                _headings[i] = Quaternion.identity;
+            }
             var random = new System.Random(7); // presentation only: asteroid sizes and spins
             _asteroids = new Matrix4x4[_hub.Asteroids.Count];
             for (var i = 0; i < _asteroids.Length; i++)
@@ -187,7 +198,14 @@ namespace Mothership.Game.Sandbox
                 }
 
                 var role = fleet.ClassOf(ship).Role;
-                var color = fleet.StateOf(ship) == PlayerShipState.Stranded ? StrandedColor
+                var stranded = fleet.StateOf(ship) == PlayerShipState.Stranded;
+                if (_models.TryGet(fleet.ClassOf(ship).Id, out var model))
+                {
+                    AddModel(ship, model, stranded, alpha);
+                    continue;
+                }
+
+                var color = stranded ? StrandedColor
                     : role == ShipRole.Miner ? PlayerMinerColor
                     : role == ShipRole.Tanker ? TankerColor
                     : FighterColor;
@@ -224,6 +242,25 @@ namespace Mothership.Game.Sandbox
             var direction = to - from;
             var rotation = direction.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(direction) : Quaternion.identity;
             return Matrix4x4.TRS(Vector3.LerpUnclamped(from, to, alpha), rotation, new Vector3(size * 0.4f, size * 0.25f, size));
+        }
+
+        /// <summary>A ship with a fixed model, level on the plane, facing its last direction of travel.</summary>
+        private void AddModel(int ship, List<(Matrix4x4 Local, Color Color)> model, bool stranded, float alpha)
+        {
+            var fleet = _world.Fleet;
+            var from = PartConverter.ToUnity(fleet.PreviousPositions[ship]);
+            var to = PartConverter.ToUnity(fleet.Positions[ship]);
+            var flat = new Vector3(to.x - from.x, 0f, to.z - from.z);
+            if (flat.sqrMagnitude > 1e-6f)
+            {
+                _headings[ship] = Quaternion.LookRotation(flat);
+            }
+
+            var root = Matrix4x4.TRS(Vector3.LerpUnclamped(from, to, alpha), _headings[ship], Vector3.one);
+            foreach (var (local, color) in model)
+            {
+                Add(stranded ? StrandedColor : color, root * local);
+            }
         }
 
         private void Add(Color color, Matrix4x4 matrix)

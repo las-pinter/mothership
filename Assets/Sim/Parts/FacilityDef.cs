@@ -8,6 +8,9 @@ namespace Mothership.Sim
         DropOff,
         Refuel,
         Maintenance,
+
+        /// <summary>An open landing platform on a factory for ships too big for a bay; only they use it.</summary>
+        Platform,
     }
 
     /// <summary>A service a part provides to autonomous ships. The berth point is in the part's own space.</summary>

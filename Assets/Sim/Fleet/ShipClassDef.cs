@@ -7,6 +7,7 @@ namespace Mothership.Sim
         Fighter,
         Miner,
         Tanker,
+        Frigate,
     }
 
     /// <summary>A player ship class as plain data: size, speed, fuel, cargo and crew.</summary>

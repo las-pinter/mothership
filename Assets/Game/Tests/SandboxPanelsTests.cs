@@ -51,7 +51,8 @@ namespace Mothership.Game.Tests
         {
             foreach (var shipClass in _game.ShipClasses)
             {
-                Assert.That(_panels.AddHint(shipClass), Is.EqualTo("Player ships need a Launch Bay."));
+                var hint = shipClass.role == ShipRole.Frigate ? null : "Player ships need a Launch Bay.";
+                Assert.That(_panels.AddHint(shipClass), Is.EqualTo(hint), "a frigate needs no bay: " + shipClass.id);
             }
 
             AddLaunchBay();

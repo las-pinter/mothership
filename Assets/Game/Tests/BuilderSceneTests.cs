@@ -65,7 +65,7 @@ namespace Mothership.Game.Tests
             Assert.That(top, Is.EquivalentTo(new[]
             {
                 "connector-strut", "hab-module", "dock-arm", "heavy-cannon", "drop-off-bay", "fuel-depot", "maintenance-dock",
-                "launch-bay", "fighter-factory", "utility-factory",
+                "launch-bay", "fighter-factory", "utility-factory", "frigate-factory",
             }));
 
             // A hab on each starboard side slot; a strut chain from the fore hab reaches the aft hab.

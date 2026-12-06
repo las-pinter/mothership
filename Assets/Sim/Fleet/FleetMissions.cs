@@ -57,6 +57,10 @@ namespace Mothership.Sim
                     _fuel[ship] = 1f;
                     _fuelCargo[ship] = _class[ship].FuelCargoTanks;
                     break;
+                case FacilityType.Dock:
+                case FacilityType.Platform:
+                    _fuel[ship] = 1f; // a capital ship docked at a berth
+                    break;
             }
 
             _trip[ship] = TripNone;

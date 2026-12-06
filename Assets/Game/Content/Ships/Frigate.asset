@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9db6c8f98d304b10b547cb84b011e084, type: 3}
+  m_Name: Frigate
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Parts.ShipClassAsset
+  id: frigate
+  displayName: Frigate
+  role: 3
+  size: 2
+  speed: 50
+  fuelSeconds: 600
+  cargo: 0
+  fuelCargoTanks: 0
+  pumpSecondsPerTank: 0
+  crew: 10
+  buildSeconds: 90
+  modelHull: {fileID: 11400000, guid: 89e9202926da46d4b2738d799d4e2461, type: 2}
+  modelParts:
+  - slot: Gun Nose
+    part: {fileID: 11400000, guid: 6c3085da0149cca7ebe2c2bb1f9c1e41, type: 2}
+  - slot: Gun Starboard
+    part: {fileID: 11400000, guid: 6c3085da0149cca7ebe2c2bb1f9c1e41, type: 2}
+  - slot: Gun Port
+    part: {fileID: 11400000, guid: 6c3085da0149cca7ebe2c2bb1f9c1e41, type: 2}
