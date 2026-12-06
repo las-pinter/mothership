@@ -13,7 +13,8 @@ namespace Mothership.Game.Parts
         public static PartDef ToSim(PartAsset asset)
         {
             return new PartDef(asset.id, asset.displayName, asset.kind, asset.size,
-                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray(), ToSim(asset.facility), Bays(asset.bays));
+                asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray(), ToSim(asset.facility), Bays(asset.bays),
+                asset.workAmount);
         }
 
         public static HullDef ToSim(HullAsset asset)

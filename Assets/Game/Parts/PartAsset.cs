@@ -16,5 +16,7 @@ namespace Mothership.Game.Parts
         public BoxData[] boxes = new BoxData[0];
         public FacilityData facility;
         public BayData[] bays = new BayData[0];
+        [Tooltip("Drone-seconds to build; 0 = by size (S 10, M 30, L 60).")]
+        [Min(0f)] public float workAmount;
     }
 }

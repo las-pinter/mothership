@@ -11,6 +11,9 @@ namespace Mothership.Sim
         SlotTaken,
         Incompatible,
         Overlap,
+
+        /// <summary>A built part cannot hang from a construction site.</summary>
+        ParentNotBuilt,
     }
 
     /// <summary>
@@ -18,12 +21,13 @@ namespace Mothership.Sim
     /// Node ids grow in creation order and are never reused. World poses are fixed at attach time,
     /// because the hull does not move in ship space and detaching removes whole subtrees.
     /// </summary>
-    public sealed class ShipTree
+    public sealed partial class ShipTree
     {
         public const int HullNode = 0;
 
         private readonly List<Node> _nodes = new List<Node>(); // index = id; null once removed
         private readonly List<int> _ids = new List<int>();
+        private readonly List<int> _sites = new List<int>(); // construction sites, ascending = placement order
 
         public ShipTree(HullDef hull)
         {
@@ -90,14 +94,14 @@ namespace Mothership.Sim
             return free;
         }
 
-        /// <summary>The facilities of all installed parts, in node id order, with berths in ship space.</summary>
+        /// <summary>The facilities of all built parts, in node id order, with berths in ship space.</summary>
         public IReadOnlyList<InstalledFacility> Facilities()
         {
             var list = new List<InstalledFacility>();
             foreach (var id in _ids)
             {
                 var facility = _nodes[id].Part?.Facility;
-                if (facility != null)
+                if (facility != null && _nodes[id].IsBuilt)
                 {
                     list.Add(new InstalledFacility(id, facility, _nodes[id].World.Compose(facility.BerthPoint)));
                 }
@@ -106,12 +110,17 @@ namespace Mothership.Sim
             return list;
         }
 
-        /// <summary>All bays of the hull and installed parts, in node id then bay order, with launch poses in ship space.</summary>
+        /// <summary>All bays of the hull and built parts, in node id then bay order, with launch poses in ship space.</summary>
         public IReadOnlyList<InstalledBay> Bays()
         {
             var list = new List<InstalledBay>();
             foreach (var id in _ids)
             {
+                if (!_nodes[id].IsBuilt)
+                {
+                    continue;
+                }
+
                 var bays = id == HullNode ? Hull.Bays : _nodes[id].Part.Bays;
                 for (var i = 0; i < bays.Count; i++)
                 {
@@ -145,7 +154,7 @@ namespace Mothership.Sim
             return max;
         }
 
-        public AttachResult CanAttach(int node, int slot, PartDef part)
+        public AttachResult CanAttach(int node, int slot, PartDef part, bool asSite = false)
         {
             if (part == null)
             {
@@ -173,15 +182,21 @@ namespace Mothership.Sim
                 return AttachResult.Incompatible;
             }
 
+            if (!asSite && !parent.IsBuilt)
+            {
+                return AttachResult.ParentNotBuilt;
+            }
+
             var pose = parent.World.Compose(parent.Slots[slot].Pose);
             return HitsAnything(part, pose, node) ? AttachResult.Overlap : AttachResult.Ok;
         }
 
-        /// <summary>Attaches a part at a free, compatible slot. On refusal nothing changes and <paramref name="newNode"/> is -1.</summary>
-        public AttachResult Attach(int node, int slot, PartDef part, out int newNode)
+        /// <summary>Attaches a part at a free, compatible slot: built at once, or as a construction site that drones
+        /// build (<see cref="AddWork"/>). On refusal nothing changes and <paramref name="newNode"/> is -1.</summary>
+        public AttachResult Attach(int node, int slot, PartDef part, out int newNode, bool asSite = false)
         {
             newNode = -1;
-            var result = CanAttach(node, slot, part);
+            var result = CanAttach(node, slot, part, asSite);
             if (result != AttachResult.Ok)
             {
                 return result;
@@ -190,8 +205,13 @@ namespace Mothership.Sim
             var parent = _nodes[node];
             var pose = parent.World.Compose(parent.Slots[slot].Pose);
             newNode = _nodes.Count;
-            _nodes.Add(new Node(part, node, slot, pose, part.Slots, part.Boxes));
+            _nodes.Add(new Node(part, node, slot, pose, part.Slots, part.Boxes) { IsBuilt = !asSite });
             _ids.Add(newNode);
+            if (asSite)
+            {
+                _sites.Add(newNode);
+            }
+
             parent.Occupants[slot] = newNode;
             Version++;
             return AttachResult.Ok;
@@ -228,6 +248,7 @@ namespace Mothership.Sim
             }
 
             _ids.RemoveAll(id => _nodes[id] == null);
+            _sites.RemoveAll(id => _nodes[id] == null);
             Version++;
             return removed;
         }
@@ -296,6 +317,8 @@ namespace Mothership.Sim
             public IReadOnlyList<SlotDef> Slots { get; }
             public IReadOnlyList<BoxDef> Boxes { get; }
             public int[] Occupants { get; }
+            public bool IsBuilt { get; set; } = true;
+            public float Work { get; set; }
         }
     }
 }
