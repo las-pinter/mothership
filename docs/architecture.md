@@ -62,10 +62,11 @@ scripts/            build/test helpers (test.sh runs all Unity tests in batchmod
 | Part | Data: slot kind it fits, size, its own snap points, facilities, gadgets, build time |
 | Snap point | Position, orientation, size and kind (part, weapon, utility, hybrid) on a hull or part |
 | Ship | Hull + part tree; has hull HP, fuel, cargo, orders, owner side. Mothership, frigate and enemies are all ships |
-| Facility | Provided by a part: dock, drop-off, refuel, maintenance dock, shipyard; has a queue and capacity |
-| Launch bay | On a hull or part: class (civilian, military/utility), slots by size, a launch pose; ships launch and land through it (`BayRegistry`) |
-| Construction site | A placed, unbuilt part; construction drones add progress until it is complete |
-| Build queue | On a shipyard part; produces ships over time |
+| Facility | Provided by a part: dock, drop-off, refuel, maintenance dock, factory platform; has a queue and capacity; Dock Arms have a door (`FacilityRegistry.IsDoorOpen`) |
+| Launch bay | On a hull or part: class (civilian, military/utility), slots by size, a launch pose, a door; ships launch and land through it (`BayRegistry`) |
+| Construction site | A placed, unbuilt part on the tree node (`ShipTree.Attach(asSite)`); the hull's drones (`World.Construction`) add progress until it is complete |
+| Factory | A part with a `FactoryDef` (roles, exit pose); `World.Production` holds one build queue per built factory and takes crew from the hub |
+| Hull markers | Presentation only (`Game/Sandbox/HullMarkers`): read bays, berths, platforms, exits and the drone hatch from the sim each frame and draw them |
 | World | Owns the shared facility and bay registries, asteroids, resources and the step order; holds the hub and the fleet (M4) |
 | Order | Move, dock, launch, patrol, escort, guard, mine, refuel (attack in M6); individual or group; queued and applied at the next step, so it can be given while paused |
 | Autonomous agent | Civilian, maintenance ship or construction drone; picks jobs from installed facilities; shares their queues with fleet ships |

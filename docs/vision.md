@@ -41,8 +41,33 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 
 ### Building
 - In the sandbox, building is **free and unlimited** (no cost, no budgets), but it **takes time**.
-- New ships are built in queues at **shipyard parts**.
+- New ships are built in queues at **factory parts** (see Production).
 - A placed part becomes a **construction site** that construction drones build over time.
+
+### Production (M5, settled 2026-12-06)
+- **Construction:** the mothership hull carries a fixed pool of construction drones (6). A placed part is a faint
+  ghost with a progress bar; each part has a work amount (S 10, M 30, L 60 drone-seconds), at most 3 drones work
+  one site, sites are built in placement order and a child waits for its parent. A site's facilities, bays and
+  snap points work only when it is complete. Deleting is instant. Drones use no fuel and take no crew.
+- **Factories:** one factory part per ship class. M5 has the Fighter Factory, the Utility Factory (miners,
+  tankers) and the Frigate Factory. Each builds one ship at a time from its own queue (build times are class data:
+  fighter 10 s, miner and tanker 20 s, frigate 90 s). A Production panel lists every factory and its queue:
+  click adds one, Shift+click adds five, any entry can be cancelled. The base mothership starts with no factories.
+- **Crew:** civilians are the crew pool. A build takes its crew (fighter 1, miner 1, tanker 2, frigate 10) when it
+  starts; without enough free civilians the factory waits and shows "No crew". The instant Add buttons take crew
+  too. Cancelling a build or removing its factory does not return the crew.
+- A finished small ship is docked in the mothership and launches through a Launch Bay; a ship with no fitting
+  bay or no room in the fleet waits in its factory (Blocked). Built miners act on orders only.
+- **Capital ships:** the frigate (Large) is built at the Frigate Factory's exit and stays outside. It has a fixed
+  part tree from data; its weapons stay inert until M6. It docks, and refuels, at the nearer of a Dock Arm berth or
+  a factory platform (one Large berth on the Frigate Factory, for capital ships only).
+- **Later:** a Capital Ship Factory, an add-on whose drones build huge ships outside the hull, and huge ships
+  such as a Shipyard; editing a frigate's part tree; reordering construction.
+- **Visuals of docks and release points:** every bay, berth, platform, factory exit and the drone hatch has a
+  simple marker, one colour per kind. Launch Bays: a door frame with sliding doors and two lights (green while a
+  slot is free, blinking while a ship launches or lands). Dock Arm berths: ring pads, lit while a ship is docked,
+  with a sliding door. Factory platforms: a pad with corner lights. Factory exits and the drone hatch flash on
+  release. Doors open for traffic and close 1 s after the last ship; ships fly in and out at speed.
 
 ### The living hub
 - Parts provide **facilities**: docks, drop-offs, refuel points, maintenance docks.
@@ -52,15 +77,15 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
   About 2,000 civilian ships is the load target.
 - Civilians live **docked inside** the mothership and launch and land through **launch bays**, as after a
   Homeworld hyperspace jump. Each civilian is Small, Medium or Large; a bay slot takes ships up to its size, and
-  a launch or landing takes 1, 2 or 3 s per slot. Waiting ships line up on the approach.
+  a launch or landing takes 0.3, 0.6 or 3 s per slot (M5), so small ships stream through an open door. Waiting
+  ships line up on the approach.
 - Two bay classes only: **civilian bays** are part of ship and module hulls; **military/utility bays** are built
   as Launch Bay parts. Civilians may use both; military and utility ships (miners, maintenance ships) only the
   latter.
-- Civilians take the job with the most room: **miners** (asteroid to drop-off) and **shuttles** (dock to dock).
-  The rest rest docked and **visit** from bay to bay; nobody flies aimlessly. Job ships burn fuel and refuel at
-  refuel points or by docking.
-- Later (M5): miners are **built** in a factory or shipyard, docked in the ship that built them, autonomous and
-  player-controllable, and launched from Launch Bays; until then civilians stand in as miners.
+- Civilians take the **shuttle** job (dock to dock) while docks have room. The rest rest docked and **visit** from
+  bay to bay; nobody flies aimlessly. Job ships burn fuel and refuel at refuel points or by docking.
+- There are **no civilian miners** (M5): miners are built in a factory and mine on the player's orders.
+  Civilians become the crew of built ships.
 
 ### Player ships
 - Classes in the sandbox: **fighter**, **miner**, **tanker**, one **frigate/gunship**.
@@ -80,7 +105,7 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
   them too. Player ships avoid each other and pass through civilians. At most 100 player ships.
 
 ### Resources and fuel
-- One generic resource, mined from asteroids by civilian miners and player miners, unloaded at drop-off
+- One generic resource, mined from asteroids by player miners, unloaded at drop-off
   parts. In the sandbox it is only counted.
 - Moving and fighting use **fuel**. At zero a ship **stops**. Maintenance ships rescue it automatically when a
   maintenance dock part is installed, and the player can send a tanker.
@@ -114,13 +139,15 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 | Part tree | The hull plus all parts attached to it, directly or through other parts |
 | Snap point / slot | A physical attachment point with position, orientation, size and kind |
 | Slot kind | Part, weapon, utility, or hybrid (accepts a big weapon) |
-| Facility | A service a part provides: dock, drop-off, refuel point, maintenance dock, shipyard |
-| Shipyard part | A part with a build queue for ships |
+| Facility | A service a part provides: dock, drop-off, refuel point, maintenance dock, factory platform |
+| Factory | A part with a build queue for one ship class (Fighter, Utility, Frigate Factory); a Shipyard comes later |
+| Crew | Civilians taken from the population when a ship is built; they do not come back |
+| Capital ship | A Large player ship (the frigate): built outside, docks at Dock Arm berths and factory platforms |
 | Construction site | A placed part that is not built yet; construction drones build it over time |
 | Gadget | Cosmetic detail on a part, visible only at close zoom |
 | Fleet ship | A ship the player commands, alone or in a group |
 | Autonomous ship | A ship the player cannot control: civilian, maintenance ship, construction drone |
-| Civilian ship | An autonomous ship that flies paths and uses facilities, e.g. civilian miners |
+| Civilian ship | An autonomous ship that flies paths and uses facilities, e.g. shuttles |
 | Launch bay | Where small ships launch and land; slots of a size; civilian or military/utility class |
 | Maintenance ship | An autonomous ship that services ships and rescues ships out of fuel |
 | Thin slab | The play space: wide plane with a small height band |
