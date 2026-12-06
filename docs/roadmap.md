@@ -25,7 +25,7 @@ The design behind these milestones is in `vision.md`.
 ## Tooling
 | Tool | Purpose | Status |
 |---|---|---|
-| Showcase scenarios and slow motion | Scripted, data-driven set-ups in `Assets/Game/Scenes/Showcase.unity` that play one feature without clicks (factory release, drone construction, bay doors and lights, hull skirting); speeds 0.1x to 4x to watch short events; every scenario also runs as a PlayMode test | built 2026-12-07; Las's check pending |
+| Showcase scenarios and slow motion | Scripted, data-driven set-ups in `Assets/Game/Scenes/Showcase.unity` that play one feature without clicks (factory release, drone construction, bay doors and lights, hull skirting); speeds 0.1x to 4x to watch short events; every scenario also runs as a PlayMode test | built 2026-12-07; checked by Las 2026-12-07 |
 
 ## Notes
 - Do not start M0 before the environment works, or M1 before M0's test script works.
