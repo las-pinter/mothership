@@ -115,5 +115,50 @@ namespace Mothership.Sim.Tests.Hub
             Assert.That(hub.Count, Is.EqualTo(10));
             Assert.That(hub.Population, Is.EqualTo(10));
         }
+
+        [Test]
+        public void ReturnedCrew_DocksAsCiviliansAgain_InTheirOldSlots()
+        {
+            var (_, hub) = Setup(Config(start: 10));
+            hub.TakeCrew(4);
+
+            var back = hub.ReturnCrew(3);
+
+            Assert.That(back, Is.EqualTo(3));
+            Assert.That(hub.Population, Is.EqualTo(9));
+            Assert.That(hub.Count, Is.EqualTo(10), "no new slots while retired ones are free");
+            Assert.That(hub.CountState(CivilianState.Retired), Is.EqualTo(1));
+            Assert.That(hub.CountState(CivilianState.Docked), Is.EqualTo(9));
+        }
+
+        [Test]
+        public void ReturnedCrew_StillFlyingHome_JustStaysCivilian()
+        {
+            var (_, hub) = Setup(Config(start: 10, allSmall: true), (Starboard, Dock(12)));
+            Run(hub, 60f); // shuttles are out
+            var outside = Ships(hub, hub.IsVisible);
+            Assume.That(outside, Is.Not.Empty);
+            hub.TakeCrew(10);
+
+            hub.ReturnCrew(10);
+            Run(hub, 300f);
+
+            Assert.That(hub.Population, Is.EqualTo(10));
+            Assert.That(outside.Any(hub.IsCrewOnLanding), Is.False);
+            Assert.That(hub.CountState(CivilianState.Retired), Is.EqualTo(0), "the ones outside never retired");
+        }
+
+        [Test]
+        public void ReturnedCrew_NeverPassesTheCap()
+        {
+            var (_, hub) = Setup(Config(start: 10, max: 10));
+            hub.TakeCrew(4);
+            hub.AddCivilians(4); // newcomers took the retired slots
+
+            var back = hub.ReturnCrew(4);
+
+            Assert.That(back, Is.Zero);
+            Assert.That(hub.Population, Is.EqualTo(10));
+        }
     }
 }

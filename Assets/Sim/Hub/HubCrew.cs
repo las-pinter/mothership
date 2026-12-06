@@ -57,6 +57,39 @@ namespace Mothership.Sim
             return true;
         }
 
+        /// <summary>Crew that comes back (a cancelled build, a removed factory) rejoins the population: civilians still
+        /// flying home as crew stay civilians, the rest dock inside again. Returns how many came back; never past the
+        /// civilian cap.</summary>
+        public int ReturnCrew(int count)
+        {
+            if (count < 0)
+            {
+                throw new System.ArgumentException("Crew must not be negative.", nameof(count));
+            }
+
+            var back = 0;
+            for (var ship = 0; ship < Count && back < count && _owedOnLanding > 0; ship++)
+            {
+                if (_crewOnLanding[ship])
+                {
+                    _crewOnLanding[ship] = false;
+                    _owedOnLanding--;
+                    back++;
+                }
+            }
+
+            while (back < count && CanAddCivilians)
+            {
+                var ship = NewCivilian();
+                _state[ship] = CivilianState.Docked;
+                _timer[ship] = _random.Range(0f, _config.RestMaxSeconds);
+                back++;
+            }
+
+            _needsRebalance |= back > 0;
+            return back;
+        }
+
         private int TakeDocked(int count, CivilianRole role)
         {
             for (var ship = 0; ship < Count && count > 0; ship++)

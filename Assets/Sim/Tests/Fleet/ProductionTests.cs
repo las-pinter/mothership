@@ -132,6 +132,55 @@ namespace Mothership.Sim.Tests.Fleet
         }
 
         [Test]
+        public void CancellingTheCurrentBuild_ReturnsItsCrew_ButAQueuedEntryTookNone()
+        {
+            var (world, factory) = Setup();
+            world.Production.Enqueue(factory, Tanker(), 2);
+            world.Step();
+            var building = world.Hub.Population;
+
+            world.Production.Cancel(factory, 1);
+            world.Step();
+            var afterQueued = world.Hub.Population;
+            world.Production.Cancel(factory, 0);
+            world.Step();
+
+            Assert.That((building, afterQueued, world.Hub.Population), Is.EqualTo((18, 18, 20)));
+        }
+
+        [Test]
+        public void CancellingAFinishedShipThatWaitsForABay_ReturnsItsCrew()
+        {
+            var (world, factory) = Setup(launchBay: false);
+            world.Production.Enqueue(factory, Tanker());
+            FleetTests.Run(world, 22f);
+            Assume.That(world.Production.StatusOf(factory), Is.EqualTo(ProductionStatus.Blocked));
+
+            world.Production.Cancel(factory, 0);
+            world.Step();
+
+            Assert.That(world.Hub.Population, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void ReadingProduction_AfterAFactoryIsRemoved_LeavesTheHubAlone_UntilTheNextStep()
+        {
+            var (world, factory) = Setup();
+            world.Production.Enqueue(factory, Tanker());
+            FleetTests.Run(world, 5f);
+            world.Tree.Detach(factory);
+            var before = (world.Hub.Population, world.Hub.Count);
+
+            var isFactory = world.Production.IsFactory(factory); // a read syncs the removal
+            var afterRead = (world.Hub.Population, world.Hub.Count);
+            world.Step();
+
+            Assert.That(isFactory, Is.False);
+            Assert.That(afterRead, Is.EqualTo(before), "a read must not change sim state (or draw from the sim's RNG)");
+            Assert.That(world.Hub.Population, Is.EqualTo(20), "the crew comes back in the step");
+        }
+
+        [Test]
         public void FactorySite_BuildsNothing_UntilComplete()
         {
             var (world, factory) = Setup(asSite: true);
@@ -195,6 +244,7 @@ namespace Mothership.Sim.Tests.Fleet
 
             Assert.That(world.Production.IsFactory(factory), Is.False);
             Assert.That(world.Fleet.Count, Is.Zero);
+            Assert.That(world.Hub.Population, Is.EqualTo(20), "the crew of the ship in the works became civilians again");
         }
     }
 }

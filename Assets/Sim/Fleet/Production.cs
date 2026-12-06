@@ -28,6 +28,7 @@ namespace Mothership.Sim
         private readonly List<int> _nodes = new List<int>(); // built factories, ascending
         private readonly Dictionary<int, Factory> _byNode = new Dictionary<int, Factory>();
         private int _treeVersion = -1;
+        private int _crewToReturn; // handed back to the hub at a fixed point of the step, never from a read
 
         internal Production(World world)
         {
@@ -95,7 +96,7 @@ namespace Mothership.Sim
         }
 
         /// <summary>Removes a queue entry. Cancelling the ship being built stops it; cancelling a finished ship that waits
-        /// for a bay (<see cref="ProductionStatus.Blocked"/>) discards it. Their crew is not returned.</summary>
+        /// for a bay (<see cref="ProductionStatus.Blocked"/>) discards it. Their crew rejoins the population.</summary>
         public void Cancel(int node, int index)
         {
             var f = Get(node);
@@ -108,6 +109,7 @@ namespace Mothership.Sim
             {
                 f.Building = false;
                 f.Elapsed = 0f;
+                _crewToReturn += f.Queue[0].Crew;
             }
 
             f.Queue.RemoveAt(index);
@@ -117,6 +119,12 @@ namespace Mothership.Sim
         internal void Step(float dt)
         {
             Sync();
+            if (_crewToReturn > 0)
+            {
+                _world.Hub.ReturnCrew(_crewToReturn); // past the civilian cap the rest is lost; newcomers took the room
+                _crewToReturn = 0;
+            }
+
             foreach (var node in _nodes)
             {
                 StepFactory(_byNode[node], dt);
@@ -197,6 +205,12 @@ namespace Mothership.Sim
 
             foreach (var node in gone)
             {
+                var removed = _byNode[node];
+                if (removed.Building)
+                {
+                    _crewToReturn += removed.Queue[0].Crew; // the ship in the works (or finished and waiting) is lost, its crew is not
+                }
+
                 _byNode.Remove(node);
             }
 
