@@ -42,6 +42,7 @@ namespace Mothership.Sim
             Enemies = new Enemies(this, config);
             Construction = new Construction(tree, config);
             Production = new Production(this);
+            Shots = new Shots(this, config);
             SyncTree(); // bays and facilities are known before the first step
         }
 
@@ -51,6 +52,7 @@ namespace Mothership.Sim
         public Hub Hub { get; }
         public Fleet Fleet { get; }
         public Enemies Enemies { get; }
+        public Shots Shots { get; }
         public Construction Construction { get; }
         public Production Production { get; }
         public long Tick { get; private set; }
@@ -130,6 +132,7 @@ namespace Mothership.Sim
             Hub.StepShips();
             Fleet.StepShips();
             Enemies.Step();
+            Shots.Step();
             Construction.Step(StepSeconds); // a site built now switches on at the next step's sync
             Production.Step(StepSeconds);
             Tick++;
@@ -145,6 +148,7 @@ namespace Mothership.Sim
             _treeVersion = Tree.Version;
             Clearance = Tree.Extent() + _config.ClearanceMargin;
             Footprint = Mothership.Sim.Footprint.Of(Tree, _config.SkirtMargin);
+            Shots?.HullChanged(Tree);
             Facilities.Sync(Tree, _releasedFacility);
             Bays.Sync(Tree, _releasedOutside, _releasedInside);
             Hub.TreeChanged();
