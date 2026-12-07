@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace Mothership.Sim
 {
-    /// <summary>The mothership's hull HP and the list of bodies destroyed during the last step.</summary>
+    /// <summary>The mothership's hull HP, the list of bodies destroyed during the last step, and the wrecks they leave.</summary>
     public sealed partial class World
     {
         private readonly List<Destruction> _destroyed = new List<Destruction>();
@@ -39,7 +39,20 @@ namespace Mothership.Sim
             return true;
         }
 
-        internal void ReportDestroyed(Destruction destruction) => _destroyed.Add(destruction);
+        /// <summary>Records a destruction; a player or enemy ship leaves a wreck.</summary>
+        internal void ReportDestroyed(Destruction destruction)
+        {
+            _destroyed.Add(destruction);
+            switch (destruction.Kind)
+            {
+                case BodyKind.Player:
+                    Wrecks.Add(BodyKind.Player, Fleet.ClassOf(destruction.Index), destruction.Position, Fleet.HeadingOf(destruction.Index));
+                    break;
+                case BodyKind.Enemy:
+                    Wrecks.Add(BodyKind.Enemy, Enemies.ClassOf(destruction.Index), destruction.Position, Enemies.HeadingOf(destruction.Index));
+                    break;
+            }
+        }
 
         internal static void RequireDamage(float amount)
         {

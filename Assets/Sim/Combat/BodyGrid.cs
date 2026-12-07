@@ -57,6 +57,15 @@ namespace Mothership.Sim
                 }
             }
 
+            var wrecks = world.Wrecks;
+            for (var wreck = 0; wreck < wrecks.Count; wreck++)
+            {
+                if (wrecks.IsAlive(wreck))
+                {
+                    Add(new BodyRef(BodyKind.Wreck, wreck), wrecks.Positions[wreck], Shots.Radius(wrecks.SizeOf(wreck)));
+                }
+            }
+
             var hub = world.Hub;
             for (var ship = 0; ship < hub.Count; ship++)
             {

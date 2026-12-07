@@ -85,6 +85,15 @@ namespace Mothership.Sim
         public float StandoffShare = 0.6f;
         public float RetargetSeconds = 0.5f;
 
+        /// <summary>Wrecks (M6): their HP as a share of the ship's, the drone-seconds to clear one by size, how near the
+        /// hull drones clear them, and how many exist at most.</summary>
+        public float WreckHpShare = 0.25f;
+        public float WreckClearSmall = 10f;
+        public float WreckClearMedium = 30f;
+        public float WreckClearLarge = 60f;
+        public float WreckClearRange = 300f;
+        public int MaxWrecks = 200;
+
         /// <summary>Enemy ships at most (the spawn tool stops here).</summary>
         public int MaxEnemies = 100;
 
@@ -119,6 +128,8 @@ namespace Mothership.Sim
             Require(CivilianHpSmall > 0f && CivilianHpMedium > 0f && CivilianHpLarge > 0f && MothershipHp > 0f, "HP must be positive.");
             Require(AggressiveSight > 0f && DefensiveChase >= 0f && StandoffShare > 0f && StandoffShare <= 1f && RetargetSeconds > 0f,
                 "Stance settings are out of range.");
+            Require(WreckHpShare > 0f && WreckClearSmall > 0f && WreckClearMedium > 0f && WreckClearLarge > 0f
+                && WreckClearRange >= 0f && MaxWrecks >= 0, "Wreck settings are out of range.");
             Require(PointMinRadius > 0f && PointMinRadius <= PointMaxRadius, "Point radii must be ordered.");
         }
 

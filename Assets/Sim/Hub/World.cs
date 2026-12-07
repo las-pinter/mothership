@@ -40,7 +40,8 @@ namespace Mothership.Sim
             Hub = new Hub(this, config);
             Fleet = new Fleet(this, config);
             Enemies = new Enemies(this, config);
-            Construction = new Construction(tree, config);
+            Wrecks = new Wrecks(this, config);
+            Construction = new Construction(tree, config) { World = this };
             Production = new Production(this);
             Shots = new Shots(this, config);
             Gunnery = new Gunnery(this, config);
@@ -55,6 +56,7 @@ namespace Mothership.Sim
         public Enemies Enemies { get; }
         public Shots Shots { get; }
         public Gunnery Gunnery { get; }
+        public Wrecks Wrecks { get; }
 
         /// <summary>The mothership's part boxes, for hits and lines of fire.</summary>
         internal HullShape Hull { get; } = new HullShape();
@@ -156,6 +158,7 @@ namespace Mothership.Sim
             Footprint = Mothership.Sim.Footprint.Of(Tree, _config.SkirtMargin);
             Hull.Take(Tree);
             Gunnery?.HullChanged();
+            Wrecks?.HullChanged();
             Facilities.Sync(Tree, _releasedFacility);
             Bays.Sync(Tree, _releasedOutside, _releasedInside);
             Hub.TreeChanged();

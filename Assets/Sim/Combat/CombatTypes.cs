@@ -10,6 +10,9 @@ namespace Mothership.Sim
         Civilian,
         Mothership,
         Enemy,
+
+        /// <summary>A wreck (hit by shots; never destroyed as a ship).</summary>
+        Wreck,
     }
 
     /// <summary>A body destroyed during the last step: what, which one (its number in its kind), and where.</summary>

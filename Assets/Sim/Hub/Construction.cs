@@ -17,7 +17,9 @@ namespace Mothership.Sim
     /// that has fewer than the per-site maximum of drones, flies to it, adds work each step until it is built, then
     /// takes the next site or flies home. Drones never cross the ship: they climb straight up (out of the hatch on
     /// top of the hull), fly level at a cruise height above the tallest part, and drop straight down onto the site;
-    /// the same way back. They need no fuel.
+    /// the same way back. They need no fuel. When no site needs them, drones clear wrecks within
+    /// <see cref="HubConfig.WreckClearRange"/> of the hull, in wreck number order, the same way; a drone on a wreck
+    /// finishes it before it takes a new site.
     /// </summary>
     public sealed class Construction
     {
@@ -34,6 +36,7 @@ namespace Mothership.Sim
         private readonly DroneState[] _state;
         private readonly int[] _site;
         private readonly int[] _place; // 0..MaxDronesPerSite-1: where around the site the drone works
+        private readonly int[] _wreck;
         private int _treeVersion = -1;
         private float _cruise;
         private Vector3 _hatch;
@@ -48,13 +51,18 @@ namespace Mothership.Sim
             _state = new DroneState[count];
             _site = new int[count];
             _place = new int[count];
+            _wreck = new int[count];
             for (var i = 0; i < count; i++)
             {
                 _site[i] = -1;
+                _wreck[i] = -1;
             }
         }
 
         public int Count => _state.Length;
+
+        /// <summary>The world whose wrecks the drones clear (set by the world that owns this construction).</summary>
+        internal World World { get; set; }
 
         /// <summary>Seconds since a drone last left or entered the hull; infinity before the first.</summary>
         public float SecondsSinceHatch { get; private set; } = float.PositiveInfinity;
@@ -92,6 +100,22 @@ namespace Mothership.Sim
         /// <summary>The site a drone flies to or works on, or -1.</summary>
         public int SiteOf(int drone) => _site[drone];
 
+        /// <summary>A wreck is gone (-1: all of them): drones on it fly home or to their next job.</summary>
+        internal void DropWrecks(int wreck)
+        {
+            for (var i = 0; i < _wreck.Length; i++)
+            {
+                if (_wreck[i] >= 0 && (wreck < 0 || _wreck[i] == wreck))
+                {
+                    _wreck[i] = -1;
+                    _state[i] = DroneState.Returning;
+                }
+            }
+        }
+
+        /// <summary>The wreck a drone flies to or clears, or -1.</summary>
+        public int WreckOf(int drone) => _wreck[drone];
+
         /// <summary>Drones assigned to a site (flying to it or working on it).</summary>
         public int DronesOn(int site)
         {
@@ -119,7 +143,7 @@ namespace Mothership.Sim
                     _state[i] = DroneState.Returning;
                 }
 
-                if (_site[i] < 0 && _state[i] != DroneState.Outbound)
+                if (_site[i] < 0 && _wreck[i] < 0 && _state[i] != DroneState.Outbound)
                 {
                     Assign(i);
                 }
@@ -127,14 +151,23 @@ namespace Mothership.Sim
                 switch (_state[i])
                 {
                     case DroneState.Outbound:
-                        if (Fly(i, WorkPoint(_site[i], _place[i]), dt))
+                        var target = _wreck[i] >= 0 ? WreckPoint(_wreck[i], _place[i]) : WorkPoint(_site[i], _place[i]);
+                        if (Fly(i, target, dt))
                         {
                             _state[i] = DroneState.Working;
                         }
 
                         break;
                     case DroneState.Working:
-                        _tree.AddWork(_site[i], _config.DroneWorkRate * dt);
+                        if (_wreck[i] >= 0)
+                        {
+                            World.Wrecks.AddWork(_wreck[i], _config.DroneWorkRate * dt);
+                        }
+                        else
+                        {
+                            _tree.AddWork(_site[i], _config.DroneWorkRate * dt);
+                        }
+
                         break;
                     case DroneState.Returning:
                         if (Fly(i, Home, dt))
@@ -176,6 +209,68 @@ namespace Mothership.Sim
                 _state[drone] = DroneState.Outbound;
                 return;
             }
+
+            AssignWreck(drone);
+        }
+
+        /// <summary>No site needs the drone: the first wreck near the hull with a free place.</summary>
+        private void AssignWreck(int drone)
+        {
+            var wrecks = World.Wrecks;
+            if (wrecks.Alive == 0 || World.Lost)
+            {
+                return;
+            }
+
+            for (var wreck = 0; wreck < wrecks.Count; wreck++)
+            {
+                if (!wrecks.IsAlive(wreck) || !wrecks.NearHull(wreck))
+                {
+                    continue;
+                }
+
+                var place = FreeWreckPlace(wreck);
+                if (place < 0)
+                {
+                    continue;
+                }
+
+                if (_state[drone] == DroneState.Home)
+                {
+                    SecondsSinceHatch = 0f;
+                }
+
+                _wreck[drone] = wreck;
+                _place[drone] = place;
+                _state[drone] = DroneState.Outbound;
+                return;
+            }
+        }
+
+        private int FreeWreckPlace(int wreck)
+        {
+            for (var place = 0; place < _config.MaxDronesPerSite; place++)
+            {
+                var taken = false;
+                for (var i = 0; i < _wreck.Length && !taken; i++)
+                {
+                    taken = _wreck[i] == wreck && _place[i] == place;
+                }
+
+                if (!taken)
+                {
+                    return place;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>Above the wreck, drones side by side along the world X axis.</summary>
+        private Vector3 WreckPoint(int wreck, int place)
+        {
+            var offset = (place - (_config.MaxDronesPerSite - 1) * 0.5f) * WorkPointSpacing;
+            return World.Wrecks.Positions[wreck] + new Vector3(offset, WorkPointHeight, 0f);
         }
 
         private int FreePlace(int site)

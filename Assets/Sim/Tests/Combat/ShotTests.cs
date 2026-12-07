@@ -211,6 +211,7 @@ namespace Mothership.Sim.Tests.Combat
             var (_, world) = Setup();
             var ship = world.Enemies.Spawn(Fighter(), 1, Far + new Vector3(200f, 0f, 0f))[0];
             world.Enemies.Damage(ship, 1000f);
+            world.Wrecks.Clear(); // the ship, not its wreck (wrecks stop shots: WreckTests)
             world.Shots.Fire(new BodyRef(BodyKind.Player, 0), Far, Vector3.UnitX, Gun);
             Run(world, 0.5f);
             Assert.That(world.Shots.Count, Is.EqualTo(1), "it flies through");
