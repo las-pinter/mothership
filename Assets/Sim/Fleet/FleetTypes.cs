@@ -74,6 +74,9 @@ namespace Mothership.Sim
         Guard,
         Mine,
         Refuel,
+
+        /// <summary>A tanker on its way to collect a dry pod.</summary>
+        Collect,
     }
 
     public enum OrderKind : byte
@@ -105,5 +108,8 @@ namespace Mothership.Sim
 
         /// <summary>A right click on an enemy: armed ships outside fight it, whatever their stance.</summary>
         Attack,
+
+        /// <summary>A right click on a dry pod: tankers collect it.</summary>
+        Collect,
     }
 }

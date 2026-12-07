@@ -134,9 +134,9 @@ namespace Mothership.Sim
         public void Order(OrderKind kind, IReadOnlyList<int> ships, Vector3 point = default)
         {
             if (kind == OrderKind.Formation || kind == OrderKind.Patrol || kind == OrderKind.OnShip
-                || kind == OrderKind.Stance || kind == OrderKind.Attack)
+                || kind == OrderKind.Stance || kind == OrderKind.Attack || kind == OrderKind.Collect)
             {
-                throw new ArgumentException($"{kind} needs its own method (SetFormation, Patrol, OrderOnShip, SetStance, Attack).", nameof(kind));
+                throw new ArgumentException($"{kind} needs its own method (SetFormation, Patrol, OrderOnShip, SetStance, Attack, Collect).", nameof(kind));
             }
 
             Queue(new PendingOrder { Kind = kind, Point = point }, ships);
@@ -241,6 +241,13 @@ namespace Mothership.Sim
                         foreach (var ship in order.Ships)
                         {
                             ApplyAttack(ship, order.Target);
+                        }
+
+                        break;
+                    case OrderKind.Collect:
+                        foreach (var ship in order.Ships)
+                        {
+                            ApplyCollect(ship, order.Target);
                         }
 
                         break;

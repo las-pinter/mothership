@@ -28,7 +28,8 @@ namespace Mothership.Sim
     /// pod launches where it died. Player pods fly to the nearest bay and their crew rejoin the population; dry ones
     /// wait for a maintenance ship. Enemy pods fly away from the mothership until dry. A destroyed civilian always
     /// launches a civilian pod: decoration that flies home, never runs dry and cannot be hit. Player and enemy pods
-    /// can be shot down, losing their crew. Pods use no bay slots. Numbers: <see cref="HubConfig"/>.
+    /// can be shot down, losing their crew. A tanker collects a dry player or enemy pod: a player pod's crew rejoin
+    /// the population, an enemy pod's crew become captured crew. Pods use no bay slots. Numbers: <see cref="HubConfig"/>.
     /// </summary>
     public sealed class Pods
     {
@@ -45,6 +46,7 @@ namespace Mothership.Sim
         private readonly float[] _hp;
         private readonly float[] _fuel;
         private readonly int[] _rescuer;
+        private readonly int[] _collector;
         private readonly FlightPath[] _route;
         private int _gone;
 
@@ -63,6 +65,7 @@ namespace Mothership.Sim
             _hp = new float[capacity];
             _fuel = new float[capacity];
             _rescuer = new int[capacity];
+            _collector = new int[capacity];
             _route = new FlightPath[capacity];
         }
 
@@ -84,6 +87,15 @@ namespace Mothership.Sim
         public float FuelOf(int pod) => _fuel[pod];
 
         public bool IsVisible(int pod) => _state[pod] != PodState.Gone;
+
+        /// <summary>Crew of dry enemy pods collected by tankers.</summary>
+        public int CapturedCrew { get; private set; }
+
+        /// <summary>The maintenance ship id on its way to this stranded pod, or -1.</summary>
+        public int RescuerOf(int pod) => _rescuer[pod];
+
+        /// <summary>The tanker (fleet ship number) on its way to collect this pod, or -1.</summary>
+        public int CollectorOf(int pod) => _collector[pod];
 
         /// <summary>The pod's id as a maintenance target (from the world's pod base up).</summary>
         internal int TargetId(int pod) => _world.PodBase + pod;
@@ -132,6 +144,7 @@ namespace Mothership.Sim
             _hp[pod] = _config.PodHp;
             _fuel[pod] = 1f;
             _rescuer[pod] = -1;
+            _collector[pod] = -1;
             _state[pod] = PodState.Flying;
             Positions[pod] = PreviousPositions[pod] = at;
             PlanFlight(pod);
@@ -223,8 +236,61 @@ namespace Mothership.Sim
             }
         }
 
-        /// <summary>A stranded player pod that no maintenance ship serves yet.</summary>
-        internal bool NeedsRescue(int pod) => _state[pod] == PodState.Stranded && _side[pod] == PodSide.Player && _rescuer[pod] < 0;
+        /// <summary>A stranded player pod that no maintenance ship or tanker serves yet.</summary>
+        internal bool NeedsRescue(int pod) =>
+            _state[pod] == PodState.Stranded && _side[pod] == PodSide.Player && _rescuer[pod] < 0 && _collector[pod] < 0;
+
+        /// <summary>A dry player or enemy pod that no tanker collects yet. A tanker on an order may also take one a
+        /// maintenance ship is on its way to (that ship then turns back); an idle one leaves it.</summary>
+        internal bool CanCollect(int pod, bool ordered) =>
+            pod >= 0 && pod < Count && _state[pod] == PodState.Stranded && _side[pod] != PodSide.Civilian
+            && _collector[pod] < 0 && (ordered || _rescuer[pod] < 0);
+
+        /// <summary>Any pod an idle tanker could collect.</summary>
+        internal bool AnyToCollect()
+        {
+            for (var pod = 0; pod < Count; pod++)
+            {
+                if (CanCollect(pod, ordered: false))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal void SetCollector(int pod, int tanker) => _collector[pod] = tanker;
+
+        internal void ClearCollector(int pod, int tanker)
+        {
+            if (pod >= 0 && pod < Count && _collector[pod] == tanker)
+            {
+                _collector[pod] = -1;
+            }
+        }
+
+        /// <summary>The tanker reached its dry pod and takes the crew aboard: a player pod's crew rejoin the population,
+        /// an enemy pod's crew are captured. False when the pod is no longer this tanker's to collect.</summary>
+        internal bool Collected(int pod, int tanker)
+        {
+            if (pod < 0 || pod >= Count || _collector[pod] != tanker || _state[pod] != PodState.Stranded)
+            {
+                return false;
+            }
+
+            if (_side[pod] == PodSide.Player)
+            {
+                _world.Hub.ReturnCrew(_crew[pod]);
+            }
+            else
+            {
+                CapturedCrew += _crew[pod];
+            }
+
+            Remove(pod);
+            return true;
+        }
 
         internal void SetRescuer(int pod, int maintenanceId) => _rescuer[pod] = maintenanceId;
 
@@ -302,6 +368,7 @@ namespace Mothership.Sim
         {
             _state[pod] = PodState.Gone;
             _gone++;
+            _collector[pod] = -1; // its tanker sees this and gives up
             if (_rescuer[pod] >= 0)
             {
                 _rescuer[pod] = -1;

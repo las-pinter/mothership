@@ -1,16 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace Mothership.Sim
 {
-    /// <summary>Tankers: refuel a ship from the fuel cargo, help stranded player ships nearby on their own, and
-    /// refill an empty hold at a Fuel Depot.</summary>
+    /// <summary>Tankers: refuel a ship from the fuel cargo, help stranded player ships nearby on their own, refill an
+    /// empty hold at a Fuel Depot, and collect dry pods (on a Collect order, or on their own within 2 km).</summary>
     public sealed partial class Fleet
     {
         /// <summary>Tankers pump when this close to their target.</summary>
         private const float PumpRange = 40f;
 
-        /// <summary>An idle tanker helps stranded player ships up to this far away on its own.</summary>
+        /// <summary>An idle tanker helps stranded player ships and collects dry pods up to this far away on its own.</summary>
         private const float AssistRange = 2000f;
 
         /// <summary>Pumps fuel into the target at one tank per pump time, until it is full or the cargo is out.</summary>
@@ -52,11 +53,14 @@ namespace Mothership.Sim
             }
         }
 
-        /// <summary>An idle tanker with fuel in its hold helps the nearest stranded player ship within 2 km that no
-        /// other tanker or maintenance ship serves.</summary>
+        /// <summary>An idle tanker helps the nearest stranded player ship within 2 km that no other tanker or
+        /// maintenance ship serves, if it has fuel in its hold; else it collects the nearest dry pod within 2 km that
+        /// nobody serves.</summary>
         private void AutoAssist()
         {
-            if (CountState(PlayerShipState.Stranded) == 0)
+            var ships = CountState(PlayerShipState.Stranded) > 0;
+            var pods = _world.Pods.AnyToCollect();
+            if (!ships && !pods)
             {
                 return;
             }
@@ -64,34 +68,130 @@ namespace Mothership.Sim
             for (var ship = 0; ship < Count; ship++)
             {
                 if (_class[ship].Role != ShipRole.Tanker || _state[ship] != PlayerShipState.Idle
-                    || _mission[ship] != ShipMission.None || _wantsDock[ship] || _fuelCargo[ship] <= 1e-4f)
+                    || _mission[ship] != ShipMission.None || _wantsDock[ship])
                 {
                     continue;
                 }
 
-                var best = -1;
-                var bestDistance = AssistRange;
-                for (var other = 0; other < Count; other++)
+                if (ships && _fuelCargo[ship] > 1e-4f && AssistShip(ship))
                 {
-                    if (!NeedsRescue(other))
-                    {
-                        continue;
-                    }
-
-                    var d = Vector3.Distance(Positions[ship], Positions[other]);
-                    if (d <= bestDistance)
-                    {
-                        bestDistance = d;
-                        best = other;
-                    }
+                    continue;
                 }
 
-                if (best >= 0)
+                if (pods)
                 {
-                    BeginMission(ship, ShipMission.Refuel);
-                    _target[ship] = best;
-                    StartMission(ship);
+                    CollectNearestPod(ship);
                 }
+            }
+        }
+
+        private bool AssistShip(int ship)
+        {
+            var best = -1;
+            var bestDistance = AssistRange;
+            for (var other = 0; other < Count; other++)
+            {
+                if (!NeedsRescue(other))
+                {
+                    continue;
+                }
+
+                var d = Vector3.Distance(Positions[ship], Positions[other]);
+                if (d <= bestDistance)
+                {
+                    bestDistance = d;
+                    best = other;
+                }
+            }
+
+            if (best < 0)
+            {
+                return false;
+            }
+
+            BeginMission(ship, ShipMission.Refuel);
+            _target[ship] = best;
+            StartMission(ship);
+            return true;
+        }
+
+        private void CollectNearestPod(int ship)
+        {
+            var pods = _world.Pods;
+            var best = -1;
+            var bestDistance = AssistRange;
+            for (var pod = 0; pod < pods.Count; pod++)
+            {
+                if (!pods.CanCollect(pod, ordered: false))
+                {
+                    continue;
+                }
+
+                var d = Vector3.Distance(Positions[ship], pods.Positions[pod]);
+                if (d <= bestDistance)
+                {
+                    bestDistance = d;
+                    best = pod;
+                }
+            }
+
+            if (best >= 0)
+            {
+                BeginCollect(ship, best);
+                StartMission(ship);
+            }
+        }
+
+        /// <summary>Queues a collect order: tankers among the ships fly to the dry pod and take its crew aboard (a
+        /// docked tanker launches first). Other ships, a pod still flying, and a pod another tanker collects are
+        /// ignored.</summary>
+        public void Collect(IReadOnlyList<int> ships, int pod)
+        {
+            if (pod < 0 || pod >= _world.Pods.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pod), pod, "No such pod.");
+            }
+
+            Queue(new PendingOrder { Kind = OrderKind.Collect, Target = pod }, ships);
+        }
+
+        private void ApplyCollect(int ship, int pod)
+        {
+            if (!CanTakeOrders(ship) || _class[ship].Role != ShipRole.Tanker || !_world.Pods.CanCollect(pod, ordered: true))
+            {
+                return;
+            }
+
+            BeginCollect(ship, pod);
+            Launch(ship);
+        }
+
+        private void BeginCollect(int ship, int pod)
+        {
+            BeginMission(ship, ShipMission.Collect);
+            _target[ship] = pod;
+            _world.Pods.SetCollector(pod, ship);
+        }
+
+        /// <summary>Closes in on the pod and takes it aboard within pump range. A pod that is gone, flying again or
+        /// another tanker's ends the job.</summary>
+        private void StepCollect(int ship)
+        {
+            var pods = _world.Pods;
+            var pod = _target[ship];
+            if (pods.CollectorOf(pod) != ship || pods.StateOf(pod) != PodState.Stranded)
+            {
+                ClearMission(ship);
+                _state[ship] = PlayerShipState.Idle;
+                return;
+            }
+
+            Pursue(ship, pods.Positions[pod]);
+            if (Vector3.Distance(Positions[ship], pods.Positions[pod]) <= PumpRange)
+            {
+                pods.Collected(pod, ship);
+                ClearMission(ship);
+                _state[ship] = PlayerShipState.Idle;
             }
         }
 

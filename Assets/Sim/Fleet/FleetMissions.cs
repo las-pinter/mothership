@@ -4,8 +4,8 @@ using System.Numerics;
 
 namespace Mothership.Sim
 {
-    /// <summary>Standing orders: patrol, escort, guard, mining and tanker refuelling (details of the last two in
-    /// FleetMining.cs and FleetTanker.cs). A ship keeps its mission until a move or dock order, or until it strands.
+    /// <summary>Standing orders: patrol, escort, guard, mining, tanker refuelling and pod collection (details of the
+    /// last three in FleetMining.cs and FleetTanker.cs). A ship keeps its mission until a move or dock order, or until it strands.
     /// A mission given to a ship inside starts after launch.</summary>
     public sealed partial class Fleet
     {
@@ -35,6 +35,9 @@ namespace Mothership.Sim
         /// <summary>The ship an escort or tanker works for, or -1.</summary>
         public int TargetOf(int ship) =>
             _mission[ship] == ShipMission.Escort || _mission[ship] == ShipMission.Refuel ? _target[ship] : -1;
+
+        /// <summary>The pod a tanker is on its way to collect, or -1.</summary>
+        public int PodTargetOf(int ship) => _mission[ship] == ShipMission.Collect ? _target[ship] : -1;
 
         public int CargoOf(int ship) => _cargo[ship];
 
@@ -290,6 +293,11 @@ namespace Mothership.Sim
                 _world.Facilities.Cancel(RegistryId(ship));
             }
 
+            if (_mission[ship] == ShipMission.Collect)
+            {
+                _world.Pods.ClearCollector(_target[ship], ship);
+            }
+
             _mission[ship] = ShipMission.None;
             _trip[ship] = TripNone;
             if (_state[ship] == PlayerShipState.Following || _state[ship] == PlayerShipState.Pumping
@@ -317,6 +325,7 @@ namespace Mothership.Sim
                     break;
                 case ShipMission.Escort:
                 case ShipMission.Refuel:
+                case ShipMission.Collect:
                     _state[ship] = PlayerShipState.Following;
                     _routeGoal[ship] = new Vector3(float.NaN);
                     break;
@@ -413,6 +422,10 @@ namespace Mothership.Sim
                 case ShipMission.Guard:
                     _angle[ship] += _angularSpeed[ship] * _dt;
                     Pursue(ship, GuardPoint(ship));
+                    break;
+
+                case ShipMission.Collect:
+                    StepCollect(ship);
                     break;
 
                 case ShipMission.Escort:
