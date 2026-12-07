@@ -13,7 +13,8 @@ namespace Mothership.Game.Sandbox
     /// a faint dotted line to where a ship is heading, for ships just ordered while selected (until deselected)
     /// and for the ship under the mouse; the patrol line while waypoints are entered; the fleet panel with the docked
     /// ships per class; the Production panel (<see cref="ProductionPanel"/>); the Enemies panel
-    /// (<see cref="EnemiesPanel"/>); the selection panel with a fuel bar per ship and the stance buttons; and, once the
+    /// (<see cref="EnemiesPanel"/>); the selection panel with a fuel bar per ship, the stance buttons and a stats line
+    /// (<see cref="ShipStats"/>); HP bars and the hover tooltip (<see cref="StatsOverlay"/>); and, once the
     /// mothership is destroyed, the "Mothership lost" screen with Restart. Clicks on a panel are not world clicks.
     /// </summary>
     public sealed class SandboxPanels : MonoBehaviour
@@ -56,6 +57,20 @@ namespace Mothership.Game.Sandbox
 
         private Fleet Fleet => _game.World.Fleet;
 
+        /// <summary>HP bars over damaged ships and the hover tooltip.</summary>
+        public StatsOverlay Stats { get; private set; }
+
+        /// <summary>The stats line of the selection panel: the full stats of one ship, or the counts and total HP of a
+        /// group; null without a selection.</summary>
+        public string SelectionStats
+        {
+            get
+            {
+                var ships = _commands.Selection.Ships;
+                return ships.Count == 0 ? null : ships.Count == 1 ? ShipStats.One(Fleet, ships[0]) : ShipStats.Group(Fleet, ships);
+            }
+        }
+
         public void Init(SandboxGame game, ShipBuilder builder, FleetCommands commands, UnityEngine.Camera view)
         {
             _game = game;
@@ -64,6 +79,7 @@ namespace Mothership.Game.Sandbox
             _view = view;
             _production = new ProductionPanel(game);
             _enemies = new EnemiesPanel(game);
+            Stats = new StatsOverlay(game.World, view);
             if (commands != null)
             {
                 commands.Enemies = _enemies;
@@ -164,6 +180,7 @@ namespace Mothership.Game.Sandbox
                 }
             }
 
+            rows += rows > 0 ? 1 : 0; // the stats line
             _selectionPanel = command && rows > 0
                 ? new Rect(10, Screen.height - 64 - rows * SelectionRowHeight, Mathf.Min(Screen.width - 20, 900), 14 + rows * SelectionRowHeight)
                 : Rect.zero;
@@ -229,6 +246,10 @@ namespace Mothership.Game.Sandbox
             {
                 LostScreen();
             }
+            else if (!_builder.BuildMode)
+            {
+                Stats.Draw(Event.current.mousePosition); // last, so the tooltip lies over the panels
+            }
         }
 
         /// <summary>Shown once the mothership is destroyed: the game is lost; Restart starts the sandbox over.</summary>
@@ -258,7 +279,8 @@ namespace Mothership.Game.Sandbox
                 $"stranded {hub.CountState(CivilianState.Stranded)}   maintenance {hub.MaintenanceCount}");
             GUILayout.Label(
                 $"Player ships {Fleet.Alive}/{Fleet.Capacity}   docked {Fleet.CountState(PlayerShipState.Docked)}   " +
-                $"stranded {Fleet.CountState(PlayerShipState.Stranded)}   Captured crew {_game.World.Pods.CapturedCrew}" +
+                $"stranded {Fleet.CountState(PlayerShipState.Stranded)}   Captured crew {_game.World.Pods.CapturedCrew}   " +
+                $"Mothership HP {Mathf.CeilToInt(_game.World.MothershipHp)}/{Mathf.CeilToInt(_game.World.MothershipMaxHp)}" +
                 (hub.Bays.Any(SizeClass.Small, utility: true) ? "" : "   No Launch Bay: no rescue, no player ships."));
 
             GUILayout.BeginHorizontal();
@@ -393,6 +415,8 @@ namespace Mothership.Game.Sandbox
 
                 y += rowHeight;
             }
+
+            GUI.Label(new Rect(panel.x + 8, y, panel.width - 16, rowHeight), SelectionStats);
         }
 
         private void DrawMarkers()

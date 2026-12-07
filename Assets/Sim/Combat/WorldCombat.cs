@@ -12,6 +12,9 @@ namespace Mothership.Sim
         /// <summary>The mothership's hull HP; at zero it is destroyed and the game is lost.</summary>
         public float MothershipHp { get; private set; }
 
+        /// <summary>The mothership's hull HP when undamaged.</summary>
+        public float MothershipMaxHp => _config.MothershipHp;
+
         /// <summary>The mothership is destroyed.</summary>
         public bool Lost { get; private set; }
 

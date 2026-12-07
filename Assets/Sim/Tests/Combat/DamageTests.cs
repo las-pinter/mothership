@@ -298,6 +298,7 @@ namespace Mothership.Sim.Tests.Combat
             var (_, world) = Setup();
             Assert.That(world.MothershipHp, Is.EqualTo(new HubConfig().MothershipHp));
             Assert.That(world.DamageMothership(new HubConfig().MothershipHp - 1f), Is.False);
+            Assert.That(world.MothershipMaxHp, Is.EqualTo(new HubConfig().MothershipHp), "the max stays");
             Assert.That(world.Lost, Is.False);
             Assert.That(world.DamageMothership(5f), Is.True);
             Assert.That(world.Lost, Is.True);
