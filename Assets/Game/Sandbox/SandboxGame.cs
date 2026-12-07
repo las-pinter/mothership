@@ -111,6 +111,18 @@ namespace Mothership.Game.Sandbox
             }
         }
 
+        /// <summary>Starts over: reloads this scene, with a fresh sim. In the Editor this works without the scene being
+        /// in the build settings; a player build would need it listed there.</summary>
+        public void Restart()
+        {
+#if UNITY_EDITOR
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(gameObject.scene.path,
+                new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+#else
+            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.path);
+#endif
+        }
+
         /// <summary>Runs the sim forward immediately, for tests.</summary>
         public void Advance(int steps)
         {

@@ -210,6 +210,32 @@ namespace Mothership.Game.Tests
             Object.Destroy(settings);
         }
 
+        [UnityTest]
+        public IEnumerator TheLostScreen_ShowsWhenTheMothershipIsDestroyed_AndRestartStartsOver()
+        {
+            yield return null;
+            Assert.That(_panels.ShowsLostScreen, Is.False);
+            Assert.That(_game.World.DamageMothership(1e9f), Is.True);
+            yield return null;
+            Assert.That(_panels.ShowsLostScreen, Is.True);
+
+            var old = _game;
+            _game.Restart();
+            for (var i = 0; i < 10 && (Object.FindAnyObjectByType<SandboxGame>() == null || Object.FindAnyObjectByType<SandboxGame>() == old); i++)
+            {
+                yield return null;
+            }
+
+            yield return null; // its Start runs
+            var fresh = Object.FindAnyObjectByType<SandboxGame>();
+            Assert.That(old == null, Is.True, "the old sandbox was destroyed by the reload");
+            Assert.That(fresh != null, Is.True, "a fresh sandbox was loaded");
+            Assert.That(fresh.World.Lost, Is.False);
+            Assert.That(fresh.World.MothershipHp, Is.GreaterThan(0f));
+            yield return null;
+            Assert.That(fresh.Panels.ShowsLostScreen, Is.False);
+        }
+
         [Test]
         public void HubSettings_PassTheThreatNumbersToTheSim()
         {

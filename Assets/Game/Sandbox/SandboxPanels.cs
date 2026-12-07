@@ -13,8 +13,8 @@ namespace Mothership.Game.Sandbox
     /// a faint dotted line to where a ship is heading, for ships just ordered while selected (until deselected)
     /// and for the ship under the mouse; the patrol line while waypoints are entered; the fleet panel with the docked
     /// ships per class; the Production panel (<see cref="ProductionPanel"/>); the Enemies panel
-    /// (<see cref="EnemiesPanel"/>); and the selection panel with a fuel bar per ship. Clicks on a panel are not world
-    /// clicks.
+    /// (<see cref="EnemiesPanel"/>); the selection panel with a fuel bar per ship and the stance buttons; and, once the
+    /// mothership is destroyed, the "Mothership lost" screen with Restart. Clicks on a panel are not world clicks.
     /// </summary>
     public sealed class SandboxPanels : MonoBehaviour
     {
@@ -44,6 +44,7 @@ namespace Mothership.Game.Sandbox
         private Rect _selectionPanel;
         private Rect _productionPanel;
         private Rect _enemiesPanel;
+        private Rect _lostScreen;
         private ProductionPanel _production;
         private EnemiesPanel _enemies;
         private SandboxGame _game;
@@ -177,7 +178,8 @@ namespace Mothership.Game.Sandbox
                 _enemies.Placing = false;
             }
 
-            _builder.BlockedRects = new[] { _bar, _fleetPanel, _productionPanel, _selectionPanel, _enemiesPanel, ExtraPanel };
+            _lostScreen = _game.World.Lost ? new Rect(Screen.width / 2f - 160f, Screen.height / 2f - 60f, 320f, 120f) : Rect.zero;
+            _builder.BlockedRects = new[] { _bar, _fleetPanel, _productionPanel, _selectionPanel, _enemiesPanel, _lostScreen, ExtraPanel };
         }
 
         private void Update()
@@ -222,6 +224,28 @@ namespace Mothership.Game.Sandbox
             {
                 SelectionPanel();
             }
+
+            if (_lostScreen.width > 0f)
+            {
+                LostScreen();
+            }
+        }
+
+        /// <summary>Shown once the mothership is destroyed: the game is lost; Restart starts the sandbox over.</summary>
+        public bool ShowsLostScreen => _lostScreen.width > 0f;
+
+        private void LostScreen()
+        {
+            GUILayout.BeginArea(_lostScreen, GUI.skin.box);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("Mothership lost");
+            if (GUILayout.Button("Restart", GUILayout.Height(30)))
+            {
+                _game.Restart();
+            }
+
+            GUILayout.FlexibleSpace();
+            GUILayout.EndArea();
         }
 
         private void TopBar()
