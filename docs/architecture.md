@@ -63,7 +63,7 @@ scripts/            build/test helpers (test.sh runs all Unity tests in batchmod
 | Position | Plane coordinates plus a height clamped to the slab band; pathing is 2D, height is set by the sim |
 | Hull | Data: faction, class, snap points, base stats |
 | Part | Data: slot kind it fits, size, its own snap points, facilities, gadgets, build time |
-| Snap point | Position, orientation, size and kind (part, weapon, utility, hybrid) on a hull or part |
+| Snap point | Position, orientation, size and kind (part, hardpoint, utility, hybrid) on a hull or part |
 | Ship | Hull + part tree; has hull HP, fuel, cargo, orders, owner side. Mothership, frigate and enemies are all ships |
 | Facility | Provided by a part: dock, drop-off, refuel, maintenance dock, factory platform; has a queue and capacity; Dock Arms have a door (`FacilityRegistry.IsDoorOpen`) |
 | Launch bay | On a hull or part: class (civilian, military/utility), slots by size, a launch pose, a door; ships launch and land through it (`BayRegistry`) |

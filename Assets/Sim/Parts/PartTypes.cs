@@ -4,7 +4,7 @@ namespace Mothership.Sim
     public enum SlotKind
     {
         Part,
-        Weapon,
+        Hardpoint,
         Utility,
         Hybrid,
     }
@@ -42,7 +42,7 @@ namespace Mothership.Sim
             switch (slotKind)
             {
                 case SlotKind.Part: return partKind == PartKind.Part;
-                case SlotKind.Weapon: return partKind == PartKind.Weapon;
+                case SlotKind.Hardpoint: return partKind == PartKind.Weapon;
                 case SlotKind.Utility: return partKind == PartKind.Utility;
                 case SlotKind.Hybrid:
                     return partKind == PartKind.Part || (partKind == PartKind.Weapon && partSize == SizeClass.Large);

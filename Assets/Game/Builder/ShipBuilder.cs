@@ -392,7 +392,7 @@ namespace Mothership.Game.Builder
         {
             switch (kind)
             {
-                case SlotKind.Weapon: return new Color(1f, 0.3f, 0.25f);
+                case SlotKind.Hardpoint: return new Color(1f, 0.3f, 0.25f);
                 case SlotKind.Utility: return new Color(0.3f, 1f, 0.45f);
                 case SlotKind.Hybrid: return new Color(1f, 0.75f, 0.2f);
                 default: return new Color(0.3f, 0.65f, 1f);

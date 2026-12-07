@@ -6,17 +6,17 @@ namespace Mothership.Sim
 {
     /// <summary>
     /// Fires every weapon each step. Each step it first sorts every hittable ship into <see cref="Bodies"/> (shots and
-    /// line checks share it). A mount that is ready keeps its target while the target stays valid, else picks the
-    /// nearest valid one: hostile, alive, within range, inside the mount's arc, and, for turrets, with a clear line (no
+    /// line checks share it). A hardpoint that is ready keeps its target while the target stays valid, else picks the
+    /// nearest valid one: hostile, alive, within range, inside the hardpoint's arc, and, for turrets, with a clear line (no
     /// hull box, and no ship of its own side or civilian, between the muzzle and the target). Player ships and the
     /// mothership's built weapon parts fire at enemies; enemies fire at player ships, civilians and the mothership. A
-    /// ship's fight target (<see cref="Fleet.EngagedOf"/>, <see cref="Enemies.TargetOf"/>) comes first whenever a mount
-    /// can shoot it. A Passive ship fires only at the target of an Attack order. A mount that finds nothing looks again
+    /// ship's fight target (<see cref="Fleet.EngagedOf"/>, <see cref="Enemies.TargetOf"/>) comes first whenever a hardpoint
+    /// can shoot it. A Passive ship fires only at the target of an Attack order. A hardpoint that finds nothing looks again
     /// after <see cref="RetrySeconds"/>. Ships inside, destroyed ones and the turrets of a lost mothership do not fire.
     /// </summary>
     public sealed partial class Gunnery
     {
-        /// <summary>A mount that found no target looks again after this long.</summary>
+        /// <summary>A hardpoint that found no target looks again after this long.</summary>
         public const float RetrySeconds = 0.5f;
 
         /// <summary>Shots leave a turret this far out along its facing (inside its own box).</summary>
@@ -24,21 +24,21 @@ namespace Mothership.Sim
 
         private readonly World _world;
         private readonly float _dt;
-        private readonly MountState[][] _player;
-        private readonly MountState[][] _enemy;
-        private readonly HullMounts<MountState> _hull = new HullMounts<MountState>();
+        private readonly HardpointState[][] _player;
+        private readonly HardpointState[][] _enemy;
+        private readonly HullHardpoints<HardpointState> _hull = new HullHardpoints<HardpointState>();
 
         internal Gunnery(World world, HubConfig config)
         {
             _world = world;
             _dt = config.StepSeconds;
-            _player = new MountState[config.MaxPlayerShips][];
-            _enemy = new MountState[config.MaxEnemies][];
+            _player = new HardpointState[config.MaxPlayerShips][];
+            _enemy = new HardpointState[config.MaxEnemies][];
         }
 
         internal BodyGrid Bodies { get; } = new BodyGrid();
 
-        /// <summary>A new ship took this number: its mounts start ready, with no target.</summary>
+        /// <summary>A new ship took this number: its hardpoints start ready, with no target.</summary>
         internal void Reset(BodyRef body)
         {
             var table = body.Kind == BodyKind.Player ? _player : _enemy;
@@ -85,48 +85,48 @@ namespace Mothership.Sim
             }
 
             var mothership = new BodyRef(BodyKind.Mothership, 0);
-            foreach (var mount in _hull.Mounts)
+            foreach (var entry in _hull.Hardpoints)
             {
-                var forward = Vector3.Transform(Vector3.UnitZ, mount.Pose.Rotation);
-                Fire(mothership, mount.Mount, mount.Pose.Position + forward * MuzzleOffset, forward, mount.State, BodyRef.None, false);
+                var forward = Vector3.Transform(Vector3.UnitZ, entry.Pose.Rotation);
+                Fire(mothership, entry.Hardpoint, entry.Pose.Position + forward * MuzzleOffset, forward, entry.State, BodyRef.None, false);
             }
         }
 
-        private void FireShip(BodyRef shooter, ShipClassDef def, Vector3 position, Vector3 heading, MountState[][] table,
+        private void FireShip(BodyRef shooter, ShipClassDef def, Vector3 position, Vector3 heading, HardpointState[][] table,
             BodyRef preferred, bool onlyPreferred)
         {
-            var mounts = def.Mounts;
-            if (mounts.Count == 0)
+            var hardpoints = def.Hardpoints;
+            if (hardpoints.Count == 0)
             {
                 return;
             }
 
             var states = table[shooter.Index];
-            if (states == null || states.Length != mounts.Count)
+            if (states == null || states.Length != hardpoints.Count)
             {
-                states = new MountState[mounts.Count];
+                states = new HardpointState[hardpoints.Count];
                 for (var m = 0; m < states.Length; m++)
                 {
-                    states[m] = new MountState();
+                    states[m] = new HardpointState();
                 }
 
                 table[shooter.Index] = states;
             }
 
             var yaw = Headings.Yaw(heading);
-            for (var m = 0; m < mounts.Count; m++)
+            for (var m = 0; m < hardpoints.Count; m++)
             {
-                var mount = mounts[m];
-                var rotation = Quaternion.Concatenate(mount.Local.Rotation, yaw);
+                var hardpoint = hardpoints[m];
+                var rotation = Quaternion.Concatenate(hardpoint.Local.Rotation, yaw);
                 var forward = Vector3.Transform(Vector3.UnitZ, rotation);
-                var origin = position + Vector3.Transform(mount.Local.Position, yaw);
-                Fire(shooter, mount, origin, forward, states[m], preferred, onlyPreferred);
+                var origin = position + Vector3.Transform(hardpoint.Local.Position, yaw);
+                Fire(shooter, hardpoint, origin, forward, states[m], preferred, onlyPreferred);
             }
         }
 
-        /// <summary>Fires the mount when it is ready: at the preferred target when it can, else (unless only the preferred
+        /// <summary>Fires the hardpoint when it is ready: at the preferred target when it can, else (unless only the preferred
         /// one may be shot) at its kept target or the nearest valid one.</summary>
-        private void Fire(BodyRef shooter, WeaponMount mount, Vector3 origin, Vector3 forward, MountState state, BodyRef preferred, bool onlyPreferred)
+        private void Fire(BodyRef shooter, Hardpoint hardpoint, Vector3 origin, Vector3 forward, HardpointState state, BodyRef preferred, bool onlyPreferred)
         {
             state.Cooldown -= _dt;
             if (state.Cooldown > 0f)
@@ -135,7 +135,7 @@ namespace Mothership.Sim
             }
 
             Vector3 aim;
-            if (preferred.Index >= 0 && Valid(shooter, mount, origin, forward, preferred, out aim))
+            if (preferred.Index >= 0 && Valid(shooter, hardpoint, origin, forward, preferred, out aim))
             {
                 state.Target = preferred;
             }
@@ -145,9 +145,9 @@ namespace Mothership.Sim
                 state.Cooldown = RetrySeconds;
                 return;
             }
-            else if (!Valid(shooter, mount, origin, forward, state.Target, out aim))
+            else if (!Valid(shooter, hardpoint, origin, forward, state.Target, out aim))
             {
-                state.Target = Pick(shooter, mount, origin, forward, out aim);
+                state.Target = Pick(shooter, hardpoint, origin, forward, out aim);
                 if (state.Target.Index < 0)
                 {
                     state.Cooldown = RetrySeconds;
@@ -155,11 +155,11 @@ namespace Mothership.Sim
                 }
             }
 
-            _world.Shots.Fire(shooter, origin, aim - origin, mount.Weapon);
-            state.Cooldown = Math.Max(state.Cooldown, 0f) + 1f / mount.Weapon.ShotsPerSecond;
+            _world.Shots.Fire(shooter, origin, aim - origin, hardpoint.Weapon);
+            state.Cooldown = Math.Max(state.Cooldown, 0f) + 1f / hardpoint.Weapon.ShotsPerSecond;
         }
 
-        internal sealed class MountState
+        internal sealed class HardpointState
         {
             public float Cooldown;
             public BodyRef Target = BodyRef.None;

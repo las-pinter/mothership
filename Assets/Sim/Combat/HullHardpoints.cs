@@ -4,14 +4,14 @@ namespace Mothership.Sim
 {
     /// <summary>The mothership's built weapon parts as turrets, in node order, each with its own firing state. A part
     /// keeps its state while it stays; the list is taken again only after the tree changed.</summary>
-    internal sealed class HullMounts<TState> where TState : class, new()
+    internal sealed class HullHardpoints<TState> where TState : class, new()
     {
-        private readonly List<Entry> _mounts = new List<Entry>();
+        private readonly List<Entry> _hardpoints = new List<Entry>();
         private readonly Dictionary<int, TState> _state = new Dictionary<int, TState>();
 
         public bool OutOfDate { get; set; } = true;
 
-        public IReadOnlyList<Entry> Mounts => _mounts;
+        public IReadOnlyList<Entry> Hardpoints => _hardpoints;
 
         public void Update(ShipTree tree)
         {
@@ -21,7 +21,7 @@ namespace Mothership.Sim
             }
 
             OutOfDate = false;
-            _mounts.Clear();
+            _hardpoints.Clear();
             var kept = new Dictionary<int, TState>();
             foreach (var node in tree.NodeIds)
             {
@@ -38,7 +38,7 @@ namespace Mothership.Sim
 
                 kept[node] = state;
                 var pose = tree.WorldPose(node);
-                _mounts.Add(new Entry(pose, WeaponMount.Turret(pose, weapon), state));
+                _hardpoints.Add(new Entry(pose, Hardpoint.Turret(pose, weapon), state));
             }
 
             _state.Clear();
@@ -50,15 +50,15 @@ namespace Mothership.Sim
 
         public readonly struct Entry
         {
-            public Entry(Pose pose, WeaponMount mount, TState state)
+            public Entry(Pose pose, Hardpoint hardpoint, TState state)
             {
                 Pose = pose;
-                Mount = mount;
+                Hardpoint = hardpoint;
                 State = state;
             }
 
             public Pose Pose { get; }
-            public WeaponMount Mount { get; }
+            public Hardpoint Hardpoint { get; }
             public TState State { get; }
         }
     }

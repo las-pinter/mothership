@@ -8,7 +8,7 @@ using static Mothership.Sim.Tests.Hub.HubTestKit;
 
 namespace Mothership.Sim.Tests.Combat
 {
-    /// <summary>Weapon mounts: the fighter's forward gun, turrets on the mothership and on ships; arcs, range, fire
+    /// <summary>Hardpoints: the fighter's forward gun, turrets on the mothership and on ships; arcs, range, fire
     /// rate, and turrets holding fire when the hull or a friendly is in the line.</summary>
     public class GunneryTests
     {
@@ -18,7 +18,7 @@ namespace Mothership.Sim.Tests.Combat
 
         /// <summary>A gun at the nose, facing the bow (+X in ship space).</summary>
         private static ShipClassDef ArmedFighter(float fuelSeconds = 120f) => new ShipClassDef("fighter", "Fighter", ShipRole.Fighter, SizeClass.Small, 120f, fuelSeconds,
-            mounts: new[] { WeaponMount.Gun(new Vector3(6f, 0f, 0f), FighterGun) });
+            hardpoints: new[] { Hardpoint.Gun(new Vector3(6f, 0f, 0f), FighterGun) });
 
         /// <summary>An armed fighter that ran dry on its way out: it cannot turn toward a target, so only its gun's arc
         /// decides. Returns where it is and its heading.</summary>
@@ -33,21 +33,21 @@ namespace Mothership.Sim.Tests.Combat
 
         /// <summary>One turret on top of the ship, facing the given ship-space direction.</summary>
         private static ShipClassDef Gunboat(Vector3 facing) => new ShipClassDef("gunboat", "Gunboat", ShipRole.Frigate, SizeClass.Large, 50f, 600f,
-            hp: 1500f, mounts: new[] { WeaponMount.Turret(new Pose(Vector3.Zero, TestShapes.Facing(facing)), LightTurret) });
+            hp: 1500f, hardpoints: new[] { Hardpoint.Turret(new Pose(Vector3.Zero, TestShapes.Facing(facing)), LightTurret) });
 
         private static PartDef Turret(WeaponDef weapon, SizeClass size = SizeClass.Small) => new PartDef(
             "turret", "Turret", PartKind.Weapon, size, Array.Empty<SlotDef>(),
             new[] { new BoxDef(new Vector3(0f, 0f, 5f), new Vector3(5f, 5f, 5f), Quaternion.Identity) }, weapon: weapon);
 
-        /// <summary>The test hull (box +-500 x, +-75 y, +-125 z) with weapon S slots on the +Z face at x = 400 and on the
+        /// <summary>The test hull (box +-500 x, +-75 y, +-125 z) with hardpoints S on the +Z face at x = 400 and on the
         /// -Z face, a part slot on the +Z face at x = 0, and a hybrid L slot on top.</summary>
         private static HullDef ArmedHull()
         {
             var hull = TestShapes.Hull();
             return new HullDef(hull.Id, hull.Name, hull.Faction, hull.ShipClass, new[]
             {
-                TestShapes.Slot(new Vector3(400f, 0f, 125f), Vector3.UnitZ, SlotKind.Weapon, SizeClass.Small),
-                TestShapes.Slot(new Vector3(400f, 0f, -125f), -Vector3.UnitZ, SlotKind.Weapon, SizeClass.Small),
+                TestShapes.Slot(new Vector3(400f, 0f, 125f), Vector3.UnitZ, SlotKind.Hardpoint, SizeClass.Small),
+                TestShapes.Slot(new Vector3(400f, 0f, -125f), -Vector3.UnitZ, SlotKind.Hardpoint, SizeClass.Small),
                 TestShapes.Slot(new Vector3(0f, 0f, 125f), Vector3.UnitZ, SlotKind.Part, SizeClass.Medium),
                 TestShapes.Slot(new Vector3(-10f, 75f, 0f), Vector3.UnitY, SlotKind.Hybrid, SizeClass.Large),
                 TestShapes.Slot(new Vector3(-500f, 0f, 0f), -Vector3.UnitX, SlotKind.Part, SizeClass.Medium),
@@ -77,11 +77,11 @@ namespace Mothership.Sim.Tests.Combat
         [Test]
         public void AMount_RefusesABadArc()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new WeaponMount(Pose.Identity, FighterGun, 0f, false));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new WeaponMount(Pose.Identity, FighterGun, 181f, false));
-            Assert.Throws<ArgumentNullException>(() => new WeaponMount(Pose.Identity, null, 5f, false));
-            Assert.That(WeaponMount.Gun(Vector3.Zero, FighterGun).HalfAngleDegrees, Is.EqualTo(5f));
-            Assert.That(WeaponMount.Turret(Pose.Identity, LightTurret).HalfAngleDegrees, Is.EqualTo(90f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Hardpoint(Pose.Identity, FighterGun, 0f, false));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Hardpoint(Pose.Identity, FighterGun, 181f, false));
+            Assert.Throws<ArgumentNullException>(() => new Hardpoint(Pose.Identity, null, 5f, false));
+            Assert.That(Hardpoint.Gun(Vector3.Zero, FighterGun).HalfAngleDegrees, Is.EqualTo(5f));
+            Assert.That(Hardpoint.Turret(Pose.Identity, LightTurret).HalfAngleDegrees, Is.EqualTo(90f));
         }
 
         [Test]

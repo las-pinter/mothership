@@ -12,7 +12,7 @@ namespace Mothership.Sim.Tests.Combat
         private static readonly WeaponDef FighterGun = new WeaponDef(10f, 2f, 600f, 800f);
 
         private static ShipClassDef ArmedFighter(float fuelSeconds = 1000f) => new ShipClassDef("fighter", "Fighter", ShipRole.Fighter,
-            SizeClass.Small, 120f, fuelSeconds, mounts: new[] { WeaponMount.Gun(new Vector3(6f, 0f, 0f), FighterGun) });
+            SizeClass.Small, 120f, fuelSeconds, hardpoints: new[] { Hardpoint.Gun(new Vector3(6f, 0f, 0f), FighterGun) });
 
         /// <summary>An unarmed enemy that never acts: a target dummy.</summary>
         private static ShipClassDef Dummy(float hp = 100f) =>

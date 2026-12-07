@@ -3,17 +3,17 @@ using System.Numerics;
 
 namespace Mothership.Sim
 {
-    /// <summary>Target choice for <see cref="Gunnery"/>: the nearest hostile within range, inside the mount's arc,
+    /// <summary>Target choice for <see cref="Gunnery"/>: the nearest hostile within range, inside the hardpoint's arc,
     /// and for turrets with a clear line.</summary>
     public sealed partial class Gunnery
     {
         /// <summary>The nearest valid target, or <see cref="BodyRef.None"/>.</summary>
-        private BodyRef Pick(BodyRef shooter, WeaponMount mount, Vector3 origin, Vector3 forward, out Vector3 aim)
+        private BodyRef Pick(BodyRef shooter, Hardpoint hardpoint, Vector3 origin, Vector3 forward, out Vector3 aim)
         {
             var best = BodyRef.None;
             var bestDistance = float.PositiveInfinity;
             var bestAim = default(Vector3);
-            var range = mount.Weapon.Range;
+            var range = hardpoint.Weapon.Range;
             if (shooter.Kind == BodyKind.Enemy)
             {
                 var fleet = _world.Fleet;
@@ -57,8 +57,8 @@ namespace Mothership.Sim
             void Consider(BodyRef target, Vector3 at)
             {
                 var d = Vector3.DistanceSquared(origin, at);
-                if (d > range * range || d >= bestDistance || !InArc(mount, origin, forward, at)
-                    || (mount.ChecksLine && !LineClear(shooter, origin, at, target)))
+                if (d > range * range || d >= bestDistance || !InArc(hardpoint, origin, forward, at)
+                    || (hardpoint.ChecksLine && !LineClear(shooter, origin, at, target)))
                 {
                     return;
                 }
@@ -70,7 +70,7 @@ namespace Mothership.Sim
         }
 
         /// <summary>Whether a kept target can still be shot, and where to aim.</summary>
-        private bool Valid(BodyRef shooter, WeaponMount mount, Vector3 origin, Vector3 forward, BodyRef target, out Vector3 aim)
+        private bool Valid(BodyRef shooter, Hardpoint hardpoint, Vector3 origin, Vector3 forward, BodyRef target, out Vector3 aim)
         {
             aim = default;
             if (target.Index < 0)
@@ -83,9 +83,9 @@ namespace Mothership.Sim
                 return false;
             }
 
-            var range = mount.Weapon.Range;
-            return Vector3.DistanceSquared(origin, aim) <= range * range && InArc(mount, origin, forward, aim)
-                && (!mount.ChecksLine || LineClear(shooter, origin, aim, target));
+            var range = hardpoint.Weapon.Range;
+            return Vector3.DistanceSquared(origin, aim) <= range * range && InArc(hardpoint, origin, forward, aim)
+                && (!hardpoint.ChecksLine || LineClear(shooter, origin, aim, target));
         }
 
         /// <summary>Where to aim at a body (the hull's nearest point for the mothership), when it can still be hit.</summary>
@@ -115,11 +115,11 @@ namespace Mothership.Sim
             }
         }
 
-        private static bool InArc(WeaponMount mount, Vector3 origin, Vector3 forward, Vector3 at)
+        private static bool InArc(Hardpoint hardpoint, Vector3 origin, Vector3 forward, Vector3 at)
         {
             var to = at - origin;
             var length = to.Length();
-            return length > 1e-3f && Vector3.Dot(forward, to / length) >= mount.CosHalfAngle;
+            return length > 1e-3f && Vector3.Dot(forward, to / length) >= hardpoint.CosHalfAngle;
         }
 
         /// <summary>No hull box (a player-side turret's own box aside) and no ship of the shooter's side or civilian

@@ -15,7 +15,7 @@ namespace Mothership.Sim
     {
         public ShipClassDef(string id, string name, ShipRole role, SizeClass size, float speed, float fuelSeconds,
             int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f, int crew = 0, float buildSeconds = 10f, float hp = 100f,
-            System.Collections.Generic.IReadOnlyList<WeaponMount> mounts = null)
+            System.Collections.Generic.IReadOnlyList<Hardpoint> hardpoints = null)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A ship class needs an id.", nameof(id));
             if (!(speed > 0f)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "Speed must be positive.");
@@ -38,16 +38,16 @@ namespace Mothership.Sim
             Crew = crew;
             BuildSeconds = buildSeconds;
             Hp = hp;
-            Mounts = mounts ?? Array.Empty<WeaponMount>();
+            Hardpoints = hardpoints ?? Array.Empty<Hardpoint>();
             ShortestRange = float.PositiveInfinity;
-            foreach (var mount in Mounts)
+            foreach (var hardpoint in Hardpoints)
             {
-                ShortestRange = Math.Min(ShortestRange, mount.Weapon.Range);
-                LongestRange = Math.Max(LongestRange, mount.Weapon.Range);
-                AimsWithHull |= mount.HalfAngleDegrees < WeaponMount.TurretHalfAngle;
+                ShortestRange = Math.Min(ShortestRange, hardpoint.Weapon.Range);
+                LongestRange = Math.Max(LongestRange, hardpoint.Weapon.Range);
+                AimsWithHull |= hardpoint.HalfAngleDegrees < Hardpoint.TurretHalfAngle;
             }
 
-            if (Mounts.Count == 0)
+            if (Hardpoints.Count == 0)
             {
                 ShortestRange = 0f;
             }
@@ -82,9 +82,9 @@ namespace Mothership.Sim
         public float Hp { get; }
 
         /// <summary>The ship's weapons, in ship space (the bow is +X).</summary>
-        public System.Collections.Generic.IReadOnlyList<WeaponMount> Mounts { get; }
+        public System.Collections.Generic.IReadOnlyList<Hardpoint> Hardpoints { get; }
 
-        public bool Armed => Mounts.Count > 0;
+        public bool Armed => Hardpoints.Count > 0;
 
         /// <summary>The ranges of its shortest- and longest-reaching weapons (0 when unarmed).</summary>
         public float ShortestRange { get; }

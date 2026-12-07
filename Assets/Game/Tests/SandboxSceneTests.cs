@@ -71,16 +71,16 @@ namespace Mothership.Game.Tests
                 Is.EquivalentTo(new[] { (ShipRole.Fighter, 1, 10f), (ShipRole.Miner, 1, 20f), (ShipRole.Tanker, 2, 20f), (ShipRole.Frigate, 10, 90f) }));
             Assert.That(defs.Values.Select(d => (d.Role, d.Hp)),
                 Is.EquivalentTo(new[] { (ShipRole.Fighter, 100f), (ShipRole.Miner, 150f), (ShipRole.Tanker, 200f), (ShipRole.Frigate, 1500f) }), "M6 study Q28");
-            Assert.That(fighter.Mounts.Count, Is.EqualTo(1));
-            var gun = fighter.Mounts[0];
+            Assert.That(fighter.Hardpoints.Count, Is.EqualTo(1));
+            var gun = fighter.Hardpoints[0];
             Assert.That((gun.Weapon.Damage, gun.Weapon.ShotsPerSecond, gun.Weapon.Range, gun.Weapon.ShotSpeed, gun.HalfAngleDegrees),
                 Is.EqualTo((10f, 2f, 600f, 800f, 5f)), "fighter gun, M6 study Q28 and Q33");
             Assert.That(System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitZ, gun.Local.Rotation).X, Is.EqualTo(1f).Within(1e-5f), "along the bow");
-            var turrets = defs[ShipRole.Frigate].Mounts;
+            var turrets = defs[ShipRole.Frigate].Hardpoints;
             Assert.That(turrets.Select(m => (m.Weapon.Damage, m.Weapon.ShotsPerSecond, m.Weapon.Range, m.Weapon.ShotSpeed, m.HalfAngleDegrees)),
                 Is.EqualTo(Enumerable.Repeat((15f, 1.5f, 900f, 700f, 90f), 3)), "three Light Turrets");
-            Assert.That(defs[ShipRole.Miner].Mounts, Is.Empty);
-            Assert.That(defs[ShipRole.Tanker].Mounts, Is.Empty);
+            Assert.That(defs[ShipRole.Miner].Hardpoints, Is.Empty);
+            Assert.That(defs[ShipRole.Tanker].Hardpoints, Is.Empty);
             var frigate = defs[ShipRole.Frigate];
             Assert.That((frigate.Size, frigate.Speed, frigate.FuelSeconds), Is.EqualTo((SizeClass.Large, 50f, 600f)));
             var miner = defs[ShipRole.Miner];

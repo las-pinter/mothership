@@ -44,7 +44,7 @@ namespace Mothership.Game.Tests
             Assert.That(Count(SlotKind.Part, SizeClass.Medium), Is.EqualTo(8));
             Assert.That(Count(SlotKind.Hybrid, SizeClass.Large), Is.EqualTo(4), "two on top, two on the bottom");
             Assert.That(Count(SlotKind.Utility, SizeClass.Small), Is.EqualTo(2));
-            Assert.That(Count(SlotKind.Weapon, SizeClass.Small), Is.EqualTo(2));
+            Assert.That(Count(SlotKind.Hardpoint, SizeClass.Small), Is.EqualTo(2));
             Assert.That(hull.Slots.Count, Is.EqualTo(16));
             Assert.That(parts.Select(p => p.Id), Is.EquivalentTo(new[]
             {

@@ -32,7 +32,7 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 ### Ships and parts
 - A ship is a **hull** (faction, class) plus a **tree of parts**. Parts attach at **physical snap points** on the
   hull or on other parts, so the ship visibly grows.
-- **Slot kinds:** part, weapon, utility, and hybrid (also accepts a weapon, but a big one).
+- **Slot kinds:** part, hardpoint (takes a weapon), utility, and hybrid (also accepts a weapon, but a big one).
 - The player starts by choosing a faction's base mothership and upgrades it with compatible parts.
 - Customisation depth scales with the class: a fighter tweaks only weapon and engine; the mothership and
   capital ships (frigate, later carrier, battlecruiser, shipyard) use the full part tree.
@@ -147,7 +147,7 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 | Part | A buildable piece attached at a snap point; may have its own snap points, facilities and gadgets |
 | Part tree | The hull plus all parts attached to it, directly or through other parts |
 | Snap point / slot | A physical attachment point with position, orientation, size and kind |
-| Slot kind | Part, weapon, utility, or hybrid (accepts a big weapon) |
+| Slot kind | Part, hardpoint (takes a weapon), utility, or hybrid (accepts a big weapon) |
 | Facility | A service a part provides: dock, drop-off, refuel point, maintenance dock, factory platform |
 | Factory | A part with a build queue for one ship class (Fighter, Utility, Frigate Factory); a Shipyard comes later |
 | Crew | Civilians taken from the population when a ship is built; they do not come back |
