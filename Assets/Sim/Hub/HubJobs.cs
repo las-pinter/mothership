@@ -82,10 +82,12 @@ namespace Mothership.Sim
             }
         }
 
-        /// <summary>Flies to the usable bay with the shortest expected landing. With no bay the ship holds where it
-        /// is and tries again next tick.</summary>
+        /// <summary>Flies to the usable bay with the shortest expected landing, giving up any facility or bay booking.
+        /// With no bay the ship holds where it is and tries again next tick.</summary>
         private void GoLand(int ship)
         {
+            _registry.Cancel(ship);
+            _bays.Cancel(ship);
             var bay = _bays.ChooseLanding(Positions[ship], _speed[ship], _size[ship], utility: false);
             if (bay < 0)
             {
@@ -238,6 +240,12 @@ namespace Mothership.Sim
             switch (_state[ship])
             {
                 case CivilianState.Docked:
+                    Repair(ship);
+                    if (Sheltering)
+                    {
+                        break; // enemies near: stay in
+                    }
+
                     _timer[ship] -= _dt;
                     if (_timer[ship] <= 0f)
                     {

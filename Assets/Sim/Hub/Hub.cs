@@ -210,8 +210,10 @@ namespace Mothership.Sim
 
         internal void StepShips()
         {
+            UpdateShelter();
             for (var ship = 0; ship < Count; ship++)
             {
+                FleeIfThreatened(ship);
                 StepCivilian(ship);
             }
 

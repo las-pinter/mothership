@@ -211,6 +211,18 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
+        public void HubSettings_PassTheThreatNumbersToTheSim()
+        {
+            var settings = ScriptableObject.CreateInstance<HubSettings>();
+            settings.fleeRange = 1600f;
+            settings.shelterSeconds = 12f;
+            settings.repairShare = 0.03f;
+            var config = settings.ToSim();
+            Assert.That(new[] { config.FleeRange, config.ShelterSeconds, config.RepairShare }, Is.EqualTo(new[] { 1600f, 12f, 0.03f }));
+            Object.Destroy(settings);
+        }
+
+        [Test]
         public void HubSettings_PassTheParadeNumbersToTheSim()
         {
             var settings = ScriptableObject.CreateInstance<HubSettings>();

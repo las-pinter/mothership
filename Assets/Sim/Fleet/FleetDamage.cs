@@ -43,6 +43,24 @@ namespace Mothership.Sim
             return true;
         }
 
+        /// <summary>A ship inside the mothership, or berthed at a Dock or Platform, regains
+        /// <see cref="HubConfig.RepairShare"/> of its full HP per second.</summary>
+        private void Repair(int ship)
+        {
+            var docked = _state[ship] == PlayerShipState.Docked;
+            if (!docked && _state[ship] == PlayerShipState.Berthed)
+            {
+                var type = _world.Facilities.Get(_world.Facilities.FacilityOf(RegistryId(ship))).Def.Type;
+                docked = type == FacilityType.Dock || type == FacilityType.Platform;
+            }
+
+            if (docked)
+            {
+                var max = _class[ship].Hp;
+                _hp[ship] = Math.Min(max, _hp[ship] + _config.RepairShare * max * _dt);
+            }
+        }
+
         private void Destroy(int ship)
         {
             ClearMission(ship);

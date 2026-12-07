@@ -85,6 +85,14 @@ namespace Mothership.Sim
         public float StandoffShare = 0.6f;
         public float RetargetSeconds = 0.5f;
 
+        /// <summary>Threat and repair (M6): a civilian outside flees home with an enemy this close; docked civilians
+        /// stay in while an enemy is this close to the hull and for this long after; a docked ship (a civilian or
+        /// player ship in the Docked state, or a player ship berthed at a Dock or Platform) regains this share of its
+        /// full HP per second.</summary>
+        public float FleeRange = 1500f;
+        public float ShelterSeconds = 10f;
+        public float RepairShare = 0.02f;
+
         /// <summary>Wrecks (M6): their HP as a share of the ship's, the drone-seconds to clear one by size, how near the
         /// hull drones clear them, and how many exist at most.</summary>
         public float WreckHpShare = 0.25f;
@@ -136,6 +144,7 @@ namespace Mothership.Sim
             Require(CivilianHpSmall > 0f && CivilianHpMedium > 0f && CivilianHpLarge > 0f && MothershipHp > 0f, "HP must be positive.");
             Require(AggressiveSight > 0f && DefensiveChase >= 0f && StandoffShare > 0f && StandoffShare <= 1f && RetargetSeconds > 0f,
                 "Stance settings are out of range.");
+            Require(FleeRange >= 0f && ShelterSeconds >= 0f && RepairShare >= 0f, "Threat and repair settings must not be negative.");
             Require(WreckHpShare > 0f && WreckClearSmall > 0f && WreckClearMedium > 0f && WreckClearLarge > 0f
                 && WreckClearRange >= 0f && MaxWrecks >= 0, "Wreck settings are out of range.");
             Require(EscapeChance >= 0f && EscapeChance <= 1f && PodHp > 0f && PodSpeed > 0f && PodRange > 0f && MaxPods >= 0,

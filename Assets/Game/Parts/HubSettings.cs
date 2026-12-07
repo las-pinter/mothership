@@ -71,6 +71,14 @@ namespace Mothership.Game.Parts
         [Tooltip("Ships and enemies look for a new target this often, in seconds.")]
         [Min(0.05f)] public float retargetSeconds = 0.5f;
 
+        [Header("Threat and repair")]
+        [Tooltip("A civilian outside flees home with an enemy this close, in metres.")]
+        [Min(0f)] public float fleeRange = 1500f;
+        [Tooltip("Docked civilians stay in until no enemy has been this close to the hull for this long, in seconds.")]
+        [Min(0f)] public float shelterSeconds = 10f;
+        [Tooltip("A docked ship regains this share of its full HP per second.")]
+        [Range(0f, 1f)] public float repairShare = 0.02f;
+
         public HubConfig ToSim()
         {
             return new HubConfig
@@ -111,6 +119,9 @@ namespace Mothership.Game.Parts
                 DefensiveChase = defensiveChase,
                 StandoffShare = standoffShare,
                 RetargetSeconds = retargetSeconds,
+                FleeRange = fleeRange,
+                ShelterSeconds = shelterSeconds,
+                RepairShare = repairShare,
             };
         }
     }

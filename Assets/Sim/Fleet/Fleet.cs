@@ -332,6 +332,7 @@ namespace Mothership.Sim
             LookForEnemies();
             for (var ship = 0; ship < Count; ship++)
             {
+                Repair(ship);
                 StepShip(ship);
             }
 
