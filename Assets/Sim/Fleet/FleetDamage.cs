@@ -80,6 +80,8 @@ namespace Mothership.Sim
 
             _class[ship] = def;
             _hp[ship] = def.Hp;
+            _heading[ship] = Vector3.UnitX;
+            _world.Gunnery.Reset(new BodyRef(BodyKind.Player, ship));
             _fuel[ship] = 1f;
             _fuelCargo[ship] = def.FuelCargoTanks;
             _route[ship] = default;

@@ -14,7 +14,8 @@ namespace Mothership.Sim
     public sealed class ShipClassDef
     {
         public ShipClassDef(string id, string name, ShipRole role, SizeClass size, float speed, float fuelSeconds,
-            int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f, int crew = 0, float buildSeconds = 10f, float hp = 100f)
+            int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f, int crew = 0, float buildSeconds = 10f, float hp = 100f,
+            System.Collections.Generic.IReadOnlyList<WeaponMount> mounts = null)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A ship class needs an id.", nameof(id));
             if (!(speed > 0f)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "Speed must be positive.");
@@ -37,6 +38,7 @@ namespace Mothership.Sim
             Crew = crew;
             BuildSeconds = buildSeconds;
             Hp = hp;
+            Mounts = mounts ?? Array.Empty<WeaponMount>();
         }
 
         public string Id { get; }
@@ -66,5 +68,8 @@ namespace Mothership.Sim
 
         /// <summary>Hull HP: the ship is destroyed when it reaches zero.</summary>
         public float Hp { get; }
+
+        /// <summary>The ship's weapons, in ship space (the bow is +X).</summary>
+        public System.Collections.Generic.IReadOnlyList<WeaponMount> Mounts { get; }
     }
 }

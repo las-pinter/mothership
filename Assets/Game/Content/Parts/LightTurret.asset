@@ -25,3 +25,9 @@ MonoBehaviour:
   - center: {x: 0, y: 0, z: 25}
     size: {x: 4, y: 4, z: 30}
     eulerAngles: {x: 0, y: 0, z: 0}
+  weapon:
+    enabled: 1
+    damage: 15
+    shotsPerSecond: 1.5
+    range: 900
+    shotSpeed: 700

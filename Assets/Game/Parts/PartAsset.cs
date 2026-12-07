@@ -17,6 +17,8 @@ namespace Mothership.Game.Parts
         public FacilityData facility;
         public BayData[] bays = new BayData[0];
         public FactoryData factory;
+        [Tooltip("A turret or cannon: it fires from the part's mount point, outward (+Z).")]
+        public WeaponData weapon;
         [Tooltip("Drone-seconds to build; 0 = by size (S 10, M 30, L 60).")]
         [Min(0f)] public float workAmount;
     }

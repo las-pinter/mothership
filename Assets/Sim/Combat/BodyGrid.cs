@@ -35,6 +35,41 @@ namespace Mothership.Sim
         /// <summary>The body was destroyed during this step: later queries skip it.</summary>
         public void Kill(int body) => _alive[body] = false;
 
+        /// <summary>Takes every hittable ship of the world: player ships and enemies outside, civilians outside.</summary>
+        public void Fill(World world)
+        {
+            Clear();
+            var fleet = world.Fleet;
+            for (var ship = 0; ship < fleet.Count; ship++)
+            {
+                if (fleet.IsVisible(ship))
+                {
+                    Add(new BodyRef(BodyKind.Player, ship), fleet.Positions[ship], Shots.Radius(fleet.ClassOf(ship).Size));
+                }
+            }
+
+            var enemies = world.Enemies;
+            for (var ship = 0; ship < enemies.Count; ship++)
+            {
+                if (enemies.IsVisible(ship))
+                {
+                    Add(new BodyRef(BodyKind.Enemy, ship), enemies.Positions[ship], Shots.Radius(enemies.ClassOf(ship).Size));
+                }
+            }
+
+            var hub = world.Hub;
+            for (var ship = 0; ship < hub.Count; ship++)
+            {
+                if (hub.IsVisible(ship))
+                {
+                    Add(new BodyRef(BodyKind.Civilian, ship), hub.Positions[ship], Shots.Radius(hub.SizeOf(ship)));
+                }
+            }
+
+            Build();
+        }
+
+
         public void Clear()
         {
             Count = 0;

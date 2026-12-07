@@ -48,6 +48,17 @@ namespace Mothership.Game.Parts
         public Vector3 exitEulerAngles;
     }
 
+    /// <summary>A weapon: damage per shot, shots per second, range in metres and shot speed in metres per second.</summary>
+    [Serializable]
+    public struct WeaponData
+    {
+        public bool enabled;
+        public float damage;
+        public float shotsPerSecond;
+        public float range;
+        public float shotSpeed;
+    }
+
     /// <summary>A launch bay as edited in the Inspector. Its forward (+Z) points out of the ship.</summary>
     [Serializable]
     public struct BayData

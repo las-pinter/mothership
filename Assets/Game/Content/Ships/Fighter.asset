@@ -24,3 +24,9 @@ MonoBehaviour:
   crew: 1
   buildSeconds: 10
   hp: 100
+  gun:
+    enabled: 1
+    damage: 10
+    shotsPerSecond: 2
+    range: 600
+    shotSpeed: 800

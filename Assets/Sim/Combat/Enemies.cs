@@ -35,6 +35,7 @@ namespace Mothership.Sim
         private readonly float[] _fuel;
         private readonly FlightPath[] _route;
         private readonly Vector3[] _avoid;
+        private readonly Vector3[] _heading;
         private readonly Vector3[] _push;
         private readonly List<int> _active = new List<int>();
         private int _destroyedCount;
@@ -53,6 +54,7 @@ namespace Mothership.Sim
             _fuel = new float[capacity];
             _route = new FlightPath[capacity];
             _avoid = new Vector3[capacity];
+            _heading = new Vector3[capacity];
             _push = new Vector3[capacity];
         }
 
@@ -75,6 +77,9 @@ namespace Mothership.Sim
         public float FuelOf(int ship) => _fuel[ship];
         public bool IsVisible(int ship) => _state[ship] != EnemyState.Destroyed;
 
+        /// <summary>The way the ship faces on the plane: where it last moved (+X when placed).</summary>
+        public Vector3 HeadingOf(int ship) => _heading[ship];
+
         /// <summary>Places up to <paramref name="count"/> ships of a class in a cluster around the point, full of HP and
         /// fuel, holding. Returns their numbers; fewer, or none, when the cap is reached.</summary>
         public int[] Spawn(ShipClassDef def, int count, Vector3 point)
@@ -93,7 +98,9 @@ namespace Mothership.Sim
                 _fuel[ship] = 1f;
                 _route[ship] = default;
                 _avoid[ship] = Vector3.Zero;
+                _heading[ship] = Vector3.UnitX;
                 _state[ship] = EnemyState.Idle;
+                _world.Gunnery.Reset(new BodyRef(BodyKind.Enemy, ship));
                 Positions[ship] = PreviousPositions[ship] = spots[i];
                 ships[i] = ship;
             }
@@ -188,6 +195,13 @@ namespace Mothership.Sim
             }
 
             Separate();
+            for (var ship = 0; ship < Count; ship++)
+            {
+                if (IsVisible(ship))
+                {
+                    Headings.Follow(ref _heading[ship], PreviousPositions[ship], Positions[ship]);
+                }
+            }
         }
 
         /// <summary>The player fleet's separation rule among enemies: holding or flying enemies closer than two ship

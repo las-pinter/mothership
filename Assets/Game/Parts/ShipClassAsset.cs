@@ -1,6 +1,7 @@
 using System.Linq;
 using Mothership.Sim;
 using UnityEngine;
+using SimPose = Mothership.Sim.Pose;
 
 namespace Mothership.Game.Parts
 {
@@ -33,6 +34,8 @@ namespace Mothership.Game.Parts
         [Min(0.1f)] public float buildSeconds = 10f;
         [Tooltip("Hull HP; the ship is destroyed at zero.")]
         [Min(1f)] public float hp = 100f;
+        [Tooltip("A forward gun at the nose (fighters); turrets come from the weapon parts of the model.")]
+        public WeaponData gun;
 
         [Header("Model (optional): drawn instead of a plain marker")]
         public HullAsset modelHull;
@@ -70,6 +73,38 @@ namespace Mothership.Game.Parts
         }
 
         public ShipClassDef ToSim() =>
-            new ShipClassDef(id, displayName, role, size, speed, fuelSeconds, cargo, fuelCargoTanks, pumpSecondsPerTank, crew, buildSeconds, hp);
+            new ShipClassDef(id, displayName, role, size, speed, fuelSeconds, cargo, fuelCargoTanks, pumpSecondsPerTank, crew, buildSeconds, hp, Mounts());
+
+        /// <summary>The model is drawn with its bow along +Z; the sim's ship space has the bow along +X.</summary>
+        private static readonly System.Numerics.Quaternion ModelToShip =
+            System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitY, Mathf.PI / 2f);
+
+        /// <summary>The nose gun, then one turret per weapon part of the model, in ship space.</summary>
+        private WeaponMount[] Mounts()
+        {
+            var mounts = new System.Collections.Generic.List<WeaponMount>();
+            var gunDef = PartConverter.ToSim(gun);
+            if (gunDef != null)
+            {
+                mounts.Add(WeaponMount.Gun(new System.Numerics.Vector3(0.5f * Formation.ShipLength(size), 0f, 0f), gunDef));
+            }
+
+            var model = BuildModel();
+            if (model != null)
+            {
+                foreach (var node in model.NodeIds)
+                {
+                    var weapon = node == ShipTree.HullNode ? null : model.PartOf(node)?.Weapon;
+                    if (weapon != null)
+                    {
+                        var pose = model.WorldPose(node);
+                        mounts.Add(WeaponMount.Turret(new SimPose(System.Numerics.Vector3.Transform(pose.Position, ModelToShip),
+                            System.Numerics.Quaternion.Concatenate(pose.Rotation, ModelToShip)), weapon));
+                    }
+                }
+            }
+
+            return mounts.ToArray();
+        }
     }
 }

@@ -40,6 +40,7 @@ namespace Mothership.Sim
             _state = new PlayerShipState[capacity];
             _fuel = new float[capacity];
             _hp = new float[capacity];
+            _heading = new Vector3[capacity];
             _route = new FlightPath[capacity];
             _goal = new Vector3[capacity];
             _hasGoal = new bool[capacity];
@@ -305,6 +306,7 @@ namespace Mothership.Sim
             }
 
             Separate();
+            UpdateHeadings();
         }
 
         private void Apply(OrderKind kind, int ship, Vector3 point)

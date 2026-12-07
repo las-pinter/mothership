@@ -23,6 +23,17 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
+        public void WeaponParts_HaveTheStudyNumbers_AndOtherPartsNone()
+        {
+            var parts = LoadCatalog().Parts.Select(PartConverter.ToSim).ToDictionary(p => p.Id);
+            var turret = parts["light-turret"].Weapon;
+            var cannon = parts["heavy-cannon"].Weapon;
+            Assert.That((turret.Damage, turret.ShotsPerSecond, turret.Range, turret.ShotSpeed), Is.EqualTo((15f, 1.5f, 900f, 700f)));
+            Assert.That((cannon.Damage, cannon.ShotsPerSecond, cannon.Range, cannon.ShotSpeed), Is.EqualTo((120f, 0.25f, 1500f, 400f)));
+            Assert.That(parts.Values.Where(p => p.Kind != PartKind.Weapon).Select(p => p.Weapon), Has.All.Null);
+        }
+
+        [Test]
         public void Catalog_HoldsTheBaseHullAndItsParts()
         {
             var catalog = LoadCatalog();

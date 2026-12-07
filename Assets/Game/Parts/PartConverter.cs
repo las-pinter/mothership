@@ -14,7 +14,7 @@ namespace Mothership.Game.Parts
         {
             return new PartDef(asset.id, asset.displayName, asset.kind, asset.size,
                 asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray(), ToSim(asset.facility), Bays(asset.bays),
-                asset.workAmount, ToSim(asset.factory));
+                asset.workAmount, ToSim(asset.factory), ToSim(asset.weapon));
         }
 
         public static HullDef ToSim(HullAsset asset)
@@ -47,6 +47,9 @@ namespace Mothership.Game.Parts
             var berth = new SimPose(ToSim(facility.berthPosition), ToSim(Quaternion.Euler(facility.berthEulerAngles)));
             return new FacilityDef(facility.type, facility.berths, facility.serviceSeconds, facility.jobRoom, facility.maintenanceShips, berth);
         }
+
+        public static WeaponDef ToSim(WeaponData weapon) =>
+            weapon.enabled ? new WeaponDef(weapon.damage, weapon.shotsPerSecond, weapon.range, weapon.shotSpeed) : null;
 
         public static FactoryDef ToSim(FactoryData factory)
         {
