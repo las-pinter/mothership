@@ -202,6 +202,35 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
+        public void AMothershipTurret_FiresThroughACivilianInTheLine()
+        {
+            var config = Config(start: 20, fuelSeconds: 1f); // shuttles to the dock run dry just outside and stay put
+            var tree = new ShipTree(ArmedHull());
+            Assert.That(tree.Attach(ShipTree.HullNode, FrontTurret, Turret(LightTurret), out _), Is.EqualTo(AttachResult.Ok));
+            Assert.That(tree.Attach(ShipTree.HullNode, SternPart, Dock(), out _), Is.EqualTo(AttachResult.Ok));
+            var world = new World(config, tree);
+            for (var i = 0; i < 30 * 120 && world.Hub.CountState(CivilianState.Stranded) == 0; i++)
+            {
+                world.Step();
+            }
+
+            var civilian = Enumerable.Range(0, world.Hub.Count).First(s => world.Hub.StateOf(s) == CivilianState.Stranded);
+            var enemy = world.Enemies.Spawn(Target(), 1, new Vector3(400f, 0f, 800f))[0];
+            var muzzle = new Vector3(400f, 0f, 126f);
+            world.Hub.Positions[civilian] = Vector3.Lerp(muzzle, world.Enemies.Positions[enemy], 0.5f); // on the line of fire
+            var hp = world.Hub.HpOf(civilian);
+            var lowest = hp;
+            for (var i = 0; i < 90; i++)
+            {
+                world.Step();
+                lowest = Math.Min(lowest, world.Hub.HpOf(civilian)); // a destroyed civilian comes back at full HP
+            }
+
+            Assert.That(world.Enemies.HpOf(enemy), Is.LessThan(100f), "civilians do not block its line");
+            Assert.That(lowest, Is.LessThan(hp), "the shots went through it");
+        }
+
+        [Test]
         public void AnEnemyTurret_HoldsFire_WhenAnotherEnemyIsInTheLine_AndShootsTheMothershipOtherwise()
         {
             var (_, world) = Armed();

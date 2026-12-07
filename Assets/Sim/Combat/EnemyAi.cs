@@ -4,8 +4,8 @@ using System.Numerics;
 namespace Mothership.Sim
 {
     /// <summary>
-    /// The enemies' simple AI. An armed enemy that holds, fights or is stranded picks the nearest target of any kind
-    /// (a player ship outside, a civilian outside, or the nearest point of the mothership's hull) about every
+    /// The enemies' simple AI. An armed enemy that holds, fights or is stranded picks the nearest target: a player ship
+    /// outside or the nearest point of the mothership's hull about every
     /// <see cref="HubConfig.RetargetSeconds"/>, and at once when its target is gone. A holding enemy with a target starts
     /// to fight (<see cref="EnemyState.Engaging"/>): it closes to <see cref="HubConfig.StandoffShare"/> of its shortest
     /// weapon range at the target's height, and one with a forward gun faces it. A stranded enemy keeps picking
@@ -64,15 +64,6 @@ namespace Mothership.Sim
                 }
             }
 
-            var hub = _world.Hub;
-            for (var other = 0; other < hub.Count; other++)
-            {
-                if (hub.IsVisible(other))
-                {
-                    Consider(new BodyRef(BodyKind.Civilian, other), hub.Positions[other]);
-                }
-            }
-
             if (!_world.Lost)
             {
                 Consider(new BodyRef(BodyKind.Mothership, 0), _world.Hull.Closest(from));
@@ -97,7 +88,6 @@ namespace Mothership.Sim
             switch (target.Kind)
             {
                 case BodyKind.Player: return target.Index >= 0 && _world.Fleet.IsVisible(target.Index);
-                case BodyKind.Civilian: return _world.Hub.IsVisible(target.Index);
                 case BodyKind.Mothership: return !_world.Lost;
                 default: return false;
             }
@@ -117,10 +107,6 @@ namespace Mothership.Sim
                 case BodyKind.Player:
                     if (!_world.Fleet.IsVisible(target.Index)) return false;
                     at = _world.Fleet.Positions[target.Index];
-                    return true;
-                case BodyKind.Civilian:
-                    if (!_world.Hub.IsVisible(target.Index)) return false;
-                    at = _world.Hub.Positions[target.Index];
                     return true;
                 case BodyKind.Mothership:
                     if (_world.Lost) return false;

@@ -21,9 +21,6 @@ namespace Mothership.Sim
         /// <summary>Taken as crew for a built ship: gone from the population, never launches again.</summary>
         Retired,
 
-        /// <summary>Destroyed outside: gone from the population; a newcomer takes the slot.</summary>
-        Lost,
-
         /// <summary>On a route.</summary>
         Flying,
 

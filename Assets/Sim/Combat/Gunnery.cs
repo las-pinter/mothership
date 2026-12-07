@@ -8,9 +8,9 @@ namespace Mothership.Sim
     /// Fires every weapon each step. Each step it first sorts every hittable ship into <see cref="Bodies"/> (shots and
     /// line checks share it). A hardpoint that is ready keeps its target while the target stays valid, else picks the
     /// nearest valid one: hostile, alive, within range, inside the hardpoint's arc, and, for turrets, with a clear line (no
-    /// hull box, and no ship of its own side or civilian, between the muzzle and the target). Player ships and the
-    /// mothership's built weapon parts fire at enemies; enemies fire at player ships, civilians and the mothership. A
-    /// ship's fight target (<see cref="Fleet.EngagedOf"/>, <see cref="Enemies.TargetOf"/>) comes first whenever a hardpoint
+    /// hull box, and no ship of its own side, between the muzzle and the target). Player ships and the
+    /// mothership's built weapon parts fire at enemies; enemies fire at player ships and the mothership, never at
+    /// civilians. A ship's fight target (<see cref="Fleet.EngagedOf"/>, <see cref="Enemies.TargetOf"/>) comes first whenever a hardpoint
     /// can shoot it. A Passive ship fires only at the target of an Attack order. A hardpoint that finds nothing looks again
     /// after <see cref="RetrySeconds"/>. Ships inside, destroyed ones and the turrets of a lost mothership do not fire.
     /// </summary>

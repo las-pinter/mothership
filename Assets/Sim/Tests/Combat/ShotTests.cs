@@ -76,7 +76,7 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
-        public void AShot_HitsACivilianOutside()
+        public void AShot_DamagesACivilianOnce_AndFliesOnToTheShipBehindIt()
         {
             var (_, hub) = Hub.HubTestKit.Setup(Hub.HubTestKit.Config(start: 50));
             var world = hub.World;
@@ -84,9 +84,37 @@ namespace Mothership.Sim.Tests.Combat
             var ship = Enumerable.Range(0, hub.Count).First(s => hub.IsVisible(s) && hub.StateOf(s) == CivilianState.Flying);
             var at = hub.Positions[ship];
             var hp = hub.HpOf(ship);
-            world.Shots.Fire(Enemy(0), at + new Vector3(0f, 0f, 30f), -Vector3.UnitZ, new WeaponDef(5f, 1f, 600f, 2000f));
-            world.Step();
-            Assert.That(hub.HpOf(ship), Is.EqualTo(hp - 5f));
+            var behind = world.Enemies.Spawn(Fleet.FleetTests.Fighter(), 1, at - new Vector3(0f, 0f, 150f))[0];
+            world.Shots.Fire(new BodyRef(BodyKind.Player, 0), at + new Vector3(0f, 0f, 30f), -Vector3.UnitZ, new WeaponDef(5f, 1f, 600f, 2000f));
+            for (var i = 0; i < 4; i++)
+            {
+                world.Step();
+            }
+
+            Assert.That(hub.HpOf(ship), Is.EqualTo(hp - 5f), "hit once on the way through");
+            Assert.That(world.Enemies.HpOf(behind), Is.EqualTo(95f), "the shot was not stopped");
+            Assert.That(world.Shots.Count, Is.Zero);
+        }
+
+        [Test]
+        public void ASlowShot_DamagesEachOfTwoOverlappingCiviliansOnce()
+        {
+            var (_, hub) = Hub.HubTestKit.Setup(Hub.HubTestKit.Config(start: 100, fuelSeconds: 1f),
+                (Hub.HubTestKit.Starboard, Hub.HubTestKit.Dock(12)), (Hub.HubTestKit.Top, Hub.HubTestKit.LaunchBay()));
+            var world = hub.World;
+            for (var i = 0; i < 30 * 120 && hub.CountState(CivilianState.Stranded) < 2; i++)
+            {
+                world.Step();
+            }
+
+            var pair = Enumerable.Range(0, hub.Count).Where(s => hub.StateOf(s) == CivilianState.Stranded).Take(2).ToArray();
+            Assert.That(pair.Length, Is.EqualTo(2));
+            hub.Positions[pair[0]] = new Vector3(0f, 0f, 2000f);
+            hub.Positions[pair[1]] = new Vector3(0f, 0f, 2003f); // overlapping spheres on the shot's path
+            var hp = pair.Select(hub.HpOf).ToArray();
+            world.Shots.Fire(Enemy(0), new Vector3(0f, 0f, 2100f), -Vector3.UnitZ, new WeaponDef(1f, 1f, 300f, 30f)); // 1 m a step
+            Run(world, 6f);
+            Assert.That(pair.Select(hub.HpOf), Is.EqualTo(hp.Select(h => h - 1f)), "each hit once");
         }
 
         [Test]

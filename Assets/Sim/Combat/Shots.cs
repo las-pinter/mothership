@@ -6,8 +6,9 @@ namespace Mothership.Sim
 {
     /// <summary>
     /// Projectiles in flight. A shot flies straight at its weapon's speed and expires after its range. Each step it
-    /// tests the segment it flew against every hittable body (player ships and enemies outside, civilians outside, the
-    /// mothership's part boxes) and hits the first one it meets, of either side. For its first
+    /// tests the segment it flew against the solid bodies (player ships and enemies outside, the mothership's part
+    /// boxes) and hits the first one it meets, of either side. Civilians outside are not solid: a shot damages each one
+    /// it crosses before that point, once per civilian, and flies on. For its first
     /// <see cref="ShooterClearance"/> metres it cannot hit its own shooter (it starts on it; by then it has outrun it, and
     /// a later ship that takes the shooter's number is not shielded). A shot fired from the mothership ignores the
     /// hull until it has left it.
@@ -22,6 +23,8 @@ namespace Mothership.Sim
         private readonly World _world;
         private readonly float _dt;
         private readonly List<Shot> _shots = new List<Shot>();
+        private readonly List<(int Body, float T)> _crossed = new List<(int Body, float T)>();
+        private static readonly Comparison<(int Body, float T)> ByBody = (a, b) => a.Body.CompareTo(b.Body);
 
         private BodyGrid Grid => _world.Gunnery.Bodies;
         private Vector3[] _positions = new Vector3[64];
@@ -108,11 +111,14 @@ namespace Mothership.Sim
         private bool Resolve(ref Shot shot, Vector3 from, Vector3 to)
         {
             var shielded = shot.Flown < ShooterClearance ? shot.Shooter : BodyRef.None;
-            var finder = new FirstHit { Grid = Grid, From = from, To = to, Shooter = shielded, Best = float.PositiveInfinity, Body = -1 };
+            _crossed.Clear();
+            var finder = new FirstHit { Grid = Grid, From = from, To = to, Shooter = shielded, Best = float.PositiveInfinity, Body = -1, Civilians = _crossed };
             var r = Grid.MaxRadius;
             Grid.Query(Math.Min(from.X, to.X) - r, Math.Min(from.Z, to.Z) - r, Math.Max(from.X, to.X) + r, Math.Max(from.Z, to.Z) + r, ref finder);
 
             var hullT = HullHit(from, to);
+            var stopT = Math.Min(finder.Best, shot.InsideHull ? float.PositiveInfinity : hullT);
+            DamageCivilians(ref shot, Math.Min(stopT, 1f));
             if (shot.InsideHull)
             {
                 hullT = float.PositiveInfinity; // still on its way out of the hull that fired it
@@ -132,8 +138,7 @@ namespace Mothership.Sim
             {
                 var body = Grid.Ref(finder.Body);
                 var destroyed = body.Kind == BodyKind.Player ? _world.Fleet.Damage(body.Index, shot.Damage)
-                    : body.Kind == BodyKind.Enemy ? _world.Enemies.Damage(body.Index, shot.Damage)
-                    : _world.Hub.Damage(body.Index, shot.Damage);
+                    : _world.Enemies.Damage(body.Index, shot.Damage);
                 if (destroyed)
                 {
                     Grid.Kill(finder.Body); // later shots of this step fly through
@@ -141,6 +146,38 @@ namespace Mothership.Sim
             }
 
             return true;
+        }
+
+        /// <summary>Damages the civilians the segment crosses up to the given fraction, in body order, skipping those this
+        /// shot already hit (a sphere can span several pieces and steps).</summary>
+        private void DamageCivilians(ref Shot shot, float until)
+        {
+            if (_crossed.Count == 0)
+            {
+                return;
+            }
+
+            _crossed.Sort(ByBody);
+            foreach (var (body, t) in _crossed)
+            {
+                if (t > until)
+                {
+                    continue; // beyond the solid body or hull box that stops the shot
+                }
+
+                var civilian = Grid.Ref(body).Index;
+                shot.HitCivilians ??= new List<int>(2);
+                if (shot.HitCivilians.Contains(civilian))
+                {
+                    continue;
+                }
+
+                shot.HitCivilians.Add(civilian);
+                if (_world.Hub.Damage(civilian, shot.Damage))
+                {
+                    Grid.Kill(body); // it is back inside: later shots of this step fly through
+                }
+            }
         }
 
         /// <summary>The fraction along the segment where it first enters a hull box (0 when it starts inside), or
@@ -179,9 +216,12 @@ namespace Mothership.Sim
             public float Flown;
             public float Damage;
             public bool InsideHull;
+            /// <summary>Civilians this shot already damaged (made on the first one).</summary>
+            public List<int> HitCivilians;
         }
 
-        /// <summary>The nearest body along a segment, by the fraction where the segment first touches its sphere.</summary>
+        /// <summary>The nearest solid body along a segment, by the fraction where the segment first touches its sphere;
+        /// civilians it touches are listed with their fractions instead (the same query serves both).</summary>
         private struct FirstHit : IBodyVisitor
         {
             public BodyGrid Grid;
@@ -190,6 +230,20 @@ namespace Mothership.Sim
             public BodyRef Shooter;
             public float Best;
             public int Body;
+            public List<(int Body, float T)> Civilians;
+
+            private bool Listed(int body)
+            {
+                foreach (var civilian in Civilians)
+                {
+                    if (civilian.Body == body)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
 
             public void Visit(int body)
             {
@@ -199,6 +253,16 @@ namespace Mothership.Sim
                 }
 
                 var t = HitGeometry.SegmentSphere(From, To, Grid.Center(body), Grid.Radius(body));
+                if (Grid.Ref(body).Kind == BodyKind.Civilian)
+                {
+                    if (t <= 1f && !Listed(body)) // a hashed cell can list a body twice
+                    {
+                        Civilians.Add((body, t));
+                    }
+
+                    return;
+                }
+
                 if (t < Best || (t == Best && body < Body))
                 {
                     Best = t;

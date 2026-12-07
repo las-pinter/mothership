@@ -3,14 +3,14 @@ using System;
 namespace Mothership.Sim
 {
     /// <summary>
-    /// Hull HP of civilians (by size, from the config). Only civilians outside take damage. A destroyed civilian is
-    /// lost from the population and a newcomer takes its slot; one already marked as crew counts as crew taken, as it
-    /// would have when it landed. A maintenance ship on its way to a destroyed ship turns back.
+    /// Hull HP of civilians (by size, from the config). Civilians are decoration in combat: only those outside take
+    /// damage, and a destroyed civilian changes nothing in the colony. It comes back docked at full HP as if it had
+    /// landed (one already marked as crew retires, as it would on landing), and the destruction is reported for the
+    /// look. A maintenance ship on its way to it turns back.
     /// </summary>
     public sealed partial class Hub
     {
         private readonly float[] _hp;
-        private int _lost;
 
         public float HpOf(int ship) => _hp[ship];
 
@@ -31,28 +31,16 @@ namespace Mothership.Sim
 
             var at = Positions[ship];
             _bays.Cancel(ship);
+            _registry.Cancel(ship);
             TargetLost(ship);
-            if (_crewOnLanding[ship])
-            {
-                Retire(ship); // already counted as crew
-            }
-            else
-            {
-                if (_role[ship] != CivilianRole.Jobless)
-                {
-                    _needsRebalance = true; // a job opens for someone else
-                }
-
-                _role[ship] = CivilianRole.Jobless;
-                _registry.Cancel(ship);
-                _state[ship] = CivilianState.Lost;
-                _targetKind[ship] = TargetNone;
-                _lost++;
-            }
-
+            _hp[ship] = MaxHp(_size[ship]);
+            Landed(ship);
             _world.ReportDestroyed(new Destruction(BodyKind.Civilian, ship, at));
             return true;
         }
+
+        private float MaxHp(SizeClass size) => size == SizeClass.Small ? _config.CivilianHpSmall
+            : size == SizeClass.Medium ? _config.CivilianHpMedium : _config.CivilianHpLarge;
 
         /// <summary>A ship with this registry id was destroyed: maintenance ships on their way to it turn back.</summary>
         internal void TargetLost(int registryId)
@@ -75,21 +63,6 @@ namespace Mothership.Sim
             {
                 _rescuer[registryId] = -1;
             }
-        }
-
-        /// <summary>A lost civilian's slot for a newcomer. <see cref="NewCivilian"/> sets size, speed, fuel, HP, dock, rescuer
-        /// and role; the caller sets state, position and timer; <see cref="Damage"/> already cleared the registry, bays and
-        /// target. A new per-civilian field must be reset in one of these places.</summary>
-        private int TakeLostSlot()
-        {
-            var ship = Array.IndexOf(_state, CivilianState.Lost, 0, Count);
-            if (ship < 0)
-            {
-                throw new InvalidOperationException("The lost count says a slot is free, but none is.");
-            }
-
-            _lost--;
-            return ship;
         }
     }
 }

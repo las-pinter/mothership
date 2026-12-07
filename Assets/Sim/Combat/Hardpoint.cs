@@ -5,8 +5,8 @@ namespace Mothership.Sim
 {
     /// <summary>
     /// A hardpoint: a spot on a ship that carries a weapon. It holds where the weapon sits in ship space, which way it
-    /// points (the pose's local +Z), how far off that direction it can aim, and whether it holds fire when its own side
-    /// or civilians are in the line. A fighter gun points along the bow (+X) and aims 5 degrees off it; a turret covers
+    /// points (the pose's local +Z), how far off that direction it can aim, and whether it holds fire when a ship of its
+    /// own side is in the line. A fighter gun points along the bow (+X) and aims 5 degrees off it; a turret covers
     /// the half-sphere outward from its slot.
     /// </summary>
     public sealed class Hardpoint

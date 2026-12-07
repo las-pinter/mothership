@@ -225,31 +225,48 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
-        public void ADestroyedCivilian_IsLostFromThePopulation_AndItsSlotIsReused()
+        public void ADestroyedCivilian_LeavesThePopulationAlone_AndComesBackDocked()
         {
             var (_, hub) = Setup(Config(start: 50));
             var world = hub.World;
             StepUntil(world, () => Enumerable.Range(0, hub.Count).Any(hub.IsVisible));
             var ship = Enumerable.Range(0, hub.Count).First(hub.IsVisible);
             var at = hub.Positions[ship];
+            var hp = hub.HpOf(ship);
             var population = hub.Population;
+            var count = hub.Count;
 
             Assert.That(hub.Damage(ship, 10000f), Is.True);
-            Assert.That(hub.StateOf(ship), Is.EqualTo(CivilianState.Lost));
-            Assert.That(hub.IsVisible(ship), Is.False);
-            Assert.That(hub.Population, Is.EqualTo(population - 1));
-            Assert.That(hub.CrewTaken, Is.Zero, "lost, not taken as crew");
-            Assert.That(world.Destroyed, Is.EqualTo(new[] { new Destruction(BodyKind.Civilian, ship, at) }));
-
-            var count = hub.Count;
-            Assert.That(hub.AddCivilians(1), Is.EqualTo(1));
-            Assert.That(hub.Count, Is.EqualTo(count), "the newcomer takes the lost civilian's slot");
+            Assert.That(hub.StateOf(ship), Is.EqualTo(CivilianState.Docked));
+            Assert.That(hub.HpOf(ship), Is.EqualTo(hp), "back at full HP");
             Assert.That(hub.Population, Is.EqualTo(population));
-            Run(world, 1f);
+            Assert.That(hub.Count, Is.EqualTo(count));
+            Assert.That(hub.CrewTaken, Is.Zero);
+            Assert.That(world.Destroyed, Is.EqualTo(new[] { new Destruction(BodyKind.Civilian, ship, at) }), "still reported, for the look");
+            Run(world, 5f);
         }
 
         [Test]
-        public void ACivilianFlyingHomeAsCrew_CountsAsCrewWhenDestroyed()
+        public void AStrandedCivilian_DestroyedWhileRescued_IsBackInside_AndItsRescuerTurnsBack()
+        {
+            var (_, hub) = Setup(Config(start: 100, fuelSeconds: 5f), (Starboard, Dock(12)), (Port, Maintenance()), (Top, LaunchBay()));
+            var world = hub.World;
+            StepUntil(world, () => Enumerable.Range(0, hub.Count).Any(s => hub.RescuerOf(s) >= 0), 300f);
+            var ship = Enumerable.Range(0, hub.Count).First(s => hub.RescuerOf(s) >= 0);
+            Assert.That(hub.StateOf(ship), Is.EqualTo(CivilianState.Stranded));
+            var population = hub.Population;
+
+            Assert.That(hub.Damage(ship, 10000f), Is.True);
+            Assert.That(hub.StateOf(ship), Is.EqualTo(CivilianState.Docked));
+            Assert.That(hub.RescuerOf(ship), Is.EqualTo(-1));
+            Assert.That(hub.FuelOf(ship), Is.EqualTo(1f), "docking refuels");
+            Assert.That(world.Facilities.IsQueued(ship) || world.Facilities.IsBerthed(ship), Is.False);
+            Run(world, 60f); // it goes back to work like any docked ship
+            Assert.That(hub.Population, Is.EqualTo(population));
+        }
+
+        [Test]
+        public void ACivilianFlyingHomeAsCrew_CountsAsCrewWhenDestroyed_AsIfItLanded()
         {
             var (_, hub) = Setup(Config(start: 50));
             var world = hub.World;
@@ -270,8 +287,9 @@ namespace Mothership.Sim.Tests.Combat
         {
             var (_, hub) = Setup(Config(start: 50));
             var ship = Enumerable.Range(0, hub.Count).First(s => !hub.IsVisible(s));
+            var hp = hub.HpOf(ship);
             Assert.That(hub.Damage(ship, 10000f), Is.False);
-            Assert.That(hub.StateOf(ship), Is.Not.EqualTo(CivilianState.Lost));
+            Assert.That(hub.HpOf(ship), Is.EqualTo(hp));
         }
 
         [Test]

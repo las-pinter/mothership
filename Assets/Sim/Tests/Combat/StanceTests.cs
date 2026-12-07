@@ -230,6 +230,20 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
+        public void AnEnemy_IgnoresCivilians_EvenNearer()
+        {
+            var (_, hub) = Hub.HubTestKit.Setup(Hub.HubTestKit.Config(start: 0));
+            var world = hub.World;
+            hub.AddCivilians(1); // a newcomer flies in from far out
+            world.Step();
+            var at = hub.Positions[0];
+            Assert.That(at.Length(), Is.GreaterThan(1000f), "far out, so the hull is much further from the enemy");
+            var enemy = world.Enemies.Spawn(ArmedFighter(), 1, at + Vector3.Normalize(at) * 100f)[0];
+            world.Step();
+            Assert.That(world.Enemies.TargetOf(enemy).Kind, Is.EqualTo(BodyKind.Mothership));
+        }
+
+        [Test]
         public void AnArmedEnemy_ClosesIn_FacesItsTarget_AndFires()
         {
             var (_, world) = Setup();

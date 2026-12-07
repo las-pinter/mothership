@@ -25,15 +25,6 @@ namespace Mothership.Sim
                     }
                 }
 
-                var hub = _world.Hub;
-                for (var ship = 0; ship < hub.Count; ship++)
-                {
-                    if (hub.IsVisible(ship))
-                    {
-                        Consider(new BodyRef(BodyKind.Civilian, ship), hub.Positions[ship]);
-                    }
-                }
-
                 if (!_world.Lost)
                 {
                     Consider(new BodyRef(BodyKind.Mothership, 0), _world.Hull.Closest(origin));
@@ -102,10 +93,6 @@ namespace Mothership.Sim
                     if (!_world.Enemies.IsVisible(target.Index)) return false;
                     aim = _world.Enemies.Positions[target.Index];
                     return true;
-                case BodyKind.Civilian:
-                    if (!_world.Hub.IsVisible(target.Index)) return false;
-                    aim = _world.Hub.Positions[target.Index];
-                    return true;
                 case BodyKind.Mothership:
                     if (_world.Lost) return false;
                     aim = _world.Hull.Closest(origin);
@@ -122,8 +109,8 @@ namespace Mothership.Sim
             return length > 1e-3f && Vector3.Dot(forward, to / length) >= hardpoint.CosHalfAngle;
         }
 
-        /// <summary>No hull box (a player-side turret's own box aside) and no ship of the shooter's side or civilian
-        /// lies between the muzzle and the target. Enemy turrets check only other enemies.</summary>
+        /// <summary>No hull box (a player-side turret's own box aside) and no ship of the shooter's side lies between the
+        /// muzzle and the target. Civilians do not count: shots pass through them.</summary>
         private bool LineClear(BodyRef shooter, Vector3 origin, Vector3 at, BodyRef target)
         {
             var playerSide = shooter.Kind != BodyKind.Enemy;
@@ -156,7 +143,7 @@ namespace Mothership.Sim
                 }
 
                 var who = Grid.Ref(body);
-                var friendly = PlayerSide ? who.Kind == BodyKind.Player || who.Kind == BodyKind.Civilian : who.Kind == BodyKind.Enemy;
+                var friendly = PlayerSide ? who.Kind == BodyKind.Player : who.Kind == BodyKind.Enemy;
                 if (!friendly || who.Equals(Shooter) || who.Equals(Target))
                 {
                     return;

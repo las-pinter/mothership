@@ -142,7 +142,7 @@ namespace Mothership.Sim
             var n = 0;
             for (var ship = 0; ship < Count; ship++)
             {
-                if (!IsVisible(ship) && _state[ship] != CivilianState.Retired && _state[ship] != CivilianState.Lost)
+                if (!IsVisible(ship) && _state[ship] != CivilianState.Retired)
                 {
                     n++;
                 }
@@ -219,15 +219,14 @@ namespace Mothership.Sim
         /// <summary>A new civilian takes a retired civilian's slot first, so the population can always refill.</summary>
         private int NewCivilian()
         {
-            var ship = _lost > 0 ? TakeLostSlot() : _retired > 0 ? TakeRetiredSlot() : Count++;
+            var ship = _retired > 0 ? TakeRetiredSlot() : Count++;
             var pick = _random.NextFloat();
             _size[ship] = pick < _config.SmallShare ? SizeClass.Small
                 : pick < _config.SmallShare + _config.MediumShare ? SizeClass.Medium
                 : SizeClass.Large;
             _speed[ship] = _random.Range(_config.MinSpeed, _config.MaxSpeed);
             _fuel[ship] = 1f;
-            _hp[ship] = _size[ship] == SizeClass.Small ? _config.CivilianHpSmall
-                : _size[ship] == SizeClass.Medium ? _config.CivilianHpMedium : _config.CivilianHpLarge;
+            _hp[ship] = MaxHp(_size[ship]);
             _lastDock[ship] = -1;
             _rescuer[ship] = -1;
             _role[ship] = CivilianRole.Jobless;
@@ -238,7 +237,7 @@ namespace Mothership.Sim
         {
             foreach (var ship in releasedFacility)
             {
-                if (ship < Capacity && _role[ship] != CivilianRole.Jobless && _state[ship] != CivilianState.Stranded && _state[ship] != CivilianState.Lost)
+                if (ship < Capacity && _role[ship] != CivilianRole.Jobless && _state[ship] != CivilianState.Stranded)
                 {
                     Decide(ship);
                 }
@@ -255,7 +254,7 @@ namespace Mothership.Sim
                 {
                     MaintenanceGoLand(ship);
                 }
-                else if (_state[ship] != CivilianState.Stranded && _state[ship] != CivilianState.Lost)
+                else if (_state[ship] != CivilianState.Stranded)
                 {
                     GoLand(ship);
                 }
@@ -272,7 +271,7 @@ namespace Mothership.Sim
                 {
                     MaintenanceReleasedInside(ship);
                 }
-                else if (_state[ship] != CivilianState.Lost)
+                else
                 {
                     _state[ship] = CivilianState.Docked; // asks for another bay on its next tick
                     _timer[ship] = 0f;
