@@ -105,6 +105,11 @@ namespace Mothership.Game.Command
                 _commands.ParadeSelected();
             }
 
+            if (keyboard.homeKey.wasPressedThisFrame)
+            {
+                _commands.FocusMothership();
+            }
+
             var ctrl = keyboard.ctrlKey.isPressed;
             for (var digit = 0; digit < DigitKeys.Length; digit++)
             {
@@ -144,7 +149,14 @@ namespace Mothership.Game.Command
                 _leftDown = null;
                 if (IsClick(down, _mouse))
                 {
-                    _commands.LeftClick(_mouse, shift);
+                    if (Keyboard.current != null && Keyboard.current.altKey.isPressed)
+                    {
+                        _commands.FollowAt(_mouse); // Alt+click: the camera follows the ship; the selection stays
+                    }
+                    else
+                    {
+                        _commands.LeftClick(_mouse, shift);
+                    }
                 }
                 else
                 {

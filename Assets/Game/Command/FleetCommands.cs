@@ -15,7 +15,8 @@ namespace Mothership.Game.Command
     /// tanker the selection moves there); on the mothership they guard it, or dock with Shift; on an asteroid miners mine
     /// it and the others move there; elsewhere they move. P, right clicks and Enter (or P) set a patrol, Esc cancels.
     /// The stance buttons set the selection's stance and V cycles it. F cycles the formation, L launches docked ships,
-    /// Ctrl+digit saves a control group, the digit recalls it and a double tap centres the camera on it. These methods
+    /// Ctrl+digit saves a control group, the digit recalls it and a double tap centres the camera on it. Alt+left
+    /// click makes the camera follow a ship; Home looks at the mothership again. These methods
     /// are what <see cref="CommandInput"/> calls for the keys and clicks.
     /// </summary>
     public sealed class FleetCommands : MonoBehaviour
@@ -100,6 +101,42 @@ namespace Mothership.Game.Command
 
         /// <summary>The player ship under the screen point, or -1.</summary>
         public int ShipAt(Vector2 screen) => ScreenPicker.NearestShip(_view, Fleet, screen, PickPixels);
+
+        /// <summary>Alt+left click: the camera follows the player ship (or else the enemy) under the point until the
+        /// player pans, presses Home, or the ship docks or is destroyed. Returns false when there is no ship there.</summary>
+        public bool FollowAt(Vector2 screen)
+        {
+            if (_orbit == null)
+            {
+                return false;
+            }
+
+            var clock = _game.Clock;
+            var ship = ShipAt(screen);
+            if (ship >= 0)
+            {
+                _orbit.Follow(() => Fleet.IsVisible(ship)
+                    ? Between(Fleet.PreviousPositions[ship], Fleet.Positions[ship], clock.Alpha) : (Vector3?)null);
+                return true;
+            }
+
+            var enemies = _game.World.Enemies;
+            var enemy = ScreenPicker.NearestEnemy(_view, enemies, screen, PickPixels);
+            if (enemy < 0)
+            {
+                return false;
+            }
+
+            _orbit.Follow(() => enemies.IsVisible(enemy)
+                ? Between(enemies.PreviousPositions[enemy], enemies.Positions[enemy], clock.Alpha) : (Vector3?)null);
+            return true;
+        }
+
+        /// <summary>Home: the camera looks at the mothership again (and stops following).</summary>
+        public void FocusMothership() => _orbit?.Focus(Vector3.zero);
+
+        private static Vector3 Between(System.Numerics.Vector3 previous, System.Numerics.Vector3 current, float alpha) =>
+            Vector3.LerpUnclamped(PartConverter.ToUnity(previous), PartConverter.ToUnity(current), alpha);
 
         public void BoxSelect(Rect screenRect, bool shift) => _selection.Box(ScreenPicker.ShipsInRect(_view, Fleet, screenRect), shift);
 

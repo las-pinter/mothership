@@ -105,7 +105,8 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 - The sandbox starts in command mode; **B** toggles build mode.
 - Left click selects, left drag box-selects, Shift adds. **Right click** gives the context order: on the plane move;
   on an own ship tankers refuel it and others escort it; on the mothership guard (Shift: dock); on an asteroid
-  miners mine (loop until told otherwise). Right drag orbits the camera.
+  miners mine (loop until told otherwise). Right drag orbits the camera, **W A S D** pan it (2026-12-08),
+  **Alt+left click** makes it follow a ship, **Home** brings it back to the mothership.
 - **P**, right clicks, **Enter** set a waypoint patrol (Esc cancels); **F** cycles cluster, line, wedge, wall;
   **L** launches docked ships; **Ctrl+digit** saves a control group, the digit recalls it, a double tap centres it.
 - **Space** pauses (orders still work); **+/-** set 1x, 2x, 4x.

@@ -393,5 +393,55 @@ namespace Mothership.Game.Tests
             Assert.That(_game.World.Wrecks.Alive, Is.Zero);
             yield return null;
         }
+
+        [UnityTest]
+        public IEnumerator Panning_MovesTheCameraOnThePlane_AlongTheView()
+        {
+            var orbit = _view.GetComponent<OrbitCamera>();
+            orbit.Set(Vector3.zero, 1000f, 0f, 45f); // yaw 0: looking along +z
+            orbit.Pan(new Vector2(0f, 1f), 0.5f);
+            Assert.That(orbit.Target.z, Is.GreaterThan(100f), "W moves forward");
+            Assert.That(orbit.Target.x, Is.EqualTo(0f).Within(1e-3f));
+            Assert.That(orbit.Target.y, Is.EqualTo(0f).Within(1e-3f), "on the plane");
+            var forward = orbit.Target.z;
+
+            orbit.Set(Vector3.zero, 4000f, 0f, 45f);
+            orbit.Pan(new Vector2(1f, 0f), 0.5f);
+            Assert.That(orbit.Target.x, Is.EqualTo(4f * forward).Within(1f), "D moves right, faster when zoomed out");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AltClickFollowsAShip_UntilPanningHomeOrItIsGone()
+        {
+            var enemies = _game.World.Enemies;
+            var enemy = enemies.Spawn(Fighter, 1, new System.Numerics.Vector3(1500f, 0f, 1500f))[0];
+            enemies.Move(new[] { enemy }, new System.Numerics.Vector3(3000f, 0f, 1500f));
+            _game.Advance(1);
+            var orbit = _view.GetComponent<OrbitCamera>();
+            yield return null;
+
+            Assert.That(_commands.FollowAt(Screen(new Vector3(-4000f, 0f, -4000f))), Is.False, "nothing there");
+            Assert.That(_commands.FollowAt(Screen(PartConverter.ToUnity(enemies.Positions[enemy]))), Is.True);
+            _game.Advance(30 * 5);
+            yield return null;
+            var at = PartConverter.ToUnity(enemies.Positions[enemy]);
+            Assert.That(at.x, Is.GreaterThan(1900f), "it moved on");
+            Assert.That(Vector3.Distance(orbit.Target, at), Is.LessThan(10f), "the camera went with it");
+
+            orbit.Pan(new Vector2(1f, 0f), 0.1f);
+            Assert.That(orbit.IsFollowing, Is.False, "panning stops following");
+
+            Assert.That(_commands.FollowAt(Screen(at)), Is.True);
+            _commands.FocusMothership();
+            Assert.That(orbit.IsFollowing, Is.False, "Home stops following");
+            Assert.That(orbit.Target, Is.EqualTo(Vector3.zero));
+
+            yield return null;
+            Assert.That(_commands.FollowAt(Screen(PartConverter.ToUnity(enemies.Positions[enemy]))), Is.True);
+            enemies.Damage(enemy, 1e6f);
+            yield return null;
+            Assert.That(orbit.IsFollowing, Is.False, "a destroyed ship is no longer followed");
+        }
     }
 }
