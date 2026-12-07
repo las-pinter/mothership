@@ -11,11 +11,12 @@ namespace Mothership.Game.Command
     /// Command mode of the sandbox (build mode off): mouse and keys select player ships and give them orders.
     /// Left click selects, left drag box-selects, Shift adds. A right click (a press and release that barely moves;
     /// a longer drag orbits the camera) gives the context order for the selection: on an own ship tankers refuel it
-    /// and the others escort it; on the mothership they guard it, or dock with Shift; on an asteroid miners mine it
-    /// and the others move there; elsewhere they move. P, right clicks and Enter (or P) set a patrol, Esc cancels.
-    /// F cycles the formation, L launches docked ships, Ctrl+digit saves a control group, the digit recalls it and
-    /// a double tap centres the camera on it. These methods are what <see cref="CommandInput"/> calls for the keys
-    /// and clicks.
+    /// and the others escort it; on an enemy the armed ones attack it; on a dry escape pod tankers collect it (without a
+    /// tanker the selection moves there); on the mothership they guard it, or dock with Shift; on an asteroid miners mine
+    /// it and the others move there; elsewhere they move. P, right clicks and Enter (or P) set a patrol, Esc cancels.
+    /// The stance buttons set the selection's stance and V cycles it. F cycles the formation, L launches docked ships,
+    /// Ctrl+digit saves a control group, the digit recalls it and a double tap centres the camera on it. These methods
+    /// are what <see cref="CommandInput"/> calls for the keys and clicks.
     /// </summary>
     public sealed class FleetCommands : MonoBehaviour
     {
@@ -129,6 +130,20 @@ namespace Mothership.Game.Command
                 return;
             }
 
+            var enemy = ScreenPicker.NearestEnemy(_view, _game.World.Enemies, screen, PickPixels);
+            if (enemy >= 0)
+            {
+                Fleet.Attack(ships, enemy);
+                return;
+            }
+
+            var pod = ScreenPicker.NearestDryPod(_view, _game.World.Pods, screen, PickPixels);
+            if (pod >= 0 && HasTanker(ships))
+            {
+                Fleet.Collect(ships, pod);
+                return;
+            }
+
             if (ScreenPicker.HitsMothership(_view, screen))
             {
                 Fleet.Order(shift ? OrderKind.Dock : OrderKind.Guard, ships);
@@ -145,6 +160,63 @@ namespace Mothership.Game.Command
             if (ScreenPicker.PlanePoint(_view, screen, out var point))
             {
                 Fleet.Order(OrderKind.Move, ships, PartConverter.ToSim(point));
+            }
+        }
+
+        private bool HasTanker(IReadOnlyList<int> ships)
+        {
+            foreach (var ship in ships)
+            {
+                if (Fleet.ClassOf(ship).Role == ShipRole.Tanker)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The stances in the order of the stance buttons and of V.</summary>
+        public static readonly Stance[] Stances = { Stance.Aggressive, Stance.Defensive, Stance.Passive };
+
+        /// <summary>The stance every selected ship has, or null for none or a mix.</summary>
+        public Stance? SharedStance()
+        {
+            var ships = _selection.Ships;
+            if (ships.Count == 0)
+            {
+                return null;
+            }
+
+            var stance = Fleet.StanceOf(ships[0]);
+            foreach (var ship in ships)
+            {
+                if (Fleet.StanceOf(ship) != stance)
+                {
+                    return null;
+                }
+            }
+
+            return stance;
+        }
+
+        /// <summary>A stance button: the selection takes the stance.</summary>
+        public void SetStance(Stance stance)
+        {
+            if (_selection.Ships.Count > 0)
+            {
+                Fleet.SetStance(_selection.Ships, stance);
+            }
+        }
+
+        /// <summary>V: the selection takes the stance after the first selected ship's, in <see cref="Stances"/> order.</summary>
+        public void CycleStance()
+        {
+            var ships = _selection.Ships;
+            if (ships.Count > 0)
+            {
+                var next = (System.Array.IndexOf(Stances, Fleet.StanceOf(ships[0])) + 1) % Stances.Length;
+                Fleet.SetStance(ships, Stances[next]);
             }
         }
 

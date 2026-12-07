@@ -11,13 +11,26 @@ namespace Mothership.Game.Command
     public static class ScreenPicker
     {
         /// <summary>The nearest visible player ship within <paramref name="maxPixels"/> of the screen point, or -1.</summary>
-        public static int NearestShip(UnityEngine.Camera view, Fleet fleet, Vector2 screen, float maxPixels)
+        public static int NearestShip(UnityEngine.Camera view, Fleet fleet, Vector2 screen, float maxPixels) =>
+            Nearest(view, fleet.Count, fleet.IsVisible, i => fleet.Positions[i], screen, maxPixels);
+
+        /// <summary>The nearest visible enemy within <paramref name="maxPixels"/> of the screen point, or -1.</summary>
+        public static int NearestEnemy(UnityEngine.Camera view, Enemies enemies, Vector2 screen, float maxPixels) =>
+            Nearest(view, enemies.Count, enemies.IsVisible, i => enemies.Positions[i], screen, maxPixels);
+
+        /// <summary>The nearest dry player or enemy pod within <paramref name="maxPixels"/> of the screen point, or -1.</summary>
+        public static int NearestDryPod(UnityEngine.Camera view, Pods pods, Vector2 screen, float maxPixels) =>
+            Nearest(view, pods.Count, i => pods.StateOf(i) == PodState.Stranded && pods.SideOf(i) != PodSide.Civilian,
+                i => pods.Positions[i], screen, maxPixels);
+
+        private static int Nearest(UnityEngine.Camera view, int count, System.Func<int, bool> include,
+            System.Func<int, System.Numerics.Vector3> position, Vector2 screen, float maxPixels)
         {
             var best = -1;
             var bestDistance = maxPixels * maxPixels;
-            for (var ship = 0; ship < fleet.Count; ship++)
+            for (var i = 0; i < count; i++)
             {
-                if (!fleet.IsVisible(ship) || !OnScreen(view, PartConverter.ToUnity(fleet.Positions[ship]), out var point))
+                if (!include(i) || !OnScreen(view, PartConverter.ToUnity(position(i)), out var point))
                 {
                     continue;
                 }
@@ -26,7 +39,7 @@ namespace Mothership.Game.Command
                 if (d <= bestDistance)
                 {
                     bestDistance = d;
-                    best = ship;
+                    best = i;
                 }
             }
 

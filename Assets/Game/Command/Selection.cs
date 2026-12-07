@@ -63,6 +63,21 @@ namespace Mothership.Game.Command
             Changed?.Invoke();
         }
 
+        /// <summary>A destroyed ship leaves the selection and every control group, so a later ship that takes its
+        /// number is not selected or grouped by accident.</summary>
+        public void Drop(int ship)
+        {
+            foreach (var group in _groups)
+            {
+                group?.Remove(ship);
+            }
+
+            if (_ships.Remove(ship))
+            {
+                Changed?.Invoke();
+            }
+        }
+
         public IReadOnlyList<int> Group(int digit) => _groups[digit] ?? (IReadOnlyList<int>)System.Array.Empty<int>();
 
         /// <summary>Stores the selection as control group 0-9.</summary>

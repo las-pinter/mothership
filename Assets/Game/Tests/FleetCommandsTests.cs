@@ -271,6 +271,93 @@ namespace Mothership.Game.Tests
             Assert.That(Vector3.Distance(orbit.Target, new Vector3(2600f, 0f, 2500f)), Is.LessThan(100f));
         }
 
+        private Vector2 ScreenOf(System.Numerics.Vector3 sim) => Screen(PartConverter.ToUnity(sim));
+
+        [UnityTest]
+        public IEnumerator StanceButtons_SetTheSelectionsStance_AndVCyclesIt()
+        {
+            var a = Ready(Fighter, new Vector3(1500f, 0f, 800f));
+            var b = Ready(Fighter, new Vector3(1700f, 0f, 800f));
+            _commands.Selection.Box(new[] { a, b }, additive: false);
+            Assert.That(_commands.SharedStance(), Is.EqualTo(Stance.Defensive), "new ships start Defensive");
+
+            _commands.SetStance(Stance.Passive);
+            _game.Advance(1);
+            Assert.That(new[] { Fleet.StanceOf(a), Fleet.StanceOf(b) }, Has.All.EqualTo(Stance.Passive));
+
+            _commands.CycleStance();
+            _game.Advance(1);
+            Assert.That(_commands.SharedStance(), Is.EqualTo(Stance.Aggressive), "Aggressive, Defensive, Passive, then round");
+            _commands.CycleStance();
+            _game.Advance(1);
+            Assert.That(_commands.SharedStance(), Is.EqualTo(Stance.Defensive));
+
+            _commands.Selection.Click(a, additive: false);
+            _commands.SetStance(Stance.Aggressive);
+            _game.Advance(1);
+            _commands.Selection.Box(new[] { a, b }, additive: false);
+            Assert.That(_commands.SharedStance(), Is.Null, "a mix shows no stance");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator RightClickOnAnEnemy_Attacks()
+        {
+            var gun = _game.ShipClasses.Single(c => c.role == ShipRole.Fighter).ToSim();
+            Assert.That(gun.Armed, Is.True);
+            var ship = Ready(gun, new Vector3(1500f, 0f, 800f));
+            Fleet.SetStance(new[] { ship }, Stance.Passive); // it would not go on its own
+            var enemy = _game.World.Enemies.Spawn(Fighter, 1, new System.Numerics.Vector3(2600f, 0f, 2600f))[0];
+            _game.Advance(1);
+            Assert.That(Fleet.EngagedOf(ship), Is.EqualTo(-1));
+
+            _commands.Selection.Click(ship, additive: false);
+            _commands.RightClick(ScreenOf(_game.World.Enemies.Positions[enemy]), shift: false);
+            _game.Advance(1);
+            Assert.That(Fleet.EngagedOf(ship), Is.EqualTo(enemy));
+            Assert.That(Fleet.StateOf(ship), Is.EqualTo(PlayerShipState.Engaging));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator RightClickOnADryPod_SendsTankersToCollectIt_OthersMoveThere()
+        {
+            var crewed = new ShipClassDef("crewed", "Crewed", ShipRole.Fighter, SizeClass.Small, 120f, 1000f, crew: 40);
+            var tanker = Ready(Tanker, new Vector3(-1500f, 0f, 0f));
+            var fighter = Ready(Fighter, new Vector3(-1500f, 0f, 300f));
+            _game.World.Enemies.Damage(_game.World.Enemies.Spawn(crewed, 1, new System.Numerics.Vector3(0f, 0f, 2000f))[0], 1e6f);
+            var pods = _game.World.Pods;
+            var pod = Enumerable.Range(0, pods.Count).Last(pods.IsVisible);
+            _game.Advance(30 * 40);
+            Assert.That(pods.StateOf(pod), Is.EqualTo(PodState.Stranded));
+
+            _commands.Selection.Click(fighter, additive: false);
+            _commands.RightClick(ScreenOf(pods.Positions[pod]), shift: false);
+            _game.Advance(1);
+            Assert.That(Fleet.StateOf(fighter), Is.EqualTo(PlayerShipState.Moving), "no tanker: a move");
+
+            _commands.Selection.Box(new[] { tanker, fighter }, additive: false);
+            _commands.RightClick(ScreenOf(pods.Positions[pod]), shift: false);
+            _game.Advance(1);
+            Assert.That(Fleet.MissionOf(tanker), Is.EqualTo(ShipMission.Collect));
+            Assert.That(Fleet.PodTargetOf(tanker), Is.EqualTo(pod));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ADestroyedShip_LeavesTheSelectionAndItsControlGroups()
+        {
+            var a = Ready(Fighter, new Vector3(1500f, 0f, 800f));
+            var b = Ready(Fighter, new Vector3(1700f, 0f, 800f));
+            _commands.Selection.Box(new[] { a, b }, additive: false);
+            _commands.SaveGroup(1);
+            Fleet.Damage(a, 1e6f);
+            _game.Advance(1);
+            Assert.That(_commands.Selection.Ships, Is.EqualTo(new[] { b }));
+            Assert.That(_commands.Selection.Group(1), Is.EqualTo(new[] { b }));
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator EnemiesPanel_PlacesTheChosenGroupWhereClicked_AndClearEmptiesTheWorld()
         {

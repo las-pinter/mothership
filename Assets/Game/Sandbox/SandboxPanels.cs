@@ -234,7 +234,7 @@ namespace Mothership.Game.Sandbox
                 $"stranded {hub.CountState(CivilianState.Stranded)}   maintenance {hub.MaintenanceCount}");
             GUILayout.Label(
                 $"Player ships {Fleet.Alive}/{Fleet.Capacity}   docked {Fleet.CountState(PlayerShipState.Docked)}   " +
-                $"stranded {Fleet.CountState(PlayerShipState.Stranded)}" +
+                $"stranded {Fleet.CountState(PlayerShipState.Stranded)}   Captured crew {_game.World.Pods.CapturedCrew}" +
                 (hub.Bays.Any(SizeClass.Small, utility: true) ? "" : "   No Launch Bay: no rescue, no player ships."));
 
             GUILayout.BeginHorizontal();
@@ -272,7 +272,7 @@ namespace Mothership.Game.Sandbox
             var clock = _game.Clock;
             GUILayout.Label(clock.Paused ? "PAUSED (Space)" : "Speed " + clock.Speed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "x (+/-)", GUILayout.Width(125));
             var selection = _commands.Selection.Ships;
-            GUILayout.Label(selection.Count > 0 ? $"Formation {Fleet.FormationOf(selection[0])} (F)" : "No selection", GUILayout.Width(150));
+            GUILayout.Label(selection.Count > 0 ? $"Formation {Fleet.FormationOf(selection[0])} (F)   stance (V)" : "No selection", GUILayout.Width(220));
             GUILayout.Label($"FPS {_game.Fps:F0}   sim {_game.StepMs:F2} ms/frame", GUILayout.Width(220));
             GUILayout.Label(addHint ?? ""); // why an Add button is off
             GUILayout.EndHorizontal();
@@ -312,6 +312,13 @@ namespace Mothership.Game.Sandbox
         /// <summary>The Parade button: top right of the selection panel.</summary>
         public static Rect ParadeButton(Rect selectionPanel) => new Rect(selectionPanel.xMax - 108, selectionPanel.y + 5, 100, 20);
 
+        /// <summary>The stance buttons, left of the Parade button, in <see cref="FleetCommands.Stances"/> order.</summary>
+        public static Rect StanceButton(Rect selectionPanel, int index) =>
+            new Rect(ParadeButton(selectionPanel).x - 8 - (FleetCommands.Stances.Length - index) * 88, selectionPanel.y + 5, 84, 20);
+
+        /// <summary>Where the per-ship fuel bars stop: left of the stance buttons.</summary>
+        private static float BarsEnd(Rect selectionPanel) => StanceButton(selectionPanel, 0).x - 8;
+
         private void SelectionPanel()
         {
             const float barWidth = 24f;
@@ -321,6 +328,17 @@ namespace Mothership.Game.Sandbox
             if (GUI.Button(ParadeButton(panel), "Parade (G)"))
             {
                 _commands.ParadeSelected();
+            }
+
+            var shared = _commands.SharedStance();
+            for (var i = 0; i < FleetCommands.Stances.Length; i++)
+            {
+                var stance = FleetCommands.Stances[i];
+                if (GUI.Toggle(StanceButton(panel, i), shared == stance, stance.ToString(), GUI.skin.button)
+                    && shared != stance)
+                {
+                    _commands.SetStance(stance);
+                }
             }
 
             var y = panel.y + 7;
@@ -336,7 +354,7 @@ namespace Mothership.Game.Sandbox
                 var x = panel.x + 120;
                 foreach (var ship in ships)
                 {
-                    if (x + barWidth > ParadeButton(panel).x - 8)
+                    if (x + barWidth > BarsEnd(panel))
                     {
                         break; // more ships than room: the count says how many
                     }

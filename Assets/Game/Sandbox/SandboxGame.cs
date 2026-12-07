@@ -116,7 +116,27 @@ namespace Mothership.Game.Sandbox
         {
             for (var i = 0; i < steps; i++)
             {
-                _world.Step();
+                Step();
+            }
+        }
+
+        /// <summary>One sim step; player ships destroyed in it, or by damage dealt since the last step (the sim lists
+        /// those only until the next step starts), leave the selection and the control groups.</summary>
+        private void Step()
+        {
+            DropDestroyed();
+            _world.Step();
+            DropDestroyed();
+        }
+
+        private void DropDestroyed()
+        {
+            foreach (var destruction in _world.Destroyed)
+            {
+                if (destruction.Kind == BodyKind.Player)
+                {
+                    _commands.Selection.Drop(destruction.Index);
+                }
             }
         }
 
@@ -150,7 +170,7 @@ namespace Mothership.Game.Sandbox
             var watch = Stopwatch.StartNew();
             for (var i = 0; i < steps; i++)
             {
-                _world.Step();
+                Step();
             }
 
             if (steps > 0)

@@ -90,6 +90,11 @@ namespace Mothership.Game.Command
                 _commands.CycleFormation();
             }
 
+            if (keyboard.vKey.wasPressedThisFrame)
+            {
+                _commands.CycleStance();
+            }
+
             if (keyboard.lKey.wasPressedThisFrame)
             {
                 _commands.LaunchSelected();
