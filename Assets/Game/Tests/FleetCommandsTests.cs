@@ -270,5 +270,41 @@ namespace Mothership.Game.Tests
             _commands.RecallGroup(3, now: 10.2f);
             Assert.That(Vector3.Distance(orbit.Target, new Vector3(2600f, 0f, 2500f)), Is.LessThan(100f));
         }
+
+        [UnityTest]
+        public IEnumerator EnemiesPanel_PlacesTheChosenGroupWhereClicked_AndClearEmptiesTheWorld()
+        {
+            var panel = _game.Panels.Enemies;
+            var enemies = _game.World.Enemies;
+            Assert.That(panel.Classes.Select(c => c.role), Is.EqualTo(new[] { ShipRole.Fighter, ShipRole.Frigate }));
+            Assert.That(EnemiesPanel.Counts, Is.EqualTo(new[] { 1, 5, 10 }));
+
+            var at = new Vector3(1500f, 0f, 800f);
+            _commands.LeftClick(Screen(at), shift: false);
+            Assert.That(enemies.Alive, Is.Zero, "a click places nothing until Place is pressed");
+
+            panel.ClassIndex = 1;
+            panel.Count = 5;
+            panel.Placing = true;
+            _commands.LeftClick(Screen(at), shift: false);
+            Assert.That(panel.Placing, Is.False, "one group per Place");
+            Assert.That(enemies.Alive, Is.EqualTo(5));
+            var point = PartConverter.ToSim(at);
+            for (var ship = 0; ship < enemies.Count; ship++)
+            {
+                Assert.That(enemies.ClassOf(ship).Role, Is.EqualTo(ShipRole.Frigate));
+                var d = enemies.Positions[ship] - point;
+                Assert.That(new System.Numerics.Vector2(d.X, d.Z).Length(), Is.LessThan(400f), "around the clicked point");
+            }
+
+            enemies.Damage(0, 1e6f);
+            Assert.That(_game.World.Wrecks.Alive, Is.EqualTo(1));
+            panel.ClearEnemies();
+            Assert.That(enemies.Alive, Is.Zero);
+            Assert.That(Enumerable.Range(0, _game.World.Pods.Count).Count(p => _game.World.Pods.IsVisible(p)), Is.Zero, "enemy pods go too");
+            panel.ClearWrecks();
+            Assert.That(_game.World.Wrecks.Alive, Is.Zero);
+            yield return null;
+        }
     }
 }

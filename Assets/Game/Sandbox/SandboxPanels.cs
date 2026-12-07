@@ -12,8 +12,9 @@ namespace Mothership.Game.Sandbox
     /// formation; a marker on every player ship (larger when selected; yellow below 25 % fuel, red when stranded);
     /// a faint dotted line to where a ship is heading, for ships just ordered while selected (until deselected)
     /// and for the ship under the mouse; the patrol line while waypoints are entered; the fleet panel with the docked
-    /// ships per class; the Production panel (<see cref="ProductionPanel"/>); and the selection panel with a fuel bar
-    /// per ship. Clicks on a panel are not world clicks.
+    /// ships per class; the Production panel (<see cref="ProductionPanel"/>); the Enemies panel
+    /// (<see cref="EnemiesPanel"/>); and the selection panel with a fuel bar per ship. Clicks on a panel are not world
+    /// clicks.
     /// </summary>
     public sealed class SandboxPanels : MonoBehaviour
     {
@@ -42,7 +43,9 @@ namespace Mothership.Game.Sandbox
         private Rect _fleetPanel;
         private Rect _selectionPanel;
         private Rect _productionPanel;
+        private Rect _enemiesPanel;
         private ProductionPanel _production;
+        private EnemiesPanel _enemies;
         private SandboxGame _game;
         private ShipBuilder _builder;
         private FleetCommands _commands;
@@ -59,6 +62,12 @@ namespace Mothership.Game.Sandbox
             _commands = commands;
             _view = view;
             _production = new ProductionPanel(game);
+            _enemies = new EnemiesPanel(game);
+            if (commands != null)
+            {
+                commands.Enemies = _enemies;
+            }
+
             _ring = Circle(32, ring: true);
             _dot = Circle(8, ring: false);
         }
@@ -68,6 +77,9 @@ namespace Mothership.Game.Sandbox
 
         /// <summary>The factory queues.</summary>
         public ProductionPanel Production => _production;
+
+        /// <summary>The enemy spawn tool.</summary>
+        public EnemiesPanel Enemies => _enemies;
 
         /// <summary>Why the class cannot be added now, or null when it can.</summary>
         public string AddHint(ShipClassAsset shipClass)
@@ -159,7 +171,13 @@ namespace Mothership.Game.Sandbox
             var bottom = _selectionPanel.height > 0f ? _selectionPanel.y - 10 : Screen.height - 10;
             var height = _production.Height(bottom - top);
             _productionPanel = command && height >= MinProductionHeight ? new Rect(10, top, 300, height) : Rect.zero; // no room: hidden
-            _builder.BlockedRects = new[] { _bar, _fleetPanel, _productionPanel, _selectionPanel, ExtraPanel };
+            _enemiesPanel = command ? new Rect(Screen.width - 310, _bar.yMax + 10, 300, EnemiesPanel.Height) : Rect.zero;
+            if (!command)
+            {
+                _enemies.Placing = false;
+            }
+
+            _builder.BlockedRects = new[] { _bar, _fleetPanel, _productionPanel, _selectionPanel, _enemiesPanel, ExtraPanel };
         }
 
         private void Update()
@@ -193,6 +211,11 @@ namespace Mothership.Game.Sandbox
             if (_productionPanel.width > 0f)
             {
                 _production.Draw(_productionPanel);
+            }
+
+            if (_enemiesPanel.width > 0f)
+            {
+                _enemies.Draw(_enemiesPanel);
             }
 
             if (_selectionPanel.width > 0f)

@@ -199,6 +199,21 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
+        public void ClearSide_RemovesOnlyThatSidesPods()
+        {
+            var (_, hub) = SetupWith(Config(start: 60));
+            var world = hub.World;
+            var ship = world.Fleet.Spawn(Crewed(40));
+            Run(world, 40f);
+            world.Enemies.Damage(world.Enemies.Spawn(Crewed(40), 1, new Vector3(3000f, 0f, 0f))[0], 1e6f);
+            world.Fleet.Damage(ship, 1e6f);
+            Assert.That(world.Pods.Alive, Is.EqualTo(2));
+            world.Pods.ClearSide(PodSide.Enemy);
+            Assert.That(world.Pods.Alive, Is.EqualTo(1));
+            Assert.That(world.Pods.SideOf(Pod(world)), Is.EqualTo(PodSide.Player));
+        }
+
+        [Test]
         public void DefaultPodSettings_AreUnchanged()
         {
             var config = new HubConfig();

@@ -186,6 +186,19 @@ namespace Mothership.Sim
             return -1;
         }
 
+        /// <summary>Removes every pod of the side at once (the sandbox's Clear enemies takes the enemy pods along). A
+        /// tanker or maintenance ship on its way to one turns back.</summary>
+        public void ClearSide(PodSide side)
+        {
+            for (var pod = 0; pod < Count; pod++)
+            {
+                if (_state[pod] != PodState.Gone && _side[pod] == side)
+                {
+                    Remove(pod);
+                }
+            }
+        }
+
         /// <summary>Damages a player or enemy pod. Returns true when this hit destroys it (its crew is lost).</summary>
         public bool Damage(int pod, float amount)
         {

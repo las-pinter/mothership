@@ -69,10 +69,23 @@ namespace Mothership.Game.Command
             }
         }
 
+        /// <summary>The enemy spawn tool; while it is placing, a left click places its group.</summary>
+        public EnemiesPanel Enemies { get; set; }
+
         /// <summary>Selects the ship under the point (Shift adds); a click on nothing clears the selection unless
-        /// Shift is held.</summary>
+        /// Shift is held. While the Enemies panel is placing, the click places its group on the plane instead.</summary>
         public void LeftClick(Vector2 screen, bool shift)
         {
+            if (Enemies != null && Enemies.Placing)
+            {
+                if (ScreenPicker.PlanePoint(_view, screen, out var point))
+                {
+                    Enemies.Place(PartConverter.ToSim(point));
+                }
+
+                return;
+            }
+
             var ship = ScreenPicker.NearestShip(_view, Fleet, screen, PickPixels);
             if (ship >= 0)
             {

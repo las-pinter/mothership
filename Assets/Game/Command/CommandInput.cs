@@ -71,7 +71,11 @@ namespace Mothership.Game.Command
 
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
-                if (_commands.PatrolInput)
+                if (_commands.Enemies != null && _commands.Enemies.Placing)
+                {
+                    _commands.Enemies.Placing = false;
+                }
+                else if (_commands.PatrolInput)
                 {
                     _commands.CancelPatrol();
                 }
