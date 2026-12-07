@@ -337,7 +337,7 @@ namespace Mothership.Game.Builder
             foreach (var node in _tree.NodeIds)
             {
                 var asset = node == ShipTree.HullNode ? null : _assets[_tree.PartOf(node)];
-                var color = asset != null ? asset.color : catalog.Hull.color;
+                var color = asset != null ? asset.ColorOn(catalog.Hull.color) : catalog.Hull.color;
                 if (!_tree.IsBuilt(node))
                 {
                     color = SiteBars.Ghost(color);

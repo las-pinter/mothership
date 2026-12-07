@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Mothership.Game.Builder;
 using Mothership.Game.Sandbox;
 using Mothership.Sim;
 using NUnit.Framework;
@@ -17,6 +18,7 @@ namespace Mothership.Game.Tests
     {
         private const string ScenePath = "Assets/Game/Scenes/Sandbox.unity";
         private SandboxGame _game;
+        private ShipBuilder _builder;
 
         private World World => _game.World;
         private CombatVisuals Combat => _game.Combat;
@@ -34,6 +36,7 @@ namespace Mothership.Game.Tests
 #endif
             yield return null;
             _game = Object.FindAnyObjectByType<SandboxGame>();
+            _builder = Object.FindAnyObjectByType<ShipBuilder>();
             _game.Clock.TogglePause(); // the tests step the sim themselves
         }
 
@@ -83,7 +86,7 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator AWreck_IsDarkGrey_AndDarkerAfterHits()
+        public IEnumerator AWreck_IsGrey_AndDarkerAfterHits()
         {
             var frigate = Class(ShipRole.Frigate);
             World.Enemies.Damage(World.Enemies.Spawn(frigate, 1, new SimVector3(3000f, 0f, 0f))[0], 1e6f);
@@ -101,7 +104,7 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
-        public void WreckColors_GetDarker_InAFewShades()
+        public void WreckColors_GetDarker_InAFewShades_FromMidGrey()
         {
             var colors = Enumerable.Range(0, 101).Select(i => CombatVisuals.WreckColor(100f - i, 100f)).ToArray();
             for (var i = 1; i < colors.Length; i++)
@@ -110,6 +113,25 @@ namespace Mothership.Game.Tests
             }
 
             Assert.That(colors.Distinct().Count(), Is.EqualTo(CombatVisuals.WreckShades));
+            Assert.That(colors[0].grayscale, Is.EqualTo(0.5f).Within(0.03f), "fresh: mid grey, visible on the dark background");
+            Assert.That(colors[100].grayscale, Is.EqualTo(0.2f).Within(0.03f), "nearly broken: still visible");
+        }
+
+        [UnityTest]
+        public IEnumerator TheFrigateModel_DrawsItsWeapons_InItsHullColour()
+        {
+            var frigate = _game.ShipClasses.Single(c => c.role == ShipRole.Frigate);
+            var weapons = frigate.modelParts.Select(m => m.part).Where(p => p.kind == PartKind.Weapon).ToArray();
+            Assert.That(weapons, Is.Not.Empty);
+            Assert.That(weapons.Select(p => p.color), Has.None.EqualTo(frigate.modelHull.color), "their own colour differs");
+            Assert.That(_game.Models.TryGet(frigate.id, out var model), Is.True);
+            foreach (var weapon in weapons)
+            {
+                Assert.That(model.Select(b => b.Color), Has.None.EqualTo(weapon.color), weapon.id);
+            }
+
+            Assert.That(model.Count(b => b.Color == frigate.modelHull.color), Is.GreaterThan(1), "hull and weapons");
+            yield return null;
         }
 
         [UnityTest]
@@ -140,7 +162,7 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Pods_AreWhiteDots_AndDryOnesBlink()
+        public IEnumerator Pods_AreWhiteDots_DryEnemyPodsStaySteady()
         {
             var crewed = new ShipClassDef("crewed", "Crewed", ShipRole.Fighter, SizeClass.Small, 120f, 1000f, crew: 40);
             World.Enemies.Damage(World.Enemies.Spawn(crewed, 1, new SimVector3(0f, 0f, 2000f))[0], 1e6f);
@@ -155,7 +177,33 @@ namespace Mothership.Game.Tests
             Assert.That(pods.StateOf(pod), Is.EqualTo(PodState.Stranded));
             Combat.Age(CombatVisuals.FlashSeconds);
             Assert.That(Count(CombatVisuals.PodColor, time: 0f), Is.EqualTo(1));
-            Assert.That(Count(CombatVisuals.PodColor, time: 0.3f), Is.Zero, "a dry pod blinks");
+            Assert.That(Count(CombatVisuals.PodColor, time: 0.3f), Is.EqualTo(1), "a dry enemy pod does not blink");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ADryPlayerPod_Blinks_WhileItWaitsForRescue()
+        {
+            var slot = Enumerable.Range(0, _builder.Tree.Hull.Slots.Count).Single(i => _builder.Tree.Hull.Slots[i].Name == "Side Aft Starboard");
+            Assert.That(_builder.Attach(ShipTree.HullNode, slot, _builder.Parts.Single(p => p.id == "launch-bay"), out _, asSite: false),
+                Is.EqualTo(AttachResult.Ok));
+            _game.Advance(1);
+            var crewed = new ShipClassDef("crewed", "Crewed", ShipRole.Fighter, SizeClass.Small, 120f, 1000f, crew: 40);
+            var ship = World.Fleet.Spawn(crewed);
+            Assert.That(ship, Is.GreaterThanOrEqualTo(0));
+            World.Fleet.Order(OrderKind.Move, new[] { ship }, new SimVector3(0f, 0f, -4500f));
+            _game.Advance(30 * 90);
+            Assert.That(World.Fleet.StateOf(ship), Is.EqualTo(PlayerShipState.Idle), "far out");
+            World.Fleet.Damage(ship, 1e6f);
+            var pods = World.Pods;
+            var pod = Enumerable.Range(0, pods.Count).Single(pods.IsVisible);
+            Assert.That(pods.SideOf(pod), Is.EqualTo(PodSide.Player));
+
+            _game.Advance(30 * 40);
+            Assert.That(pods.StateOf(pod), Is.EqualTo(PodState.Stranded), "about 2 km of fuel for 4 km home");
+            Combat.Age(CombatVisuals.FlashSeconds); // the flash is white too
+            Assert.That(Count(CombatVisuals.PodColor, time: 0f), Is.EqualTo(1));
+            Assert.That(Count(CombatVisuals.PodColor, time: 0.3f), Is.Zero, "a dry player pod blinks");
             yield return null;
         }
 

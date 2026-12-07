@@ -21,5 +21,9 @@ namespace Mothership.Game.Parts
         public WeaponData weapon;
         [Tooltip("Drone-seconds to build; 0 = by size (S 10, M 30, L 60).")]
         [Min(0f)] public float workAmount;
+
+        /// <summary>The colour it is drawn in on a ship whose hull has <paramref name="hull"/>: weapons take the
+        /// hull's colour, other parts keep their own.</summary>
+        public Color ColorOn(Color hull) => kind == PartKind.Weapon ? hull : color;
     }
 }

@@ -16,8 +16,9 @@ namespace Mothership.Game.Sandbox
 
     /// <summary>
     /// The look of combat, read from the sim each frame: enemies in red (the frigate as its model), shots as short
-    /// streaks (cyan for the player's side, orange for enemies), dark grey wrecks that get darker as they are hit,
-    /// escape pods as tiny white dots (dry ones blink) and a white flash where a body was destroyed. Shapes, sizes and
+    /// streaks (cyan for the player's side, orange for enemies), grey wrecks that get darker as they are hit,
+    /// escape pods as tiny white dots (dry player pods blink while they wait for rescue; dry enemy pods stay steady)
+    /// and a white flash where a body was destroyed. Shapes, sizes and
     /// colours are the constants below.
     /// </summary>
     public sealed class CombatVisuals
@@ -39,8 +40,8 @@ namespace Mothership.Game.Sandbox
         public static readonly Color EnemyTracerColor = new Color(1f, 0.55f, 0.1f);
         public static readonly Color FlashColor = Color.white;
         public static readonly Color PodColor = Color.white;
-        private static readonly Color WreckFresh = new Color(0.32f, 0.32f, 0.34f);
-        private static readonly Color WreckBroken = new Color(0.1f, 0.1f, 0.11f);
+        private static readonly Color WreckFresh = new Color(0.5f, 0.5f, 0.52f);
+        private static readonly Color WreckBroken = new Color(0.2f, 0.2f, 0.21f);
 
         private readonly List<CombatFlash> _flashes = new List<CombatFlash>();
         private int _seen;
@@ -161,7 +162,7 @@ namespace Mothership.Game.Sandbox
             var blinkOn = Mathf.Repeat(time * PodBlinkHz, 1f) < 0.5f;
             for (var pod = 0; pod < pods.Count; pod++)
             {
-                if (!pods.IsVisible(pod) || (pods.StateOf(pod) == PodState.Stranded && !blinkOn))
+                if (!pods.IsVisible(pod) || (!blinkOn && pods.StateOf(pod) == PodState.Stranded && pods.SideOf(pod) == PodSide.Player))
                 {
                     continue;
                 }

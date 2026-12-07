@@ -33,7 +33,8 @@ namespace Mothership.Game.Sandbox
                 foreach (var node in tree.NodeIds)
                 {
                     // Model parts are attached in list order, so node n holds modelParts[n - 1].
-                    var color = node == ShipTree.HullNode ? shipClass.modelHull.color : shipClass.modelParts[node - 1].part.color;
+                    var hull = shipClass.modelHull.color;
+                    var color = node == ShipTree.HullNode ? hull : shipClass.modelParts[node - 1].part.ColorOn(hull);
                     foreach (var box in tree.WorldBoxes(node))
                     {
                         boxes.Add((Matrix4x4.TRS(PartConverter.ToUnity(box.Center), PartConverter.ToUnity(box.Rotation),

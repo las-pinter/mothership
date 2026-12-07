@@ -102,5 +102,27 @@ namespace Mothership.Game.Tests
             Assert.That(results, Is.EquivalentTo(new[] { AttachResult.Ok, AttachResult.Overlap }));
             yield return null;
         }
+
+        [UnityTest]
+        public IEnumerator WeaponParts_AreDrawnInTheHullColour_OtherPartsInTheirOwn()
+        {
+            var cannon = Part("heavy-cannon");
+            var hab = Part("hab-module");
+            Assert.That(cannon.color, Is.Not.EqualTo(ColorOf("Box 0")), "the cannon's own colour differs from the hull's");
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Top Fore"), cannon, out var gun), Is.EqualTo(AttachResult.Ok));
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), hab, out var home), Is.EqualTo(AttachResult.Ok));
+            yield return null;
+
+            Assert.That(ColorOf("Box " + gun), Is.EqualTo(ColorOf("Box 0")));
+            Assert.That(ColorOf("Box " + home), Is.EqualTo(hab.color));
+        }
+
+        private Color ColorOf(string boxName)
+        {
+            var box = _builder.transform.Cast<Transform>().First(t => t.name == boxName);
+            var block = new MaterialPropertyBlock();
+            box.GetComponent<MeshRenderer>().GetPropertyBlock(block);
+            return block.GetColor(Shader.PropertyToID("_BaseColor"));
+        }
     }
 }
