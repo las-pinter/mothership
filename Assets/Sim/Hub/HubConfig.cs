@@ -77,6 +77,9 @@ namespace Mothership.Sim
         public float CivilianHpLarge = 200f;
         public float MothershipHp = 20000f;
 
+        /// <summary>Enemy ships at most (the spawn tool stops here).</summary>
+        public int MaxEnemies = 100;
+
         /// <summary>Player ships at most, docked and outside.</summary>
         public int MaxPlayerShips = 100;
 
@@ -101,6 +104,7 @@ namespace Mothership.Sim
             Require(MaintenanceSpeed > 0f && GlideSpeed > 0f, "Speeds must be positive.");
             Require(DroneSpeed > 0f && DroneWorkRate > 0f && MaxDronesPerSite > 0, "Drone settings must be positive.");
             Require(MaxMaintenanceShips > 0, "MaxMaintenanceShips must be positive.");
+            Require(MaxEnemies >= 0, "MaxEnemies must not be negative.");
             Require(MaxPlayerShips >= 0, "MaxPlayerShips must not be negative.");
             Require(ParadeGap >= 0f && ParadeColumns > 0, "The parade gap must not be negative and its blocks need columns.");
             Require(FighterParadeSpacing > 0f && FrigateParadeSpacing > 0f && UtilityParadeSpacing > 0f, "Parade spacings must be positive.");

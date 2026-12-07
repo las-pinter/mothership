@@ -39,6 +39,7 @@ namespace Mothership.Sim
             PlaceAsteroids();
             Hub = new Hub(this, config);
             Fleet = new Fleet(this, config);
+            Enemies = new Enemies(this, config);
             Construction = new Construction(tree, config);
             Production = new Production(this);
             SyncTree(); // bays and facilities are known before the first step
@@ -49,6 +50,7 @@ namespace Mothership.Sim
         public BayRegistry Bays { get; }
         public Hub Hub { get; }
         public Fleet Fleet { get; }
+        public Enemies Enemies { get; }
         public Construction Construction { get; }
         public Production Production { get; }
         public long Tick { get; private set; }
@@ -75,6 +77,7 @@ namespace Mothership.Sim
             _destroyed.Clear();
             Hub.BeginStep();
             Fleet.BeginStep(); // queued orders apply now
+            Enemies.BeginStep();
             SyncTree();
             Hub.AfterSync(_releasedFacility, _releasedOutside, _releasedInside);
             Fleet.HandleReleased(_releasedOutside, _releasedInside);
@@ -126,6 +129,7 @@ namespace Mothership.Sim
 
             Hub.StepShips();
             Fleet.StepShips();
+            Enemies.Step();
             Construction.Step(StepSeconds); // a site built now switches on at the next step's sync
             Production.Step(StepSeconds);
             Tick++;
