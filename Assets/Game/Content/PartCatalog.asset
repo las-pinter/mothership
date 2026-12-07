@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Parts.PartCatalog
   hull: {fileID: 11400000, guid: ea1cc8086d9f0f7099dea19ddf85368d, type: 2}
   parts:
-  - {fileID: 11400000, guid: 5fbd1d70b1c9d99099e5850283150a1b, type: 2}
   - {fileID: 11400000, guid: 8f281a7e2d3700d3585e00ce07582fad, type: 2}
   - {fileID: 11400000, guid: fb14a7d0cc913ed72917a0f8cdd101bb, type: 2}
   - {fileID: 11400000, guid: 6c3085da0149cca7ebe2c2bb1f9c1e41, type: 2}

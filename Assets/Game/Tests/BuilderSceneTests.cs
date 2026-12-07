@@ -88,25 +88,18 @@ namespace Mothership.Game.Tests
             var top = _builder.Candidates(ShipTree.HullNode, HullSlot("Top Fore")).Select(c => c.Part.id).ToArray();
             Assert.That(top, Is.EquivalentTo(new[]
             {
-                "connector-strut", "hab-module", "dock-arm", "heavy-cannon", "drop-off-bay", "fuel-depot", "maintenance-dock",
+                "hab-module", "dock-arm", "heavy-cannon", "drop-off-bay", "fuel-depot", "maintenance-dock",
                 "launch-bay", "fighter-factory", "utility-factory", "frigate-factory",
             }));
 
-            // A hab on each starboard side slot; a strut chain from the fore hab reaches the aft hab.
+            // Habs on two neighbouring starboard side slots: a Light Turret on the fore hab's side hardpoint that faces
+            // the bow hab runs into it; on the other side hardpoint it fits.
             var hab = Part("hab-module");
-            var strut = Part("connector-strut");
-            _builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), hab, out var fore);
-            _builder.Attach(ShipTree.HullNode, HullSlot("Side Aft Starboard"), hab, out _);
-            var end = fore;
-            var endSlot = 1; // the hab's Left slot, facing aft
-            for (var i = 0; i < 4; i++)
-            {
-                Assert.That(_builder.Attach(end, endSlot, strut, out end), Is.EqualTo(AttachResult.Ok), "strut " + i);
-                endSlot = 0;
-            }
-
-            var blocked = _builder.Candidates(end, 0).Single(c => c.Part == strut);
-            Assert.That(blocked.Result, Is.EqualTo(AttachResult.Overlap));
+            var turret = Part("light-turret");
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Fore Starboard"), hab, out var fore), Is.EqualTo(AttachResult.Ok));
+            Assert.That(_builder.Attach(ShipTree.HullNode, HullSlot("Side Bow Starboard"), hab, out _), Is.EqualTo(AttachResult.Ok));
+            var results = new[] { 0, 1 }.Select(slot => _builder.Candidates(fore, slot).Single(c => c.Part == turret).Result);
+            Assert.That(results, Is.EquivalentTo(new[] { AttachResult.Ok, AttachResult.Overlap }));
             yield return null;
         }
     }

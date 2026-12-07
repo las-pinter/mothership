@@ -21,12 +21,12 @@ MonoBehaviour:
   - name: Right
     position: {x: 80, y: 0, z: 70}
     eulerAngles: {x: 0, y: 90, z: 0}
-    kind: 0
+    kind: 1
     size: 0
   - name: Left
     position: {x: -80, y: 0, z: 70}
     eulerAngles: {x: 0, y: -90, z: 0}
-    kind: 0
+    kind: 1
     size: 0
   - name: End
     position: {x: 0, y: 0, z: 120}
