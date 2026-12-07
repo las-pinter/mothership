@@ -131,5 +131,115 @@ namespace Mothership.Sim.Tests.Combat
 
             Assert.That(widest, Is.LessThan(0.01f));
         }
+
+        /// <summary>Civilians landing over a run, counted as flights that end.</summary>
+        private static int Landings(Mothership.Sim.Hub hub, float seconds, Vector3[] wrecks, ref float closest)
+        {
+            var world = hub.World;
+            var flying = new bool[hub.Capacity];
+            var landings = 0;
+            for (var i = 0; i < (int)(seconds * 30f); i++)
+            {
+                world.Step();
+                for (var ship = 0; ship < hub.Count; ship++)
+                {
+                    var now = hub.StateOf(ship) == CivilianState.Flying;
+                    if (flying[ship] && !now)
+                    {
+                        landings++;
+                    }
+
+                    flying[ship] = now;
+                    if (now)
+                    {
+                        foreach (var wreck in wrecks)
+                        {
+                            var keep = 6f + 0.5f * Formation.ShipLength(hub.SizeOf(ship)) + Wrecks.Margin;
+                            closest = Math.Min(closest, Flat(hub.Positions[ship], wreck) - keep);
+                        }
+                    }
+                }
+            }
+
+            return landings;
+        }
+
+        /// <summary>Where civilians turn in to a bay: every landing route sweeps around the ship at the clearance radius
+        /// and turns straight in to the bay's line spot at the spot's angle and height.</summary>
+        private static Vector3 OnTheApproach(World world, int bay)
+        {
+            var spot = world.BayLineSpot(bay, 0);
+            var flat = Vector3.Normalize(new Vector3(spot.X, 0f, spot.Z)) * world.Clearance;
+            return new Vector3(flat.X, spot.Y, flat.Z);
+        }
+
+        [Test]
+        public void Civilians_StillReachTheirBays_WithAWreckOnEachApproach()
+        {
+            int Run(bool withWrecks, out float closest)
+            {
+                var (_, hub) = Hub.HubTestKit.Setup(Hub.HubTestKit.Config(start: 60, fuelSeconds: 10000f));
+                var world = hub.World;
+                var spots = world.Bays.Bays.Select(b => OnTheApproach(world, b.Id)).ToArray();
+                if (withWrecks)
+                {
+                    foreach (var spot in spots)
+                    {
+                        WreckAt(world, spot);
+                    }
+                }
+
+                closest = float.MaxValue;
+                return Landings(hub, 240f, withWrecks ? spots : Array.Empty<Vector3>(), ref closest);
+            }
+
+            var free = Run(false, out _);
+            var blocked = Run(true, out var gap);
+            Assert.That(free, Is.GreaterThan(20), "civilians come and go");
+            Assert.That(blocked, Is.GreaterThanOrEqualTo(free * 8 / 10), "the wrecks barely slow the traffic");
+            Assert.That(gap, Is.GreaterThanOrEqualTo(-0.01f), "no flying civilian inside a wreck");
+        }
+
+        [Test]
+        public void APod_FliesAroundAWreckOnItsWay()
+        {
+            var (_, world) = Setup();
+            var wreck = WreckAt(world, new Vector3(2300f, 0f, 0f));
+            var crewed = new ShipClassDef("crewed", "Crewed", ShipRole.Fighter, SizeClass.Small, 120f, 1000f, crew: 40);
+            world.Enemies.Damage(world.Enemies.Spawn(crewed, 1, new Vector3(2000f, 0f, 0f))[0], 1e6f);
+            var pod = Enumerable.Range(0, world.Pods.Count).Last(world.Pods.IsVisible);
+            var closest = float.MaxValue;
+            for (var i = 0; i < 30 * 15; i++)
+            {
+                world.Step();
+                closest = Math.Min(closest, Flat(world.Pods.Positions[pod], world.Wrecks.Positions[wreck]));
+            }
+
+            Assert.That(closest, Is.GreaterThanOrEqualTo(6f + Pods.Radius + Wrecks.Margin - 0.01f));
+            Assert.That(world.Pods.Positions[pod].X, Is.GreaterThan(2500f), "it went past");
+        }
+
+        [Test]
+        public void SteeringAroundWrecks_IsTheSameForTheSameSeed()
+        {
+            Vector3[] Play()
+            {
+                var (_, hub) = Hub.HubTestKit.Setup(Hub.HubTestKit.Config(start: 60, fuelSeconds: 10000f), (Hub.HubTestKit.Top, Hub.HubTestKit.LaunchBay()));
+                var world = hub.World;
+                var ships = Enumerable.Range(0, 3).Select(_ => world.Fleet.Spawn(Fighter(fuelSeconds: 1000f))).ToArray();
+                Run(world, 40f);
+                foreach (var bay in world.Bays.Bays)
+                {
+                    WreckAt(world, OnTheApproach(world, bay.Id));
+                }
+
+                WreckAt(world, new Vector3(1200f, 0f, 0f));
+                world.Fleet.Order(OrderKind.Move, ships, new Vector3(1800f, 0f, 0f));
+                Run(world, 60f);
+                return world.Fleet.Positions.Take(world.Fleet.Count).Concat(hub.Positions.Take(hub.Count)).ToArray();
+            }
+
+            Assert.That(Play(), Is.EqualTo(Play()));
+        }
     }
 }

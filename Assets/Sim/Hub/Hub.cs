@@ -34,6 +34,7 @@ namespace Mothership.Sim
         private readonly float[] _fuel;
         private readonly float[] _timer;
         private readonly Route[] _route;
+        private readonly Vector3[] _steer;
         private readonly byte[] _targetKind;
         private readonly int[] _lastDock;
         private readonly int[] _rescuer;
@@ -60,6 +61,7 @@ namespace Mothership.Sim
             _hp = new float[capacity];
             _timer = new float[capacity];
             _route = new Route[capacity];
+            _steer = new Vector3[capacity];
             _targetKind = new byte[capacity];
             _lastDock = new int[capacity];
             _rescuer = new int[capacity];

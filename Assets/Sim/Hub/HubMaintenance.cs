@@ -126,7 +126,7 @@ namespace Mothership.Sim
                         break;
 
                     case MaintenanceState.Outbound:
-                        m.Position = m.Route.Advance(_dt);
+                        m.Position = SteerAroundWrecks(m);
                         if (m.Route.Done)
                         {
                             m.State = MaintenanceState.Refuelling;
@@ -159,7 +159,7 @@ namespace Mothership.Sim
                         break;
 
                     case MaintenanceState.Returning:
-                        m.Position = m.Route.Advance(_dt);
+                        m.Position = SteerAroundWrecks(m);
                         if (m.Route.Done)
                         {
                             if (m.HasBay)
@@ -306,6 +306,7 @@ namespace Mothership.Sim
 
             m.State = MaintenanceState.Outbound;
             m.Route = Route.Plan(m.Position, TargetPosition(m.Target), _world.Clearance, _config.MaintenanceSpeed);
+            m.Steer = Vector3.Zero;
         }
 
         private void MaintenanceLanded(int bayShip)
@@ -331,11 +332,13 @@ namespace Mothership.Sim
             if (bay < 0)
             {
                 m.Route = Route.Plan(m.Position, m.Position, _world.Clearance, _config.MaintenanceSpeed);
+                m.Steer = Vector3.Zero;
                 return;
             }
 
             _bays.ReserveLanding(bay, bayShip, MaintenanceSize);
             m.Route = Route.Plan(m.Position, _world.BayLineSpot(bay, 0), _world.Clearance, _config.MaintenanceSpeed);
+            m.Steer = Vector3.Zero;
         }
 
         /// <summary>Its bay was removed while it waited inside: it stays docked; its rescue goes to the next
@@ -405,6 +408,10 @@ namespace Mothership.Sim
             Decide(ship);
         }
 
+        /// <summary>A maintenance ship's route step, around wrecks.</summary>
+        private Vector3 SteerAroundWrecks(MaintenanceShip m) =>
+            _world.Wrecks.Steer(m.Position, m.Route.Advance(_dt), Shots.Radius(MaintenanceSize), _config.MaintenanceSpeed, _dt, ref m.Steer);
+
         private sealed class MaintenanceShip
         {
             public int Id;
@@ -414,6 +421,7 @@ namespace Mothership.Sim
             public Vector3 Position;
             public Vector3 Previous;
             public Route Route;
+            public Vector3 Steer;
             public int Target;
             public float Timer;
             public bool HasBay;

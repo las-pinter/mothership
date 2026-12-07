@@ -90,6 +90,7 @@ namespace Mothership.Sim
             if (bay < 0)
             {
                 _route[ship] = Route.Plan(Positions[ship], Positions[ship], _world.Clearance, _speed[ship]);
+                _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
                 _targetKind[ship] = TargetPoint;
                 _state[ship] = CivilianState.Flying;
                 return;
@@ -104,6 +105,7 @@ namespace Mothership.Sim
             _bays.Cancel(ship);
             _bays.ReserveLanding(bay, ship, _size[ship]);
             _route[ship] = Route.Plan(Positions[ship], _world.BayLineSpot(bay, 0), _world.Clearance, _speed[ship]);
+            _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
             _targetKind[ship] = TargetBay;
             _state[ship] = CivilianState.Flying;
         }
@@ -202,6 +204,7 @@ namespace Mothership.Sim
             }
 
             _route[ship] = route;
+            _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
             _targetKind[ship] = kind;
             _state[ship] = CivilianState.Flying;
         }
@@ -214,6 +217,7 @@ namespace Mothership.Sim
             {
                 _registry.Reserve(node, ship);
                 _route[ship] = Route.Plan(Positions[ship], _world.FacilityLineSpot(node, 0), _world.Clearance, _speed[ship]);
+                _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
                 _targetKind[ship] = TargetFacility;
                 _state[ship] = CivilianState.Flying;
                 return true;
@@ -251,7 +255,8 @@ namespace Mothership.Sim
                     break;
 
                 case CivilianState.Flying:
-                    Positions[ship] = _route[ship].Advance(_dt);
+                    Positions[ship] = _world.Wrecks.Steer(Positions[ship], _route[ship].Advance(_dt), Shots.Radius(_size[ship]),
+                        _speed[ship], _dt, ref _steer[ship]);
                     if (Burn(ship) && _route[ship].Done)
                     {
                         Arrive(ship);

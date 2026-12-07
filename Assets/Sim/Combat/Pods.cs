@@ -48,6 +48,7 @@ namespace Mothership.Sim
         private readonly int[] _rescuer;
         private readonly int[] _collector;
         private readonly FlightPath[] _route;
+        private readonly Vector3[] _steer;
         private int _gone;
 
         internal Pods(World world, HubConfig config)
@@ -67,6 +68,7 @@ namespace Mothership.Sim
             _rescuer = new int[capacity];
             _collector = new int[capacity];
             _route = new FlightPath[capacity];
+            _steer = new Vector3[capacity];
         }
 
         /// <summary>Pod numbers in use, gone ones included: 0..Count-1.</summary>
@@ -217,7 +219,7 @@ namespace Mothership.Sim
                     continue;
                 }
 
-                Positions[pod] = _route[pod].Advance(_dt);
+                Positions[pod] = _world.Wrecks.Steer(Positions[pod], _route[pod].Advance(_dt), Radius, _config.PodSpeed, _dt, ref _steer[pod]);
                 if (_route[pod].Done && _side[pod] != PodSide.Enemy)
                 {
                     Arrive(pod); // home, even if this last step emptied the tank
@@ -321,6 +323,7 @@ namespace Mothership.Sim
         private void PlanFlight(int pod)
         {
             var at = Positions[pod];
+            _steer[pod] = Vector3.Zero; // the route starts where the pod is, offset included
             if (_side[pod] == PodSide.Enemy)
             {
                 var away = new Vector3(at.X, 0f, at.Z);
