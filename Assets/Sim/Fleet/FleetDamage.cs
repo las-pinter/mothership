@@ -96,6 +96,10 @@ namespace Mothership.Sim
             _cargo[ship] = 0;
             _trip[ship] = TripNone;
             _rescuer[ship] = -1;
+            _stance[ship] = Stance.Defensive;
+            _engaged[ship] = -1;
+            _ordered[ship] = false;
+            _anchor[ship] = Vector3.Zero;
             return ship;
         }
     }

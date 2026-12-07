@@ -77,6 +77,14 @@ namespace Mothership.Sim
         public float CivilianHpLarge = 200f;
         public float MothershipHp = 20000f;
 
+        /// <summary>Stances (M6): an Aggressive ship sees enemies this far; a Defensive one chases no further than this
+        /// from where its fight began. An engaging ship closes to this share of its shortest weapon range. Ships and
+        /// enemies look for a new target this often.</summary>
+        public float AggressiveSight = 2000f;
+        public float DefensiveChase = 500f;
+        public float StandoffShare = 0.6f;
+        public float RetargetSeconds = 0.5f;
+
         /// <summary>Enemy ships at most (the spawn tool stops here).</summary>
         public int MaxEnemies = 100;
 
@@ -109,6 +117,8 @@ namespace Mothership.Sim
             Require(ParadeGap >= 0f && ParadeColumns > 0, "The parade gap must not be negative and its blocks need columns.");
             Require(FighterParadeSpacing > 0f && FrigateParadeSpacing > 0f && UtilityParadeSpacing > 0f, "Parade spacings must be positive.");
             Require(CivilianHpSmall > 0f && CivilianHpMedium > 0f && CivilianHpLarge > 0f && MothershipHp > 0f, "HP must be positive.");
+            Require(AggressiveSight > 0f && DefensiveChase >= 0f && StandoffShare > 0f && StandoffShare <= 1f && RetargetSeconds > 0f,
+                "Stance settings are out of range.");
             Require(PointMinRadius > 0f && PointMinRadius <= PointMaxRadius, "Point radii must be ordered.");
         }
 

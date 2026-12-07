@@ -62,7 +62,7 @@ namespace Mothership.Sim
             for (var ship = 0; ship < Count; ship++)
             {
                 if (_state[ship] == PlayerShipState.Idle || _state[ship] == PlayerShipState.Moving
-                    || _state[ship] == PlayerShipState.Following)
+                    || _state[ship] == PlayerShipState.Following || _state[ship] == PlayerShipState.Engaging)
                 {
                     _active.Add(ship);
                     _push[ship] = Vector3.Zero;

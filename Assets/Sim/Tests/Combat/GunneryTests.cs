@@ -17,8 +17,19 @@ namespace Mothership.Sim.Tests.Combat
         private static readonly WeaponDef HeavyCannon = new WeaponDef(120f, 0.25f, 1500f, 400f);
 
         /// <summary>A gun at the nose, facing the bow (+X in ship space).</summary>
-        private static ShipClassDef ArmedFighter() => new ShipClassDef("fighter", "Fighter", ShipRole.Fighter, SizeClass.Small, 120f, 120f,
+        private static ShipClassDef ArmedFighter(float fuelSeconds = 120f) => new ShipClassDef("fighter", "Fighter", ShipRole.Fighter, SizeClass.Small, 120f, fuelSeconds,
             mounts: new[] { WeaponMount.Gun(new Vector3(6f, 0f, 0f), FighterGun) });
+
+        /// <summary>An armed fighter that ran dry on its way out: it cannot turn toward a target, so only its gun's arc
+        /// decides. Returns where it is and its heading.</summary>
+        private static (int Ship, Vector3 At, Vector3 Heading, Vector3 Side) StrandedFighter(World world)
+        {
+            var ship = world.Fleet.Spawn(ArmedFighter(fuelSeconds: 3f));
+            Run(world, 8f);
+            Assert.That(world.Fleet.StateOf(ship), Is.EqualTo(PlayerShipState.Stranded));
+            var heading = world.Fleet.HeadingOf(ship);
+            return (ship, world.Fleet.Positions[ship], heading, Vector3.Cross(Vector3.UnitY, heading));
+        }
 
         /// <summary>One turret on top of the ship, facing the given ship-space direction.</summary>
         private static ShipClassDef Gunboat(Vector3 facing) => new ShipClassDef("gunboat", "Gunboat", ShipRole.Frigate, SizeClass.Large, 50f, 600f,
@@ -109,12 +120,10 @@ namespace Mothership.Sim.Tests.Combat
         public void AFighter_DoesNotFireBesideOrBehind_OrOutOfRange()
         {
             var (_, world) = Setup();
-            var ship = world.Fleet.Spawn(ArmedFighter());
-            Run(world, 40f);
-            var at = world.Fleet.Positions[ship];
-            var beside = world.Enemies.Spawn(Target(), 1, at + new Vector3(300f, 0f, 60f))[0]; // 11 degrees off the nose
-            var behind = world.Enemies.Spawn(Target(), 1, at + new Vector3(-300f, 0f, 0f))[0];
-            var far = world.Enemies.Spawn(Target(), 1, at + new Vector3(700f, 0f, 0f))[0];
+            var (_, at, ahead, side) = StrandedFighter(world);
+            var beside = world.Enemies.Spawn(Target(), 1, at + ahead * 300f + side * 60f)[0]; // 11 degrees off the nose
+            var behind = world.Enemies.Spawn(Target(), 1, at - ahead * 300f)[0];
+            var far = world.Enemies.Spawn(Target(), 1, at + ahead * 700f)[0];
             Run(world, 3f);
             Assert.That(new[] { beside, behind, far }.Select(world.Enemies.HpOf), Has.All.EqualTo(100f));
             Assert.That(world.Shots.Count, Is.Zero);
@@ -124,9 +133,8 @@ namespace Mothership.Sim.Tests.Combat
         public void AFighterGun_AimsAFewDegreesOffItsNose()
         {
             var (_, world) = Setup();
-            var ship = world.Fleet.Spawn(ArmedFighter());
-            Run(world, 40f);
-            var enemy = world.Enemies.Spawn(Target(), 1, world.Fleet.Positions[ship] + new Vector3(300f, 0f, 21f))[0]; // 4 degrees
+            var (_, at, ahead, side) = StrandedFighter(world);
+            var enemy = world.Enemies.Spawn(Target(), 1, at + ahead * 300f + side * 21f)[0]; // 4 degrees
             Run(world, 2f);
             Assert.That(world.Enemies.HpOf(enemy), Is.LessThan(100f));
         }
@@ -197,7 +205,7 @@ namespace Mothership.Sim.Tests.Combat
         public void AnEnemyTurret_HoldsFire_WhenAnotherEnemyIsInTheLine_AndShootsTheMothershipOtherwise()
         {
             var (_, world) = Armed();
-            world.Enemies.Spawn(Gunboat(-Vector3.UnitZ), 1, new Vector3(0f, 0f, 700f));
+            world.Enemies.Spawn(Gunboat(-Vector3.UnitZ), 1, new Vector3(0f, 0f, 600f)); // within its standoff: it holds still
             var blocker = world.Enemies.Spawn(Target(), 1, new Vector3(0f, 0f, 400f))[0];
             Run(world, 3f);
             Assert.That(world.MothershipHp, Is.EqualTo(new HubConfig().MothershipHp));

@@ -15,16 +15,20 @@ namespace Mothership.Sim
         /// <summary>Flying to a point.</summary>
         Moving,
 
-        /// <summary>Out of fuel: it cannot move again (enemies cannot refuel).</summary>
+        /// <summary>Out of fuel: it cannot move again (enemies cannot refuel), but it still fires.</summary>
         Stranded,
+
+        /// <summary>Closing on its target (see EnemyAi.cs).</summary>
+        Engaging,
     }
 
     /// <summary>
     /// The enemy ships, placed on demand from the player's ship classes. They never use bays, docks or crew. They fly
     /// straight, around the mothership's outline, and burn fuel like player ships; at zero they stop for good. At most
-    /// <see cref="HubConfig.MaxEnemies"/> live at once; a destroyed enemy's number is reused.
+    /// <see cref="HubConfig.MaxEnemies"/> live at once; a destroyed enemy's number is reused. Armed enemies pick their
+    /// own targets (EnemyAi.cs).
     /// </summary>
-    public sealed class Enemies
+    public sealed partial class Enemies
     {
         private readonly World _world;
         private readonly HubConfig _config;
@@ -56,6 +60,9 @@ namespace Mothership.Sim
             _avoid = new Vector3[capacity];
             _heading = new Vector3[capacity];
             _push = new Vector3[capacity];
+            _target = new BodyRef[capacity];
+            _retarget = new float[capacity];
+            _chaseGoal = new Vector3[capacity];
         }
 
         /// <summary>Enemy numbers in use, destroyed ones included: 0..Count-1.</summary>
@@ -100,6 +107,8 @@ namespace Mothership.Sim
                 _avoid[ship] = Vector3.Zero;
                 _heading[ship] = Vector3.UnitX;
                 _state[ship] = EnemyState.Idle;
+                _target[ship] = BodyRef.None;
+                _retarget[ship] = 0f; // looks for a target at the next step
                 _world.Gunnery.Reset(new BodyRef(BodyKind.Enemy, ship));
                 Positions[ship] = PreviousPositions[ship] = spots[i];
                 ships[i] = ship;
@@ -108,8 +117,8 @@ namespace Mothership.Sim
             return ships;
         }
 
-        /// <summary>Sends ships to the point, each keeping its place relative to the group's centre. Destroyed and
-        /// stranded ships stay where they are.</summary>
+        /// <summary>Sends ships to the point, each keeping its place relative to the group's centre; a fighting ship
+        /// drops its target and picks again once it arrives. Destroyed and stranded ships stay where they are.</summary>
         public void Move(IReadOnlyList<int> ships, Vector3 point)
         {
             var group = new List<int>();
@@ -117,7 +126,8 @@ namespace Mothership.Sim
             foreach (var ship in ships)
             {
                 if (ship < 0 || ship >= Count) throw new ArgumentOutOfRangeException(nameof(ships), ship, "No such enemy.");
-                if ((_state[ship] == EnemyState.Idle || _state[ship] == EnemyState.Moving) && !group.Contains(ship))
+                if ((_state[ship] == EnemyState.Idle || _state[ship] == EnemyState.Moving || _state[ship] == EnemyState.Engaging)
+                    && !group.Contains(ship))
                 {
                     group.Add(ship);
                     centre += Positions[ship];
@@ -135,6 +145,7 @@ namespace Mothership.Sim
                 var goal = point + (Positions[ship] - centre);
                 _route[ship] = FlightPath.Plan(Positions[ship], goal, _world.Footprint, _class[ship].Speed);
                 _avoid[ship] = Vector3.Zero;
+                _target[ship] = BodyRef.None;
                 _state[ship] = EnemyState.Moving;
             }
         }
@@ -175,19 +186,25 @@ namespace Mothership.Sim
         {
             for (var ship = 0; ship < Count; ship++)
             {
+                Think(ship);
+                if (_state[ship] == EnemyState.Engaging)
+                {
+                    Chase(ship);
+                    continue;
+                }
+
                 if (_state[ship] != EnemyState.Moving)
                 {
                     continue;
                 }
 
                 Positions[ship] = _route[ship].Advance(_dt) + _avoid[ship];
-                _fuel[ship] -= _dt / _class[ship].FuelSeconds;
-                if (_fuel[ship] <= 0f)
+                if (!Burn(ship))
                 {
-                    _fuel[ship] = 0f;
-                    _state[ship] = EnemyState.Stranded;
+                    continue;
                 }
-                else if (_route[ship].Done)
+
+                if (_route[ship].Done)
                 {
                     _state[ship] = EnemyState.Idle;
                     _avoid[ship] = Vector3.Zero; // the offset is now part of the held position
@@ -197,11 +214,30 @@ namespace Mothership.Sim
             Separate();
             for (var ship = 0; ship < Count; ship++)
             {
-                if (IsVisible(ship))
+                if (_state[ship] == EnemyState.Engaging && _class[ship].AimsWithHull && TryLocate(_target[ship], Positions[ship], out var aim))
+                {
+                    Headings.Face(ref _heading[ship], Positions[ship], aim);
+                }
+                else if (IsVisible(ship))
                 {
                     Headings.Follow(ref _heading[ship], PreviousPositions[ship], Positions[ship]);
                 }
             }
+        }
+
+        /// <summary>Burns one tick of fuel. Returns false when the ship ran dry: it stops for good.</summary>
+        private bool Burn(int ship)
+        {
+            _fuel[ship] -= _dt / _class[ship].FuelSeconds;
+            if (_fuel[ship] > 0f)
+            {
+                return true;
+            }
+
+            _fuel[ship] = 0f;
+            _avoid[ship] = Vector3.Zero;
+            _state[ship] = EnemyState.Stranded;
+            return false;
         }
 
         /// <summary>The player fleet's separation rule among enemies: holding or flying enemies closer than two ship
@@ -212,7 +248,7 @@ namespace Mothership.Sim
             _active.Clear();
             for (var ship = 0; ship < Count; ship++)
             {
-                if (_state[ship] == EnemyState.Idle || _state[ship] == EnemyState.Moving)
+                if (_state[ship] == EnemyState.Idle || _state[ship] == EnemyState.Moving || _state[ship] == EnemyState.Engaging)
                 {
                     _active.Add(ship);
                     _push[ship] = Vector3.Zero;

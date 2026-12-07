@@ -197,6 +197,20 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
+        public void HubSettings_PassTheStanceNumbersToTheSim()
+        {
+            var settings = ScriptableObject.CreateInstance<HubSettings>();
+            settings.aggressiveSight = 2100f;
+            settings.defensiveChase = 510f;
+            settings.standoffShare = 0.7f;
+            settings.retargetSeconds = 0.4f;
+            var config = settings.ToSim();
+            Assert.That(new[] { config.AggressiveSight, config.DefensiveChase, config.StandoffShare, config.RetargetSeconds },
+                Is.EqualTo(new[] { 2100f, 510f, 0.7f, 0.4f }));
+            Object.Destroy(settings);
+        }
+
+        [Test]
         public void HubSettings_PassTheParadeNumbersToTheSim()
         {
             var settings = ScriptableObject.CreateInstance<HubSettings>();

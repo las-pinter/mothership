@@ -46,6 +46,23 @@ namespace Mothership.Sim
 
         /// <summary>In a facility berth, being served.</summary>
         Berthed,
+
+        /// <summary>Fighting an enemy: closing to its weapon range and facing it. It keeps its parade place and
+        /// mission, and goes back to them when the fight ends.</summary>
+        Engaging,
+    }
+
+    /// <summary>How a ship reacts to enemies (an Attack order works in every stance).</summary>
+    public enum Stance : byte
+    {
+        /// <summary>Fires at enemies in weapon range and chases them a short way from its point, then returns.</summary>
+        Defensive,
+
+        /// <summary>Chases and fires at any enemy it sees.</summary>
+        Aggressive,
+
+        /// <summary>Never fires, even when hit.</summary>
+        Passive,
     }
 
     /// <summary>A standing order a ship keeps working on until it gets a new one.</summary>
@@ -82,5 +99,11 @@ namespace Mothership.Sim
 
         /// <summary>To the ship's slot in the parade around the mothership (a ship inside launches first).</summary>
         Parade,
+
+        /// <summary>Sets the ships' stance.</summary>
+        Stance,
+
+        /// <summary>A right click on an enemy: armed ships outside fight it, whatever their stance.</summary>
+        Attack,
     }
 }

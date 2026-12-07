@@ -39,6 +39,18 @@ namespace Mothership.Sim
             BuildSeconds = buildSeconds;
             Hp = hp;
             Mounts = mounts ?? Array.Empty<WeaponMount>();
+            ShortestRange = float.PositiveInfinity;
+            foreach (var mount in Mounts)
+            {
+                ShortestRange = Math.Min(ShortestRange, mount.Weapon.Range);
+                LongestRange = Math.Max(LongestRange, mount.Weapon.Range);
+                AimsWithHull |= mount.HalfAngleDegrees < WeaponMount.TurretHalfAngle;
+            }
+
+            if (Mounts.Count == 0)
+            {
+                ShortestRange = 0f;
+            }
         }
 
         public string Id { get; }
@@ -71,5 +83,14 @@ namespace Mothership.Sim
 
         /// <summary>The ship's weapons, in ship space (the bow is +X).</summary>
         public System.Collections.Generic.IReadOnlyList<WeaponMount> Mounts { get; }
+
+        public bool Armed => Mounts.Count > 0;
+
+        /// <summary>The ranges of its shortest- and longest-reaching weapons (0 when unarmed).</summary>
+        public float ShortestRange { get; }
+        public float LongestRange { get; }
+
+        /// <summary>Whether a weapon aims less than a half-sphere (a forward gun), so the ship turns to face its target.</summary>
+        public bool AimsWithHull { get; }
     }
 }

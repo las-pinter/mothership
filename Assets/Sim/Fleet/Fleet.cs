@@ -63,6 +63,11 @@ namespace Mothership.Sim
             _routeGoal = new Vector3[capacity];
             _rescuer = new int[capacity];
             Array.Fill(_rescuer, -1);
+            _stance = new Stance[capacity];
+            _engaged = new int[capacity];
+            Array.Fill(_engaged, -1);
+            _ordered = new bool[capacity];
+            _anchor = new Vector3[capacity];
         }
 
         public int Count { get; private set; }
@@ -128,9 +133,10 @@ namespace Mothership.Sim
         /// the way it travels. Formation, patrol and on-ship orders have their own methods.</summary>
         public void Order(OrderKind kind, IReadOnlyList<int> ships, Vector3 point = default)
         {
-            if (kind == OrderKind.Formation || kind == OrderKind.Patrol || kind == OrderKind.OnShip)
+            if (kind == OrderKind.Formation || kind == OrderKind.Patrol || kind == OrderKind.OnShip
+                || kind == OrderKind.Stance || kind == OrderKind.Attack)
             {
-                throw new ArgumentException($"{kind} needs its own method (SetFormation, Patrol, OrderOnShip).", nameof(kind));
+                throw new ArgumentException($"{kind} needs its own method (SetFormation, Patrol, OrderOnShip, SetStance, Attack).", nameof(kind));
             }
 
             Queue(new PendingOrder { Kind = kind, Point = point }, ships);
@@ -224,6 +230,20 @@ namespace Mothership.Sim
                     case OrderKind.Mine:
                         ApplyMission(order);
                         break;
+                    case OrderKind.Stance:
+                        foreach (var ship in order.Ships)
+                        {
+                            ApplyStance(ship, order.Stance);
+                        }
+
+                        break;
+                    case OrderKind.Attack:
+                        foreach (var ship in order.Ships)
+                        {
+                            ApplyAttack(ship, order.Target);
+                        }
+
+                        break;
                     default:
                         foreach (var ship in order.Ships)
                         {
@@ -300,6 +320,7 @@ namespace Mothership.Sim
         {
             SyncParade();
             AutoAssist();
+            LookForEnemies();
             for (var ship = 0; ship < Count; ship++)
             {
                 StepShip(ship);
@@ -362,6 +383,7 @@ namespace Mothership.Sim
                     break;
 
                 case OrderKind.Parade:
+                    DropFight(ship);
                     JoinParade(ship);
                     break;
             }
@@ -423,6 +445,7 @@ namespace Mothership.Sim
             public FormationKind Formation;
             public int Target;
             public Vector3[] Points;
+            public Stance Stance;
         }
 
         private void StepShip(int ship)
@@ -499,6 +522,10 @@ namespace Mothership.Sim
 
                 case PlayerShipState.Landing:
                     Positions[ship] = _world.GlideIntoBay(id, Positions[ship], _class[ship].Speed);
+                    break;
+
+                case PlayerShipState.Engaging:
+                    StepFight(ship);
                     break;
 
                 default:

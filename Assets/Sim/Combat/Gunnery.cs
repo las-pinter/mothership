@@ -10,8 +10,9 @@ namespace Mothership.Sim
     /// nearest valid one: hostile, alive, within range, inside the mount's arc, and, for turrets, with a clear line (no
     /// hull box, and no ship of its own side or civilian, between the muzzle and the target). Player ships and the
     /// mothership's built weapon parts fire at enemies; enemies fire at player ships, civilians and the mothership. A
-    /// mount that finds nothing looks again after <see cref="RetrySeconds"/>. Ships inside, destroyed ones and the
-    /// turrets of a lost mothership do not fire.
+    /// ship's fight target (<see cref="Fleet.EngagedOf"/>, <see cref="Enemies.TargetOf"/>) comes first whenever a mount
+    /// can shoot it. A Passive ship fires only at the target of an Attack order. A mount that finds nothing looks again
+    /// after <see cref="RetrySeconds"/>. Ships inside, destroyed ones and the turrets of a lost mothership do not fire.
     /// </summary>
     public sealed partial class Gunnery
     {
@@ -59,9 +60,12 @@ namespace Mothership.Sim
             var fleet = _world.Fleet;
             for (var ship = 0; ship < fleet.Count; ship++)
             {
-                if (fleet.IsVisible(ship))
+                if (fleet.IsVisible(ship) && !fleet.HoldsFire(ship))
                 {
-                    FireShip(new BodyRef(BodyKind.Player, ship), fleet.ClassOf(ship), fleet.Positions[ship], fleet.HeadingOf(ship), _player);
+                    var engaged = fleet.EngagedOf(ship);
+                    var preferred = engaged >= 0 ? new BodyRef(BodyKind.Enemy, engaged) : BodyRef.None;
+                    FireShip(new BodyRef(BodyKind.Player, ship), fleet.ClassOf(ship), fleet.Positions[ship], fleet.HeadingOf(ship), _player,
+                        preferred, onlyPreferred: fleet.StanceOf(ship) == Stance.Passive);
                 }
             }
 
@@ -70,7 +74,8 @@ namespace Mothership.Sim
             {
                 if (enemies.IsVisible(ship))
                 {
-                    FireShip(new BodyRef(BodyKind.Enemy, ship), enemies.ClassOf(ship), enemies.Positions[ship], enemies.HeadingOf(ship), _enemy);
+                    FireShip(new BodyRef(BodyKind.Enemy, ship), enemies.ClassOf(ship), enemies.Positions[ship], enemies.HeadingOf(ship), _enemy,
+                        enemies.TargetOf(ship), onlyPreferred: false);
                 }
             }
 
@@ -83,11 +88,12 @@ namespace Mothership.Sim
             foreach (var mount in _hull.Mounts)
             {
                 var forward = Vector3.Transform(Vector3.UnitZ, mount.Pose.Rotation);
-                Fire(mothership, mount.Mount, mount.Pose.Position + forward * MuzzleOffset, forward, mount.State);
+                Fire(mothership, mount.Mount, mount.Pose.Position + forward * MuzzleOffset, forward, mount.State, BodyRef.None, false);
             }
         }
 
-        private void FireShip(BodyRef shooter, ShipClassDef def, Vector3 position, Vector3 heading, MountState[][] table)
+        private void FireShip(BodyRef shooter, ShipClassDef def, Vector3 position, Vector3 heading, MountState[][] table,
+            BodyRef preferred, bool onlyPreferred)
         {
             var mounts = def.Mounts;
             if (mounts.Count == 0)
@@ -114,11 +120,13 @@ namespace Mothership.Sim
                 var rotation = Quaternion.Concatenate(mount.Local.Rotation, yaw);
                 var forward = Vector3.Transform(Vector3.UnitZ, rotation);
                 var origin = position + Vector3.Transform(mount.Local.Position, yaw);
-                Fire(shooter, mount, origin, forward, states[m]);
+                Fire(shooter, mount, origin, forward, states[m], preferred, onlyPreferred);
             }
         }
 
-        private void Fire(BodyRef shooter, WeaponMount mount, Vector3 origin, Vector3 forward, MountState state)
+        /// <summary>Fires the mount when it is ready: at the preferred target when it can, else (unless only the preferred
+        /// one may be shot) at its kept target or the nearest valid one.</summary>
+        private void Fire(BodyRef shooter, WeaponMount mount, Vector3 origin, Vector3 forward, MountState state, BodyRef preferred, bool onlyPreferred)
         {
             state.Cooldown -= _dt;
             if (state.Cooldown > 0f)
@@ -126,7 +134,18 @@ namespace Mothership.Sim
                 return;
             }
 
-            if (!Valid(shooter, mount, origin, forward, state.Target, out var aim))
+            Vector3 aim;
+            if (preferred.Index >= 0 && Valid(shooter, mount, origin, forward, preferred, out aim))
+            {
+                state.Target = preferred;
+            }
+            else if (onlyPreferred)
+            {
+                state.Target = BodyRef.None;
+                state.Cooldown = RetrySeconds;
+                return;
+            }
+            else if (!Valid(shooter, mount, origin, forward, state.Target, out aim))
             {
                 state.Target = Pick(shooter, mount, origin, forward, out aim);
                 if (state.Target.Index < 0)

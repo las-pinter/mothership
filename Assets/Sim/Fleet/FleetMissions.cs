@@ -283,6 +283,7 @@ namespace Mothership.Sim
         private void ClearMission(int ship)
         {
             LeaveParade(ship); // any order, mission or running dry takes a ship out of the parade
+            DropFight(ship);
 
             if (_trip[ship] == TripFacility)
             {

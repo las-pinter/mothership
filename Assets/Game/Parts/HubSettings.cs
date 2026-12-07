@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Mothership.Game.Parts
 {
-    /// <summary>Hub numbers that do not belong to a part: population, sizes, rest, speeds, asteroids, mining and fuel.</summary>
+    /// <summary>Hub numbers that do not belong to a part: population, sizes, rest, speeds, asteroids, mining, fuel, the
+    /// parade, hull HP and stances.</summary>
     [CreateAssetMenu(menuName = "Mothership/Hub Settings", fileName = "HubSettings")]
     public sealed class HubSettings : ScriptableObject
     {
@@ -60,6 +61,16 @@ namespace Mothership.Game.Parts
         [Min(1f)] public float civilianHpLarge = 200f;
         [Min(1f)] public float mothershipHp = 20000f;
 
+        [Header("Stances")]
+        [Tooltip("An Aggressive ship goes for enemies this close, in metres.")]
+        [Min(1f)] public float aggressiveSight = 2000f;
+        [Tooltip("A Defensive ship chases no further than this from where its fight began, in metres.")]
+        [Min(0f)] public float defensiveChase = 500f;
+        [Tooltip("A fighting ship closes to this share of its shortest weapon range.")]
+        [Range(0.05f, 1f)] public float standoffShare = 0.6f;
+        [Tooltip("Ships and enemies look for a new target this often, in seconds.")]
+        [Min(0.05f)] public float retargetSeconds = 0.5f;
+
         public HubConfig ToSim()
         {
             return new HubConfig
@@ -96,6 +107,10 @@ namespace Mothership.Game.Parts
                 CivilianHpMedium = civilianHpMedium,
                 CivilianHpLarge = civilianHpLarge,
                 MothershipHp = mothershipHp,
+                AggressiveSight = aggressiveSight,
+                DefensiveChase = defensiveChase,
+                StandoffShare = standoffShare,
+                RetargetSeconds = retargetSeconds,
             };
         }
     }
