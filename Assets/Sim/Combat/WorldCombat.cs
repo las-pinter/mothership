@@ -39,7 +39,8 @@ namespace Mothership.Sim
             return true;
         }
 
-        /// <summary>Records a destruction; a player or enemy ship leaves a wreck.</summary>
+        /// <summary>Records a destruction; a player or enemy ship leaves a wreck and may launch an escape pod, a
+        /// civilian launches a decorative pod.</summary>
         internal void ReportDestroyed(Destruction destruction)
         {
             _destroyed.Add(destruction);
@@ -47,9 +48,14 @@ namespace Mothership.Sim
             {
                 case BodyKind.Player:
                     Wrecks.Add(BodyKind.Player, Fleet.ClassOf(destruction.Index), destruction.Position, Fleet.HeadingOf(destruction.Index));
+                    Pods.Escape(PodSide.Player, Fleet.ClassOf(destruction.Index).Crew, destruction.Position);
                     break;
                 case BodyKind.Enemy:
                     Wrecks.Add(BodyKind.Enemy, Enemies.ClassOf(destruction.Index), destruction.Position, Enemies.HeadingOf(destruction.Index));
+                    Pods.Escape(PodSide.Enemy, Enemies.ClassOf(destruction.Index).Crew, destruction.Position);
+                    break;
+                case BodyKind.Civilian:
+                    Pods.CivilianEscape(destruction.Position);
                     break;
             }
         }

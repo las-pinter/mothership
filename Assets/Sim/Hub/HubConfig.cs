@@ -94,6 +94,14 @@ namespace Mothership.Sim
         public float WreckClearRange = 300f;
         public int MaxWrecks = 200;
 
+        /// <summary>Escape pods (M6): the chance each crew member escapes, a pod's HP, speed and how far its fuel
+        /// reaches, and how many fly at most.</summary>
+        public float EscapeChance = 0.5f;
+        public float PodHp = 20f;
+        public float PodSpeed = 60f;
+        public float PodRange = 2000f;
+        public int MaxPods = 300;
+
         /// <summary>Enemy ships at most (the spawn tool stops here).</summary>
         public int MaxEnemies = 100;
 
@@ -130,6 +138,8 @@ namespace Mothership.Sim
                 "Stance settings are out of range.");
             Require(WreckHpShare > 0f && WreckClearSmall > 0f && WreckClearMedium > 0f && WreckClearLarge > 0f
                 && WreckClearRange >= 0f && MaxWrecks >= 0, "Wreck settings are out of range.");
+            Require(EscapeChance >= 0f && EscapeChance <= 1f && PodHp > 0f && PodSpeed > 0f && PodRange > 0f && MaxPods >= 0,
+                "Pod settings are out of range.");
             Require(PointMinRadius > 0f && PointMinRadius <= PointMaxRadius, "Point radii must be ordered.");
         }
 

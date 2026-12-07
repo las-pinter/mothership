@@ -6,9 +6,10 @@ namespace Mothership.Sim
 {
     /// <summary>Maintenance ships: housed inside, three per maintenance dock, they launch and land only through
     /// military/utility bays. An idle one launches for the nearest stranded civilian or player ship nobody serves,
-    /// refuels it on the spot and lands again. They are not part of the population and burn no fuel. When their
-    /// dock is removed they are removed too, and the ship they served waits for another rescuer. A target is a
-    /// civilian index, or a player ship's registry id (from the world's player base up).</summary>
+    /// refuels it on the spot and lands again. They also refuel dry player escape pods, which then fly home. They are not
+    /// part of the population and burn no fuel. When their dock is removed they are removed too, and the ship they
+    /// served waits for another rescuer. A target is a civilian index, a player ship's registry id (from the world's
+    /// player base up), or a pod's target id (from the world's pod base up).</summary>
     public sealed partial class Hub
     {
         private const SizeClass MaintenanceSize = SizeClass.Small;
@@ -138,7 +139,11 @@ namespace Mothership.Sim
                         m.Timer -= _dt;
                         if (m.Timer <= 0f)
                         {
-                            if (IsPlayerTarget(m.Target))
+                            if (IsPodTarget(m.Target))
+                            {
+                                _world.Pods.Rescued(m.Target - _world.PodBase, m.Id);
+                            }
+                            else if (IsPlayerTarget(m.Target))
                             {
                                 _world.Fleet.Rescued(m.Target - _world.PlayerBase, m.Id);
                             }
@@ -191,13 +196,15 @@ namespace Mothership.Sim
             }
         }
 
-        /// <summary>Each docked maintenance ship, in id order, launches for the nearest stranded civilian or player
-        /// ship nobody serves (civilians win a tie). Without a military/utility bay nobody launches.</summary>
+        /// <summary>Each docked maintenance ship, in id order, launches for the nearest stranded civilian, player ship
+        /// or player pod nobody serves (civilians win a tie, then ships). Without a military/utility bay nobody
+        /// launches.</summary>
         private void Dispatch()
         {
             var fleet = _world.Fleet;
+            var pods = _world.Pods;
             if (_maintenance.Count == 0
-                || (CountState(CivilianState.Stranded) == 0 && fleet.CountState(PlayerShipState.Stranded) == 0))
+                || (CountState(CivilianState.Stranded) == 0 && fleet.CountState(PlayerShipState.Stranded) == 0 && !AnyPodNeedsRescue()))
             {
                 return;
             }
@@ -248,12 +255,31 @@ namespace Mothership.Sim
                     }
                 }
 
+                for (var pod = 0; pod < pods.Count; pod++)
+                {
+                    if (!pods.NeedsRescue(pod))
+                    {
+                        continue;
+                    }
+
+                    var d = Vector3.DistanceSquared(from, pods.Positions[pod]);
+                    if (d < best)
+                    {
+                        best = d;
+                        target = pods.TargetId(pod);
+                    }
+                }
+
                 if (target < 0)
                 {
                     return; // nobody left to rescue
                 }
 
-                if (IsPlayerTarget(target))
+                if (IsPodTarget(target))
+                {
+                    pods.SetRescuer(target - _world.PodBase, m.Id);
+                }
+                else if (IsPlayerTarget(target))
                 {
                     fleet.SetRescuer(target - _world.PlayerBase, m.Id);
                 }
@@ -327,10 +353,27 @@ namespace Mothership.Sim
             m.State = MaintenanceState.Docked;
         }
 
-        private bool IsPlayerTarget(int target) => target >= _world.PlayerBase;
+        private bool IsPodTarget(int target) => target >= _world.PodBase;
+
+        private bool IsPlayerTarget(int target) => target >= _world.PlayerBase && target < _world.PodBase;
 
         private Vector3 TargetPosition(int target) =>
-            IsPlayerTarget(target) ? _world.Fleet.Positions[target - _world.PlayerBase] : Positions[target];
+            IsPodTarget(target) ? _world.Pods.Positions[target - _world.PodBase]
+            : IsPlayerTarget(target) ? _world.Fleet.Positions[target - _world.PlayerBase] : Positions[target];
+
+        private bool AnyPodNeedsRescue()
+        {
+            var pods = _world.Pods;
+            for (var pod = 0; pod < pods.Count; pod++)
+            {
+                if (pods.NeedsRescue(pod))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>The ship this maintenance ship was on its way to waits for another rescuer.</summary>
         private void ReleaseTarget(MaintenanceShip m)
@@ -340,7 +383,11 @@ namespace Mothership.Sim
                 return;
             }
 
-            if (IsPlayerTarget(m.Target))
+            if (IsPodTarget(m.Target))
+            {
+                _world.Pods.ClearRescuer(m.Target - _world.PodBase, m.Id);
+            }
+            else if (IsPlayerTarget(m.Target))
             {
                 _world.Fleet.ClearRescuer(m.Target - _world.PlayerBase, m.Id);
             }

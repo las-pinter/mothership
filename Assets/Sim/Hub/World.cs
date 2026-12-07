@@ -41,6 +41,8 @@ namespace Mothership.Sim
             Fleet = new Fleet(this, config);
             Enemies = new Enemies(this, config);
             Wrecks = new Wrecks(this, config);
+            PodBase = PlayerBase + config.MaxPlayerShips;
+            Pods = new Pods(this, config);
             Construction = new Construction(tree, config) { World = this };
             Production = new Production(this);
             Shots = new Shots(this, config);
@@ -57,6 +59,10 @@ namespace Mothership.Sim
         public Shots Shots { get; }
         public Gunnery Gunnery { get; }
         public Wrecks Wrecks { get; }
+        public Pods Pods { get; }
+
+        /// <summary>First maintenance-target id of the escape pods (they use no registry; only rescue needs an id).</summary>
+        public int PodBase { get; }
 
         /// <summary>The mothership's part boxes, for hits and lines of fire.</summary>
         internal HullShape Hull { get; } = new HullShape();
@@ -87,6 +93,7 @@ namespace Mothership.Sim
             Hub.BeginStep();
             Fleet.BeginStep(); // queued orders apply now
             Enemies.BeginStep();
+            Pods.BeginStep();
             SyncTree();
             Hub.AfterSync(_releasedFacility, _releasedOutside, _releasedInside);
             Fleet.HandleReleased(_releasedOutside, _releasedInside);
@@ -139,6 +146,7 @@ namespace Mothership.Sim
             Hub.StepShips();
             Fleet.StepShips();
             Enemies.Step();
+            Pods.Step();
             Gunnery.Step(); // bodies are sorted for the step, weapons fire
             Shots.Step();
             Construction.Step(StepSeconds); // a site built now switches on at the next step's sync

@@ -6,9 +6,9 @@ namespace Mothership.Sim
 {
     /// <summary>
     /// Projectiles in flight. A shot flies straight at its weapon's speed and expires after its range. Each step it
-    /// tests the segment it flew against the solid bodies (player ships and enemies outside, wrecks, the mothership's
-    /// part boxes) and hits the first one it meets, of either side. Civilians outside are not solid: a shot damages each one
-    /// it crosses before that point, once per civilian, and flies on. For its first
+    /// tests the segment it flew against the solid bodies (player ships and enemies outside, wrecks, player and enemy
+    /// escape pods, the mothership's part boxes) and hits the first one it meets, of either side. Civilians outside are
+    /// not solid: a shot damages each one it crosses before that point, once per civilian, and flies on. For its first
     /// <see cref="ShooterClearance"/> metres it cannot hit its own shooter (it starts on it; by then it has outrun it, and
     /// a later ship that takes the shooter's number is not shielded). A shot fired from the mothership ignores the
     /// hull until it has left it.
@@ -139,6 +139,7 @@ namespace Mothership.Sim
                 var body = Grid.Ref(finder.Body);
                 var destroyed = body.Kind == BodyKind.Player ? _world.Fleet.Damage(body.Index, shot.Damage)
                     : body.Kind == BodyKind.Wreck ? _world.Wrecks.Damage(body.Index, shot.Damage)
+                    : body.Kind == BodyKind.Pod ? _world.Pods.Damage(body.Index, shot.Damage)
                     : _world.Enemies.Damage(body.Index, shot.Damage);
                 if (destroyed)
                 {

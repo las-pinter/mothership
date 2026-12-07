@@ -13,6 +13,9 @@ namespace Mothership.Sim
 
         /// <summary>A wreck (hit by shots; never destroyed as a ship).</summary>
         Wreck,
+
+        /// <summary>A player or enemy escape pod.</summary>
+        Pod,
     }
 
     /// <summary>A body destroyed during the last step: what, which one (its number in its kind), and where.</summary>

@@ -66,6 +66,15 @@ namespace Mothership.Sim
                 }
             }
 
+            var pods = world.Pods;
+            for (var pod = 0; pod < pods.Count; pod++)
+            {
+                if (pods.IsVisible(pod) && pods.SideOf(pod) != PodSide.Civilian)
+                {
+                    Add(new BodyRef(BodyKind.Pod, pod), pods.Positions[pod], Pods.Radius);
+                }
+            }
+
             var hub = world.Hub;
             for (var ship = 0; ship < hub.Count; ship++)
             {

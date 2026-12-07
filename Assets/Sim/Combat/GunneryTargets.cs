@@ -109,8 +109,8 @@ namespace Mothership.Sim
             return length > 1e-3f && Vector3.Dot(forward, to / length) >= hardpoint.CosHalfAngle;
         }
 
-        /// <summary>No hull box (a player-side turret's own box aside) and no ship of the shooter's side lies between the
-        /// muzzle and the target. Civilians do not count: shots pass through them.</summary>
+        /// <summary>No hull box (a player-side turret's own box aside) and no ship or escape pod of the shooter's side
+        /// lies between the muzzle and the target. Civilians do not count: shots pass through them.</summary>
         private bool LineClear(BodyRef shooter, Vector3 origin, Vector3 at, BodyRef target)
         {
             var playerSide = shooter.Kind != BodyKind.Enemy;
@@ -119,7 +119,7 @@ namespace Mothership.Sim
                 return false;
             }
 
-            var check = new LineCheck { Grid = Bodies, From = origin, To = at, Shooter = shooter, Target = target, PlayerSide = playerSide };
+            var check = new LineCheck { Grid = Bodies, Pods = _world.Pods, From = origin, To = at, Shooter = shooter, Target = target, PlayerSide = playerSide };
             var r = Bodies.MaxRadius;
             Bodies.Query(Math.Min(origin.X, at.X) - r, Math.Min(origin.Z, at.Z) - r, Math.Max(origin.X, at.X) + r, Math.Max(origin.Z, at.Z) + r, ref check);
             return !check.Blocked;
@@ -128,6 +128,7 @@ namespace Mothership.Sim
         private struct LineCheck : IBodyVisitor
         {
             public BodyGrid Grid;
+            public Pods Pods;
             public Vector3 From;
             public Vector3 To;
             public BodyRef Shooter;
@@ -143,7 +144,9 @@ namespace Mothership.Sim
                 }
 
                 var who = Grid.Ref(body);
-                var friendly = PlayerSide ? who.Kind == BodyKind.Player : who.Kind == BodyKind.Enemy;
+                var friendly = who.Kind == BodyKind.Pod
+                    ? Pods.SideOf(who.Index) == (PlayerSide ? PodSide.Player : PodSide.Enemy)
+                    : who.Kind == (PlayerSide ? BodyKind.Player : BodyKind.Enemy);
                 if (!friendly || who.Equals(Shooter) || who.Equals(Target))
                 {
                     return;

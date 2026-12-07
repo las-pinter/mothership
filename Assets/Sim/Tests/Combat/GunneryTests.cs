@@ -246,6 +246,24 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
+        public void AnEnemyTurret_HoldsFire_WhenAnEnemyPodIsInTheLine()
+        {
+            var config = Config(start: 0);
+            config.PodRange = 1f; // the pod runs dry at once and stays put
+            var world = new World(config, new ShipTree(ArmedHull()));
+            var crewed = new ShipClassDef("crewed", "Crewed", ShipRole.Fighter, SizeClass.Small, 120f, 1000f, crew: 40);
+            world.Enemies.Damage(world.Enemies.Spawn(crewed, 1, new Vector3(3000f, 0f, 0f))[0], 1e6f);
+            world.Wrecks.Clear();
+            world.Step();
+            Assert.That(world.Pods.StateOf(0), Is.EqualTo(PodState.Stranded));
+            world.Pods.Positions[0] = new Vector3(0f, 0f, 400f);
+            world.Enemies.Spawn(Gunboat(-Vector3.UnitZ), 1, new Vector3(0f, 0f, 600f)); // within its standoff: it holds still
+            Run(world, 3f);
+            Assert.That(world.MothershipHp, Is.EqualTo(new HubConfig().MothershipHp), "its own pod is in the way");
+            Assert.That(world.Pods.HpOf(0), Is.EqualTo(new HubConfig().PodHp));
+        }
+
+        [Test]
         public void ALostMothership_StopsItsTurrets()
         {
             var (_, world) = Armed((FrontTurret, Turret(LightTurret)));
