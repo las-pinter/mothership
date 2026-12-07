@@ -468,7 +468,7 @@ namespace Mothership.Sim
             var before = Positions[ship];
             if (Vector3.Distance(before, goal) <= DirectRange)
             {
-                Positions[ship] = World.MoveTowards(before, goal, _class[ship].Speed * _dt);
+                Positions[ship] = OutOfWrecks(ship, World.MoveTowards(before, goal, _class[ship].Speed * _dt));
                 _routeGoal[ship] = new Vector3(float.NaN); // the old route no longer starts here
             }
             else
@@ -477,9 +477,10 @@ namespace Mothership.Sim
                 {
                     _route[ship] = FlightPath.Plan(before, goal, _world.Footprint, _class[ship].Speed);
                     _routeGoal[ship] = goal;
+                    _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
                 }
 
-                Positions[ship] = _route[ship].Advance(_dt);
+                Positions[ship] = Steer(ship, before, _route[ship].Advance(_dt));
             }
 
             if (Positions[ship] != before)
@@ -487,6 +488,13 @@ namespace Mothership.Sim
                 Burn(ship);
             }
         }
+
+        /// <summary>A route follower's step around wrecks: the push is kept as the ship's wreck offset.</summary>
+        private Vector3 Steer(int ship, Vector3 from, Vector3 planned) =>
+            _world.Wrecks.Steer(from, planned, Shots.Radius(_class[ship].Size), _class[ship].Speed, _dt, ref _steer[ship]);
+
+        /// <summary>A straight step to a nearby point: only pushed out of wrecks, sliding along their edge.</summary>
+        private Vector3 OutOfWrecks(int ship, Vector3 at) => _world.Wrecks.PushOut(at, Shots.Radius(_class[ship].Size));
 
         private Vector3 GuardPoint(int ship) => Polar.ToWorld(new Vector3(_angle[ship], GuardRadius, 0f));
     }

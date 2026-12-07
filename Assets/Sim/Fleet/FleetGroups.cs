@@ -55,7 +55,8 @@ namespace Mothership.Sim
         /// <summary>Player ships that hold or fly to a point push each other apart when closer than two ship lengths
         /// (of the bigger one), on the plane and in height. A flying ship keeps the push as an offset from its route,
         /// which fades when nobody is near. A holding ship stays where it was pushed: it yields and does not return to its
-        /// slot. Ships docking, in lines or stranded are left alone; civilians are ignored.</summary>
+        /// slot. Ships docking, in lines or stranded are left alone; civilians are ignored. A holding ship inside a wreck's
+        /// keep-out circle is moved to its edge.</summary>
         private void Separate()
         {
             _active.Clear();
@@ -101,6 +102,11 @@ namespace Mothership.Sim
                 }
 
                 Positions[ship] += push;
+                if (_state[ship] == PlayerShipState.Idle)
+                {
+                    Positions[ship] = _world.Wrecks.PushOut(Positions[ship], Shots.Radius(_class[ship].Size)); // never left inside a wreck
+                }
+
                 if (_state[ship] == PlayerShipState.Moving)
                 {
                     _avoid[ship] = push.LengthSquared() > 0f ? _avoid[ship] + push : World.MoveTowards(_avoid[ship], Vector3.Zero, 0.25f * _class[ship].Speed * _dt);

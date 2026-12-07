@@ -24,6 +24,7 @@ namespace Mothership.Sim
         private readonly bool[] _wantsDock;
         private readonly FormationKind[] _formation;
         private readonly Vector3[] _avoid;
+        private readonly Vector3[] _steer;
         private readonly Vector3[] _push;
         private readonly List<int> _active = new List<int>();
         private readonly List<PendingOrder> _orders = new List<PendingOrder>();
@@ -47,6 +48,7 @@ namespace Mothership.Sim
             _wantsDock = new bool[capacity];
             _formation = new FormationKind[capacity];
             _avoid = new Vector3[capacity];
+            _steer = new Vector3[capacity];
             _push = new Vector3[capacity];
             _mission = new ShipMission[capacity];
             _waypoints = new Vector3[capacity][];
@@ -428,7 +430,7 @@ namespace Mothership.Sim
             }
 
             _wantsDock[ship] = false;
-            _avoid[ship] = Vector3.Zero; // the route starts where the ship is, offset included
+            _avoid[ship] = _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
             _world.Bays.Cancel(id);
             _world.Bays.ReserveLanding(bay, id, _class[ship].Size);
             _route[ship] = FlightPath.Plan(Positions[ship], _world.BayLineSpot(bay, 0), _world.Footprint, _class[ship].Speed,
@@ -438,7 +440,7 @@ namespace Mothership.Sim
 
         private void FlyTo(int ship, Vector3 point)
         {
-            _avoid[ship] = Vector3.Zero;
+            _avoid[ship] = _steer[ship] = Vector3.Zero;
             _routeGoal[ship] = point;
             _route[ship] = FlightPath.Plan(Positions[ship], point, _world.Footprint, _class[ship].Speed);
             _state[ship] = PlayerShipState.Moving;
@@ -491,8 +493,10 @@ namespace Mothership.Sim
 
                 case PlayerShipState.Moving:
                 case PlayerShipState.Inbound:
-                    // Only a ship flying to a point keeps a separation offset; docking ships follow their route exactly.
-                    Positions[ship] = _route[ship].Advance(_dt) + (_state[ship] == PlayerShipState.Moving ? _avoid[ship] : Vector3.Zero);
+                    // Only a ship flying to a point keeps a separation offset. Both steer around wrecks; a docking ship
+                    // that arrives with a wreck offset left glides from there onto its landing line spot.
+                    Positions[ship] = Steer(ship, Positions[ship],
+                        _route[ship].Advance(_dt) + (_state[ship] == PlayerShipState.Moving ? _avoid[ship] : Vector3.Zero));
                     if (!Burn(ship) || !_route[ship].Done)
                     {
                         break;
@@ -501,7 +505,7 @@ namespace Mothership.Sim
                     if (_state[ship] == PlayerShipState.Moving)
                     {
                         _state[ship] = PlayerShipState.Idle;
-                        _avoid[ship] = Vector3.Zero; // the offset is now part of the held position
+                        _avoid[ship] = _steer[ship] = Vector3.Zero; // the offset is now part of the held position
                         if (_mission[ship] != ShipMission.None || _trip[ship] != TripNone)
                         {
                             MissionArrived(ship);
@@ -509,6 +513,7 @@ namespace Mothership.Sim
                     }
                     else
                     {
+                        _steer[ship] = Vector3.Zero;
                         _world.Bays.ArriveLanding(id);
                         _state[ship] = PlayerShipState.LandingLine;
                     }
@@ -551,7 +556,7 @@ namespace Mothership.Sim
             }
 
             _fuel[ship] = 0f;
-            _avoid[ship] = Vector3.Zero;
+            _avoid[ship] = _steer[ship] = Vector3.Zero;
             ClearMission(ship);
             _world.Bays.Cancel(RegistryId(ship));
             _wantsDock[ship] = false;

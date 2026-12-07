@@ -138,7 +138,7 @@ namespace Mothership.Sim
             var goal = target + (away.LengthSquared() > 1e-6f ? Vector3.Normalize(away) : Vector3.UnitX) * standoff;
             if (Vector3.Distance(before, goal) <= DirectRange)
             {
-                Positions[ship] = World.MoveTowards(before, goal, _class[ship].Speed * _dt);
+                Positions[ship] = _world.Wrecks.PushOut(World.MoveTowards(before, goal, _class[ship].Speed * _dt), Shots.Radius(_class[ship].Size));
                 _chaseGoal[ship] = new Vector3(float.NaN); // the old route no longer starts here
             }
             else
@@ -147,9 +147,10 @@ namespace Mothership.Sim
                 {
                     _route[ship] = FlightPath.Plan(before, goal, _world.Footprint, _class[ship].Speed);
                     _chaseGoal[ship] = goal;
+                    _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
                 }
 
-                Positions[ship] = _route[ship].Advance(_dt);
+                Positions[ship] = Steer(ship, before, _route[ship].Advance(_dt));
             }
 
             if (Positions[ship] != before)

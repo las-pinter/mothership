@@ -85,7 +85,7 @@ namespace Mothership.Sim
             _fuel[ship] = 1f;
             _fuelCargo[ship] = def.FuelCargoTanks;
             _route[ship] = default;
-            _goal[ship] = _offset[ship] = _rock[ship] = _routeGoal[ship] = _avoid[ship] = _push[ship] = Vector3.Zero;
+            _goal[ship] = _offset[ship] = _rock[ship] = _routeGoal[ship] = _avoid[ship] = _steer[ship] = _push[ship] = Vector3.Zero;
             _hasGoal[ship] = _wantsDock[ship] = false;
             _formation[ship] = default;
             _mission[ship] = ShipMission.None;

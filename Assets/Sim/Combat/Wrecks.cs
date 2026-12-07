@@ -10,7 +10,7 @@ namespace Mothership.Sim
     /// by the construction drones once no building site needs them. At most <see cref="HubConfig.MaxWrecks"/> exist; a
     /// ship destroyed beyond that leaves none. A gone wreck's number is reused, lowest first.
     /// </summary>
-    public sealed class Wrecks
+    public sealed partial class Wrecks
     {
         private readonly World _world;
         private readonly HubConfig _config;
@@ -91,6 +91,7 @@ namespace Mothership.Sim
             Positions[wreck] = position;
             _nearHull[wreck] = IsNearHull(position);
             Alive++;
+            _cellsDirty = true;
         }
 
         /// <summary>The hull changed: which wrecks the drones may clear is worked out again.</summary>
@@ -151,6 +152,7 @@ namespace Mothership.Sim
             Array.Clear(_alive, 0, Count);
             Count = 0;
             Alive = 0;
+            _cellsDirty = true;
             _world.Construction.DropWrecks(-1);
         }
 
@@ -159,6 +161,7 @@ namespace Mothership.Sim
         {
             _alive[wreck] = false;
             Alive--;
+            _cellsDirty = true;
             _world.Construction.DropWrecks(wreck);
         }
     }

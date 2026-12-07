@@ -92,13 +92,19 @@ namespace Mothership.Sim
             }
         }
 
-        /// <summary>A holding parade ship pushed aside by a passing one glides back to its slot.</summary>
+        /// <summary>A holding parade ship pushed aside by a passing one glides back to its slot. A slot inside a wreck is
+        /// held at the wreck's edge, where the ship stays without burning fuel.</summary>
         private void HoldParadeSlot(int ship)
         {
-            if (Positions[ship] != _paradeSlot[ship])
+            var slot = OutOfWrecks(ship, _paradeSlot[ship]); // the edge, if in a wreck
+            if (Positions[ship] != slot)
             {
-                Positions[ship] = World.MoveTowards(Positions[ship], _paradeSlot[ship], _config.GlideSpeed * _dt);
-                Burn(ship);
+                var before = Positions[ship];
+                Positions[ship] = OutOfWrecks(ship, World.MoveTowards(before, slot, _config.GlideSpeed * _dt));
+                if (Positions[ship] != before)
+                {
+                    Burn(ship);
+                }
             }
         }
 

@@ -39,6 +39,7 @@ namespace Mothership.Sim
         private readonly float[] _fuel;
         private readonly FlightPath[] _route;
         private readonly Vector3[] _avoid;
+        private readonly Vector3[] _steer;
         private readonly Vector3[] _heading;
         private readonly Vector3[] _push;
         private readonly List<int> _active = new List<int>();
@@ -58,6 +59,7 @@ namespace Mothership.Sim
             _fuel = new float[capacity];
             _route = new FlightPath[capacity];
             _avoid = new Vector3[capacity];
+            _steer = new Vector3[capacity];
             _heading = new Vector3[capacity];
             _push = new Vector3[capacity];
             _target = new BodyRef[capacity];
@@ -104,7 +106,7 @@ namespace Mothership.Sim
                 _hp[ship] = def.Hp;
                 _fuel[ship] = 1f;
                 _route[ship] = default;
-                _avoid[ship] = Vector3.Zero;
+                _avoid[ship] = _steer[ship] = Vector3.Zero;
                 _heading[ship] = Vector3.UnitX;
                 _state[ship] = EnemyState.Idle;
                 _target[ship] = BodyRef.None;
@@ -144,7 +146,7 @@ namespace Mothership.Sim
             {
                 var goal = point + (Positions[ship] - centre);
                 _route[ship] = FlightPath.Plan(Positions[ship], goal, _world.Footprint, _class[ship].Speed);
-                _avoid[ship] = Vector3.Zero;
+                _avoid[ship] = _steer[ship] = Vector3.Zero;
                 _target[ship] = BodyRef.None;
                 _state[ship] = EnemyState.Moving;
             }
@@ -198,7 +200,7 @@ namespace Mothership.Sim
                     continue;
                 }
 
-                Positions[ship] = _route[ship].Advance(_dt) + _avoid[ship];
+                Positions[ship] = Steer(ship, Positions[ship], _route[ship].Advance(_dt) + _avoid[ship]);
                 if (!Burn(ship))
                 {
                     continue;
@@ -207,7 +209,7 @@ namespace Mothership.Sim
                 if (_route[ship].Done)
                 {
                     _state[ship] = EnemyState.Idle;
-                    _avoid[ship] = Vector3.Zero; // the offset is now part of the held position
+                    _avoid[ship] = _steer[ship] = Vector3.Zero; // the offset is now part of the held position
                 }
             }
 
@@ -225,6 +227,10 @@ namespace Mothership.Sim
             }
         }
 
+        /// <summary>A route follower's step around wrecks: the push is kept as the ship's wreck offset.</summary>
+        private Vector3 Steer(int ship, Vector3 from, Vector3 planned) =>
+            _world.Wrecks.Steer(from, planned, Shots.Radius(_class[ship].Size), _class[ship].Speed, _dt, ref _steer[ship]);
+
         /// <summary>Burns one tick of fuel. Returns false when the ship ran dry: it stops for good.</summary>
         private bool Burn(int ship)
         {
@@ -235,7 +241,7 @@ namespace Mothership.Sim
             }
 
             _fuel[ship] = 0f;
-            _avoid[ship] = Vector3.Zero;
+            _avoid[ship] = _steer[ship] = Vector3.Zero;
             _state[ship] = EnemyState.Stranded;
             return false;
         }
@@ -286,6 +292,11 @@ namespace Mothership.Sim
                 }
 
                 Positions[ship] += push;
+                if (_state[ship] == EnemyState.Idle)
+                {
+                    Positions[ship] = _world.Wrecks.PushOut(Positions[ship], Shots.Radius(_class[ship].Size)); // never left inside a wreck
+                }
+
                 if (_state[ship] == EnemyState.Moving)
                 {
                     _avoid[ship] = push.LengthSquared() > 0f ? _avoid[ship] + push : World.MoveTowards(_avoid[ship], Vector3.Zero, 0.25f * _class[ship].Speed * _dt);

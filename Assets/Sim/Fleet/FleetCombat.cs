@@ -194,7 +194,7 @@ namespace Mothership.Sim
 
             _engaged[ship] = enemy;
             _ordered[ship] = ordered;
-            _avoid[ship] = Vector3.Zero;
+            _avoid[ship] = _steer[ship] = Vector3.Zero;
             _routeGoal[ship] = new Vector3(float.NaN); // no chase route yet
             _state[ship] = PlayerShipState.Engaging;
         }
