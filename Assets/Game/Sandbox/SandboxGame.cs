@@ -12,7 +12,8 @@ namespace Mothership.Game.Sandbox
 {
     /// <summary>
     /// The live sandbox: runs the hub around the ship the builder holds at a fixed 30 Hz, draws civilians,
-    /// maintenance ships, player ships, construction drones, asteroids and <see cref="HullMarkers"/> with instancing; <see cref="SandboxPanels"/> draws the UI. It starts in command
+    /// maintenance ships, player ships, construction drones, asteroids, <see cref="HullMarkers"/> and
+    /// <see cref="CombatVisuals"/> with instancing; <see cref="SandboxPanels"/> draws the UI. It starts in command
     /// mode (<see cref="FleetCommands"/>); B toggles build mode. Space pauses; + and - (main keys or keypad) change
     /// the speed between 1x, 2x and 4x.
     /// </summary>
@@ -39,6 +40,7 @@ namespace Mothership.Game.Sandbox
         private double _stepMs;
         private ShipModels _models;
         private readonly HullMarkers _markers = new HullMarkers();
+        private readonly CombatVisuals _combat = new CombatVisuals();
         private System.Action<Color, Matrix4x4> _addShape;
         private Quaternion[] _headings;
         private float _smoothedDelta = 1f / 60f;
@@ -68,6 +70,9 @@ namespace Mothership.Game.Sandbox
 
         /// <summary>Bays, berths, platforms, factory exits and the drone hatch, drawn from the sim each frame.</summary>
         public HullMarkers HullMarkers => _markers;
+
+        /// <summary>Enemies, shots, wrecks, pods and destruction flashes.</summary>
+        public CombatVisuals Combat => _combat;
 
         /// <summary>The player ship classes the Add buttons offer.</summary>
         public IReadOnlyList<ShipClassAsset> ShipClasses => shipClasses;
@@ -133,16 +138,19 @@ namespace Mothership.Game.Sandbox
         }
 
         /// <summary>One sim step; player ships destroyed in it, or by damage dealt since the last step (the sim lists
-        /// those only until the next step starts), leave the selection and the control groups.</summary>
+        /// those only until the next step starts), leave the selection and the control groups, and every destruction
+        /// flashes once.</summary>
         private void Step()
         {
-            DropDestroyed();
+            NoteDestroyed();
+            _combat.StepStarts();
             _world.Step();
-            DropDestroyed();
+            NoteDestroyed();
         }
 
-        private void DropDestroyed()
+        private void NoteDestroyed()
         {
+            _combat.Observe(_world);
             foreach (var destruction in _world.Destroyed)
             {
                 if (destruction.Kind == BodyKind.Player)
@@ -262,6 +270,8 @@ namespace Mothership.Game.Sandbox
 
             _markers.Update(_world, Time.deltaTime);
             _markers.Draw(_addShape, Time.time);
+            _combat.Age(Time.deltaTime);
+            _combat.Draw(_world, _models, _addShape, alpha, Time.time);
 
             foreach (var asteroid in _asteroids)
             {

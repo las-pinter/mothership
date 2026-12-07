@@ -19,6 +19,7 @@ namespace Mothership.Sim
         private readonly SizeClass[] _size;
         private readonly BodyKind[] _side;
         private readonly float[] _hp;
+        private readonly ShipClassDef[] _class;
         private readonly float[] _workLeft;
         private readonly Vector3[] _heading;
 
@@ -33,6 +34,7 @@ namespace Mothership.Sim
             _size = new SizeClass[capacity];
             _side = new BodyKind[capacity];
             _hp = new float[capacity];
+            _class = new ShipClassDef[capacity];
             _workLeft = new float[capacity];
             _heading = new Vector3[capacity];
         }
@@ -56,6 +58,12 @@ namespace Mothership.Sim
 
         /// <summary>HP left; for the look only (the player is not shown wreck HP).</summary>
         public float HpOf(int wreck) => _hp[wreck];
+
+        /// <summary>The class of the ship it was, for the look.</summary>
+        public ShipClassDef ClassOf(int wreck) => _class[wreck];
+
+        /// <summary>The HP it started with; for the look only.</summary>
+        public float MaxHpOf(int wreck) => _class[wreck].Hp * _config.WreckHpShare;
 
         /// <summary>Within <see cref="HubConfig.WreckClearRange"/> of the hull, so the drones clear it (kept up to date
         /// when the hull changes).</summary>
@@ -84,7 +92,8 @@ namespace Mothership.Sim
             _alive[wreck] = true;
             _side[wreck] = side;
             _size[wreck] = def.Size;
-            _hp[wreck] = def.Hp * _config.WreckHpShare;
+            _class[wreck] = def;
+            _hp[wreck] = MaxHpOf(wreck);
             _workLeft[wreck] = def.Size == SizeClass.Small ? _config.WreckClearSmall
                 : def.Size == SizeClass.Medium ? _config.WreckClearMedium : _config.WreckClearLarge;
             _heading[wreck] = heading;

@@ -47,6 +47,18 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
+        public void AWreck_KeepsItsShipClass_AndItsStartingHp_WhenHit()
+        {
+            var (_, world) = Setup();
+            var frigate = Frigate();
+            var wreck = WreckAt(world, new Vector3(3000f, 0f, 0f), frigate);
+            world.Wrecks.Damage(wreck, 100f);
+            Assert.That(world.Wrecks.ClassOf(wreck), Is.SameAs(frigate));
+            Assert.That(world.Wrecks.MaxHpOf(wreck), Is.EqualTo(375f));
+            Assert.That(world.Wrecks.HpOf(wreck), Is.EqualTo(275f));
+        }
+
+        [Test]
         public void CiviliansAndTheMothership_LeaveNoWreck()
         {
             var (_, hub) = Hub.HubTestKit.Setup(Hub.HubTestKit.Config(start: 50));
