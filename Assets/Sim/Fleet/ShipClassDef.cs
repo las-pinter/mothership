@@ -10,11 +10,11 @@ namespace Mothership.Sim
         Frigate,
     }
 
-    /// <summary>A player ship class as plain data: size, speed, fuel, cargo and crew.</summary>
+    /// <summary>A player ship class as plain data: size, speed, fuel, cargo, crew and hull HP.</summary>
     public sealed class ShipClassDef
     {
         public ShipClassDef(string id, string name, ShipRole role, SizeClass size, float speed, float fuelSeconds,
-            int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f, int crew = 0, float buildSeconds = 10f)
+            int cargo = 0, int fuelCargoTanks = 0, float pumpSecondsPerTank = 0f, int crew = 0, float buildSeconds = 10f, float hp = 100f)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A ship class needs an id.", nameof(id));
             if (!(speed > 0f)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "Speed must be positive.");
@@ -22,6 +22,8 @@ namespace Mothership.Sim
             if (cargo < 0 || fuelCargoTanks < 0 || pumpSecondsPerTank < 0f) throw new ArgumentException("Cargo and pump numbers must not be negative.");
             if (crew < 0) throw new ArgumentOutOfRangeException(nameof(crew), crew, "Crew must not be negative.");
             if (!(buildSeconds > 0f) || float.IsInfinity(buildSeconds)) throw new ArgumentOutOfRangeException(nameof(buildSeconds), buildSeconds, "Build time must be positive.");
+
+            if (!(hp > 0f) || float.IsInfinity(hp)) throw new ArgumentOutOfRangeException(nameof(hp), hp, "HP must be positive.");
 
             Id = id;
             Name = name ?? id;
@@ -34,6 +36,7 @@ namespace Mothership.Sim
             PumpSecondsPerTank = pumpSecondsPerTank;
             Crew = crew;
             BuildSeconds = buildSeconds;
+            Hp = hp;
         }
 
         public string Id { get; }
@@ -60,5 +63,8 @@ namespace Mothership.Sim
 
         /// <summary>Seconds a factory needs to build one ship of this class.</summary>
         public float BuildSeconds { get; }
+
+        /// <summary>Hull HP: the ship is destroyed when it reaches zero.</summary>
+        public float Hp { get; }
     }
 }

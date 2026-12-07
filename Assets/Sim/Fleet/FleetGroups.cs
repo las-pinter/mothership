@@ -18,7 +18,7 @@ namespace Mothership.Sim
             var largest = SizeClass.Small;
             foreach (var ship in ships)
             {
-                if (_state[ship] == PlayerShipState.Stranded || group.Contains(ship))
+                if (!CanTakeOrders(ship) || group.Contains(ship))
                 {
                     continue;
                 }

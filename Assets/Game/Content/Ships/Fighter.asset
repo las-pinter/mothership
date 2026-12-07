@@ -23,3 +23,4 @@ MonoBehaviour:
   pumpSecondsPerTank: 0
   crew: 1
   buildSeconds: 10
+  hp: 100

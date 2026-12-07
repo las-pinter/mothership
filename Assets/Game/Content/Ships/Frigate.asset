@@ -23,6 +23,7 @@ MonoBehaviour:
   pumpSecondsPerTank: 0
   crew: 10
   buildSeconds: 90
+  hp: 1500
   modelHull: {fileID: 11400000, guid: 89e9202926da46d4b2738d799d4e2461, type: 2}
   modelParts:
   - slot: Gun Nose

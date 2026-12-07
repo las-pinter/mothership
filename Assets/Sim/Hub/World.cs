@@ -30,6 +30,7 @@ namespace Mothership.Sim
             config.Validate();
             _random = new SimRandom(config.Seed ^ 0x9E3779B97F4A7C15UL);
             StepSeconds = config.StepSeconds;
+            MothershipHp = config.MothershipHp;
             MaintenanceBase = config.MaxCivilians;
             PlayerBase = MaintenanceBase + config.MaxMaintenanceShips;
             var ids = PlayerBase + config.MaxPlayerShips;
@@ -71,6 +72,7 @@ namespace Mothership.Sim
 
         public void Step()
         {
+            _destroyed.Clear();
             Hub.BeginStep();
             Fleet.BeginStep(); // queued orders apply now
             SyncTree();

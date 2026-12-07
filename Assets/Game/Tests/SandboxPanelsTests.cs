@@ -183,6 +183,20 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
+        public void HubSettings_PassTheHpNumbersToTheSim()
+        {
+            var settings = ScriptableObject.CreateInstance<HubSettings>();
+            settings.civilianHpSmall = 41f;
+            settings.civilianHpMedium = 81f;
+            settings.civilianHpLarge = 201f;
+            settings.mothershipHp = 12345f;
+            var config = settings.ToSim();
+            Assert.That(new[] { config.CivilianHpSmall, config.CivilianHpMedium, config.CivilianHpLarge, config.MothershipHp },
+                Is.EqualTo(new[] { 41f, 81f, 201f, 12345f }));
+            Object.Destroy(settings);
+        }
+
+        [Test]
         public void HubSettings_PassTheParadeNumbersToTheSim()
         {
             var settings = ScriptableObject.CreateInstance<HubSettings>();

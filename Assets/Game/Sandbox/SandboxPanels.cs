@@ -72,7 +72,7 @@ namespace Mothership.Game.Sandbox
         /// <summary>Why the class cannot be added now, or null when it can.</summary>
         public string AddHint(ShipClassAsset shipClass)
         {
-            if (Fleet.Count >= Fleet.Capacity)
+            if (Fleet.Alive >= Fleet.Capacity)
             {
                 return $"Fleet full ({Fleet.Capacity}).";
             }
@@ -210,7 +210,7 @@ namespace Mothership.Game.Sandbox
                 $"shuttles {hub.CountRole(CivilianRole.Shuttle)}   crew in ships {hub.CrewTaken}   " +
                 $"stranded {hub.CountState(CivilianState.Stranded)}   maintenance {hub.MaintenanceCount}");
             GUILayout.Label(
-                $"Player ships {Fleet.Count}/{Fleet.Capacity}   docked {Fleet.CountState(PlayerShipState.Docked)}   " +
+                $"Player ships {Fleet.Alive}/{Fleet.Capacity}   docked {Fleet.CountState(PlayerShipState.Docked)}   " +
                 $"stranded {Fleet.CountState(PlayerShipState.Stranded)}" +
                 (hub.Bays.Any(SizeClass.Small, utility: true) ? "" : "   No Launch Bay: no rescue, no player ships."));
 

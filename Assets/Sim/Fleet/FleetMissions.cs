@@ -82,7 +82,7 @@ namespace Mothership.Sim
                 }
 
                 var ship = id - _world.PlayerBase;
-                if (_state[ship] == PlayerShipState.Stranded)
+                if (!CanTakeOrders(ship))
                 {
                     continue;
                 }
@@ -101,7 +101,7 @@ namespace Mothership.Sim
             var group = new List<int>();
             foreach (var ship in order.Ships)
             {
-                if (_state[ship] != PlayerShipState.Stranded && !group.Contains(ship))
+                if (CanTakeOrders(ship) && !group.Contains(ship))
                 {
                     group.Add(ship);
                 }

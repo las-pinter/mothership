@@ -39,6 +39,7 @@ namespace Mothership.Sim
             _class = new ShipClassDef[capacity];
             _state = new PlayerShipState[capacity];
             _fuel = new float[capacity];
+            _hp = new float[capacity];
             _route = new FlightPath[capacity];
             _goal = new Vector3[capacity];
             _hasGoal = new bool[capacity];
@@ -90,7 +91,7 @@ namespace Mothership.Sim
         /// <summary>A ship of this class can be added: below the cap, a military/utility bay fits it, and the population
         /// has its crew.</summary>
         public bool CanSpawn(ShipClassDef def) =>
-            def != null && (IsCapital(def) ? Count < Capacity : CanSpawnBuilt(def)) && _world.Hub.Population >= def.Crew;
+            def != null && (IsCapital(def) ? Alive < Capacity : CanSpawnBuilt(def)) && _world.Hub.Population >= def.Crew;
 
         /// <summary>Adds a ship docked inside, taking its crew from the population; it launches at once. Returns its
         /// number, or -1 when it cannot be added.</summary>
@@ -105,7 +106,7 @@ namespace Mothership.Sim
         }
 
         /// <summary>A finished ship (its crew already taken) can join: below the cap, and a military/utility bay fits it.</summary>
-        internal bool CanSpawnBuilt(ShipClassDef def) => Count < Capacity && _world.Bays.Any(def.Size, utility: true);
+        internal bool CanSpawnBuilt(ShipClassDef def) => Alive < Capacity && _world.Bays.Any(def.Size, utility: true);
 
         /// <summary>Adds a finished ship docked inside, crew already taken; it launches at once. -1 when it cannot join.</summary>
         internal int SpawnBuilt(ShipClassDef def)
@@ -115,10 +116,7 @@ namespace Mothership.Sim
                 return -1;
             }
 
-            var ship = Count++;
-            _class[ship] = def;
-            _fuel[ship] = 1f;
-            _fuelCargo[ship] = def.FuelCargoTanks;
+            var ship = NewShip(def);
             _state[ship] = PlayerShipState.Docked;
             RequestLaunch(ship);
             return ship;
@@ -242,7 +240,7 @@ namespace Mothership.Sim
         {
             foreach (var id in releasedOutside)
             {
-                if (id >= _world.PlayerBase && _state[id - _world.PlayerBase] != PlayerShipState.Stranded)
+                if (id >= _world.PlayerBase && CanTakeOrders(id - _world.PlayerBase))
                 {
                     TryDock(id - _world.PlayerBase); // its bay is gone: another one, or hold
                 }
@@ -250,7 +248,7 @@ namespace Mothership.Sim
 
             foreach (var id in releasedInside)
             {
-                if (id >= _world.PlayerBase)
+                if (id >= _world.PlayerBase && _state[id - _world.PlayerBase] != PlayerShipState.Destroyed)
                 {
                     var ship = id - _world.PlayerBase;
                     _state[ship] = PlayerShipState.Docked;
@@ -311,9 +309,9 @@ namespace Mothership.Sim
 
         private void Apply(OrderKind kind, int ship, Vector3 point)
         {
-            if (_state[ship] == PlayerShipState.Stranded)
+            if (!CanTakeOrders(ship))
             {
-                return; // it cannot move until refuelled
+                return;
             }
 
             switch (kind)

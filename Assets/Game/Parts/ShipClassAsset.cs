@@ -31,6 +31,8 @@ namespace Mothership.Game.Parts
         [Min(0)] public int crew;
         [Tooltip("Seconds a factory needs to build one.")]
         [Min(0.1f)] public float buildSeconds = 10f;
+        [Tooltip("Hull HP; the ship is destroyed at zero.")]
+        [Min(1f)] public float hp = 100f;
 
         [Header("Model (optional): drawn instead of a plain marker")]
         public HullAsset modelHull;
@@ -68,6 +70,6 @@ namespace Mothership.Game.Parts
         }
 
         public ShipClassDef ToSim() =>
-            new ShipClassDef(id, displayName, role, size, speed, fuelSeconds, cargo, fuelCargoTanks, pumpSecondsPerTank, crew, buildSeconds);
+            new ShipClassDef(id, displayName, role, size, speed, fuelSeconds, cargo, fuelCargoTanks, pumpSecondsPerTank, crew, buildSeconds, hp);
     }
 }

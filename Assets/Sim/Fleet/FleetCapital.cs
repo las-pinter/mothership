@@ -16,15 +16,12 @@ namespace Mothership.Sim
         /// fleet is full.</summary>
         internal int SpawnOutside(ShipClassDef def, Pose at)
         {
-            if (Count >= Capacity)
+            if (Alive >= Capacity)
             {
                 return -1;
             }
 
-            var ship = Count++;
-            _class[ship] = def;
-            _fuel[ship] = 1f;
-            _fuelCargo[ship] = def.FuelCargoTanks;
+            var ship = NewShip(def);
             Positions[ship] = PreviousPositions[ship] = at.Position;
             _state[ship] = PlayerShipState.Idle;
             JoinParade(ship); // built or added without an order: to the parade

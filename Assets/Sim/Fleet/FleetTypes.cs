@@ -11,6 +11,9 @@ namespace Mothership.Sim
         /// <summary>Inside, in a bay slot, launching.</summary>
         Launching,
 
+        /// <summary>Destroyed; its number is reused by a later ship.</summary>
+        Destroyed,
+
         /// <summary>Outside, holding position.</summary>
         Idle,
 

@@ -1,0 +1,52 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Mothership.Sim
+{
+    /// <summary>The mothership's hull HP and the list of bodies destroyed during the last step.</summary>
+    public sealed partial class World
+    {
+        private readonly List<Destruction> _destroyed = new List<Destruction>();
+
+        /// <summary>The mothership's hull HP; at zero it is destroyed and the game is lost.</summary>
+        public float MothershipHp { get; private set; }
+
+        /// <summary>The mothership is destroyed.</summary>
+        public bool Lost { get; private set; }
+
+        /// <summary>Bodies destroyed since the start of the last step, in the order they died. The list is cleared when
+        /// a step starts, so damage applied between steps is reported only until the next step begins.</summary>
+        public IReadOnlyList<Destruction> Destroyed => _destroyed;
+
+        /// <summary>Damages the mothership. Returns true when this hit destroys it.</summary>
+        public bool DamageMothership(float amount)
+        {
+            RequireDamage(amount);
+            if (Lost)
+            {
+                return false;
+            }
+
+            MothershipHp = Math.Max(0f, MothershipHp - amount);
+            if (MothershipHp > 0f)
+            {
+                return false;
+            }
+
+            Lost = true;
+            ReportDestroyed(new Destruction(BodyKind.Mothership, 0, Vector3.Zero));
+            return true;
+        }
+
+        internal void ReportDestroyed(Destruction destruction) => _destroyed.Add(destruction);
+
+        internal static void RequireDamage(float amount)
+        {
+            if (!(amount >= 0f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Damage must not be negative.");
+            }
+        }
+    }
+}

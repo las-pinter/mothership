@@ -54,6 +54,12 @@ namespace Mothership.Game.Parts
         [Min(1f)] public float frigateParadeSpacing = 120f;
         [Min(1f)] public float utilityParadeSpacing = 60f;
 
+        [Header("Hull HP")]
+        [Min(1f)] public float civilianHpSmall = 40f;
+        [Min(1f)] public float civilianHpMedium = 80f;
+        [Min(1f)] public float civilianHpLarge = 200f;
+        [Min(1f)] public float mothershipHp = 20000f;
+
         public HubConfig ToSim()
         {
             return new HubConfig
@@ -86,6 +92,10 @@ namespace Mothership.Game.Parts
                 FighterParadeSpacing = fighterParadeSpacing,
                 FrigateParadeSpacing = frigateParadeSpacing,
                 UtilityParadeSpacing = utilityParadeSpacing,
+                CivilianHpSmall = civilianHpSmall,
+                CivilianHpMedium = civilianHpMedium,
+                CivilianHpLarge = civilianHpLarge,
+                MothershipHp = mothershipHp,
             };
         }
     }

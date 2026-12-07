@@ -11,13 +11,13 @@ namespace Mothership.Sim
         private int _owedOnLanding;
 
         /// <summary>Civilians not yet taken as crew: the population.</summary>
-        public int Population => Count - _retired - _owedOnLanding;
+        public int Population => Count - _retired - _owedOnLanding - _lost;
 
         /// <summary>Civilians taken as crew so far, including those still flying home.</summary>
         public int CrewTaken => _retired + _owedOnLanding;
 
         /// <summary>Whether a newcomer can join: civilian slots in use (population and crew flying home) are below the cap.</summary>
-        public bool CanAddCivilians => Count - _retired < Capacity;
+        public bool CanAddCivilians => Count - _retired - _lost < Capacity;
 
         /// <summary>Whether a civilian is marked as crew and will retire when it lands.</summary>
         public bool IsCrewOnLanding(int ship) => _crewOnLanding[ship];
@@ -39,7 +39,7 @@ namespace Mothership.Sim
             left = TakeDocked(left, CivilianRole.Shuttle);
             for (var ship = 0; ship < Count && left > 0; ship++)
             {
-                if (_state[ship] == CivilianState.Retired || _crewOnLanding[ship])
+                if (_state[ship] == CivilianState.Retired || _state[ship] == CivilianState.Lost || _crewOnLanding[ship])
                 {
                     continue;
                 }

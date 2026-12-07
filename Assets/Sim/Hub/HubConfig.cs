@@ -71,6 +71,12 @@ namespace Mothership.Sim
         public float FrigateParadeSpacing = 120f;
         public float UtilityParadeSpacing = 60f;
 
+        /// <summary>Hull HP (M6): civilians by size, and the mothership.</summary>
+        public float CivilianHpSmall = 40f;
+        public float CivilianHpMedium = 80f;
+        public float CivilianHpLarge = 200f;
+        public float MothershipHp = 20000f;
+
         /// <summary>Player ships at most, docked and outside.</summary>
         public int MaxPlayerShips = 100;
 
@@ -98,6 +104,7 @@ namespace Mothership.Sim
             Require(MaxPlayerShips >= 0, "MaxPlayerShips must not be negative.");
             Require(ParadeGap >= 0f && ParadeColumns > 0, "The parade gap must not be negative and its blocks need columns.");
             Require(FighterParadeSpacing > 0f && FrigateParadeSpacing > 0f && UtilityParadeSpacing > 0f, "Parade spacings must be positive.");
+            Require(CivilianHpSmall > 0f && CivilianHpMedium > 0f && CivilianHpLarge > 0f && MothershipHp > 0f, "HP must be positive.");
             Require(PointMinRadius > 0f && PointMinRadius <= PointMaxRadius, "Point radii must be ordered.");
         }
 
