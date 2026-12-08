@@ -228,6 +228,18 @@ namespace Mothership.Game.Tests
             Assert.That(_builder.IsBlocked(panel.Area.center), Is.True);
         }
 
+        [UnityTest]
+        public IEnumerator ThePicker_SitsBelowTheEnemiesPanel()
+        {
+            yield return null;
+            yield return null;
+            var panel = _runner.GetComponent<ShowcasePanel>();
+            var enemies = _game.Panels.EnemiesArea;
+            Assert.That(enemies.width, Is.GreaterThan(0f), "command mode shows the Enemies panel");
+            Assert.That(panel.Area.Overlaps(enemies), Is.False);
+            Assert.That(panel.Area.y, Is.GreaterThanOrEqualTo(enemies.yMax));
+        }
+
         [Test]
         public void Validate_ReportsAMissingSlot_AndStepsOutOfOrder()
         {

@@ -5,8 +5,8 @@ namespace Mothership.Game.Showcase
 {
     /// <summary>
     /// Placeholder IMGUI picker for the Showcase scene: a button per scenario (it restarts the scene with that
-    /// scenario), a Restart button and the scenario's time. Sits under the top bar on the right and tells the
-    /// sandbox panels its area, so clicks on it are not world clicks.
+    /// scenario), a Restart button and the scenario's time. Sits on the right under the Enemies panel (under the top
+    /// bar when that panel is hidden) and tells the sandbox panels its area, so clicks on it are not world clicks.
     /// </summary>
     [RequireComponent(typeof(ScenarioRunner))]
     public sealed class ShowcasePanel : MonoBehaviour
@@ -28,11 +28,14 @@ namespace Mothership.Game.Showcase
 
         private void Update()
         {
-            Area = new Rect(Screen.width - Width - 10f, Top, Width, 58f + RowHeight * (_runner.Scenarios.Count + 1));
             _game = _game != null ? _game : FindAnyObjectByType<SandboxGame>();
-            if (_game != null && _game.Panels != null)
+            var panels = _game != null ? _game.Panels : null;
+            var enemies = panels != null ? panels.EnemiesArea : Rect.zero;
+            var top = enemies.height > 0f ? enemies.yMax + 10f : Top; // below the Enemies panel when it shows
+            Area = new Rect(Screen.width - Width - 10f, top, Width, 58f + RowHeight * (_runner.Scenarios.Count + 1));
+            if (panels != null)
             {
-                _game.Panels.ExtraPanel = Area;
+                panels.ExtraPanel = Area;
             }
         }
 

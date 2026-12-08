@@ -21,8 +21,8 @@ MonoBehaviour:
     slot: Side Fore Starboard
   - time: 0
     kind: 6
-    point: {x: 250, y: 0, z: 900}
-    distance: 1600
+    point: {x: 250, y: 0, z: 1150}
+    distance: 900
     pitch: 85
   - time: 1
     kind: 2

@@ -29,8 +29,8 @@ MonoBehaviour:
     slot: Top Fore
   - time: 0
     kind: 6
-    point: {x: 0, y: 0, z: 400}
-    distance: 1500
+    point: {x: 0, y: 0, z: 350}
+    distance: 1000
     yaw: 0
     pitch: 40
   - time: 1

@@ -26,7 +26,7 @@ MonoBehaviour:
   - time: 0
     kind: 6
     point: {x: 0, y: 0, z: 500}
-    distance: 1400
+    distance: 800
     pitch: 85
   - time: 1
     kind: 9

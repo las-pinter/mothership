@@ -164,6 +164,9 @@ namespace Mothership.Game.Sandbox
         /// there are not world clicks.</summary>
         public Rect ExtraPanel { get; set; }
 
+        /// <summary>The Enemies panel's area this frame (zero outside command mode), so other panels can keep clear of it.</summary>
+        public Rect EnemiesArea => _enemiesPanel;
+
         /// <summary>Places the panels for this frame and tells the builder and the command input where they are.
         /// The command panels show only in command mode; the selection panel only with a selection.</summary>
         public void UpdateLayout()

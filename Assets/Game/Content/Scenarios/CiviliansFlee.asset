@@ -17,8 +17,8 @@ MonoBehaviour:
   steps:
   - time: 0
     kind: 6
-    point: {x: 0, y: 0, z: 300}
-    distance: 1800
+    point: {x: 0, y: 0, z: 250}
+    distance: 1300
     pitch: 60
   - time: 1
     kind: 7
