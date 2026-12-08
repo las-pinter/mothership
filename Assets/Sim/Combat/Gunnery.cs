@@ -41,7 +41,8 @@ namespace Mothership.Sim
 
         internal BodyGrid Bodies { get; } = new BodyGrid();
 
-        /// <summary>A new ship took this number: its hardpoints start ready, with no target.</summary>
+        /// <summary>A new ship took this number: its hardpoints are rebuilt at its next step, with no target and each part
+        /// of the way into its first reload (<see cref="FirstReload"/>).</summary>
         internal void Reset(BodyRef body)
         {
             var table = body.Kind == BodyKind.Player ? _player : _enemy;
@@ -110,7 +111,7 @@ namespace Mothership.Sim
                 states = new HardpointState[hardpoints.Count];
                 for (var m = 0; m < states.Length; m++)
                 {
-                    states[m] = new HardpointState();
+                    states[m] = new HardpointState { Cooldown = FirstReload(shooter.Index * states.Length + m, hardpoints[m].Weapon) };
                 }
 
                 table[shooter.Index] = states;
@@ -125,6 +126,14 @@ namespace Mothership.Sim
                 var origin = position + Vector3.Transform(hardpoint.Local.Position, yaw);
                 Fire(shooter, NoPart, hardpoint, origin, forward, states[m], preferred, onlyPreferred);
             }
+        }
+
+        /// <summary>A new ship's hardpoint starts part of the way into its reload, by its number <paramref name="n"/>,
+        /// so the guns of ships that appear together do not all fire (and pick targets) in the same step.</summary>
+        private float FirstReload(int n, WeaponDef weapon)
+        {
+            var period = Math.Max(1, (int)MathF.Round(1f / (weapon.ShotsPerSecond * _dt)));
+            return n % period * _dt;
         }
 
         /// <summary>Fires the hardpoint when it is ready: at the preferred target when it can, else (unless only the preferred

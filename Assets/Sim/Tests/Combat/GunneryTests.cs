@@ -117,6 +117,29 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
+        public void AGroupSpawnedTogether_DoesNotFireInOneVolley()
+        {
+            // Every gun of a new ship starts its reload at its own point, so a group does not fire all in one step
+            // (which made every 16th step slow in a large battle).
+            var (_, world) = Setup();
+            var tough = new ShipClassDef("target", "Target", ShipRole.Fighter, SizeClass.Small, 120f, 1000f, hp: 1e6f);
+            var ship = world.Fleet.Spawn(tough);
+            Run(world, 40f);
+            world.Enemies.Spawn(ArmedFighter(fuelSeconds: 1000f), 20, world.Fleet.Positions[ship] + new Vector3(400f, 0f, 0f));
+            Run(world, 3f); // the enemies turn to face their target
+            var most = 0;
+            for (var step = 0; step < 30; step++)
+            {
+                var before = world.Shots.Count;
+                world.Step();
+                most = Math.Max(most, world.Shots.Count - before);
+            }
+
+            Assert.That(world.Fleet.HpOf(ship), Is.LessThan(1e6f), "the group fires");
+            Assert.That(most, Is.LessThanOrEqualTo(6), "new shots in the busiest step, of 20 guns");
+        }
+
+        [Test]
         public void AFighter_DoesNotFireBesideOrBehind_OrOutOfRange()
         {
             var (_, world) = Setup();

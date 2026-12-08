@@ -78,6 +78,56 @@ namespace Mothership.Sim.Tests.Fleet
             Assert.That(milliseconds, Is.LessThan(5.0));
         }
 
+        [Test]
+        public void ABattle_OfAHundredShipsAside_NextToTwoThousandCivilians_StepsUnderFiveMilliseconds()
+        {
+            // M6: 100 armed player ships (aggressive) against 100 armed enemies near the hull, with 2,000 civilians
+            // around. Both sides are too tough to die in the measured time, so the battle keeps its full size. Besides
+            // the forward gun every ship has a turret on each side, so nearly every ship fires all the time: more shots
+            // than real fighters make.
+            var gun = new WeaponDef(10f, 2f, 600f, 800f);
+            ShipClassDef Armed() => new ShipClassDef("fighter", "Fighter", ShipRole.Fighter, SizeClass.Small, 120f, 1000f,
+                hp: 1e7f, hardpoints: new[]
+                {
+                    Hardpoint.Gun(new Vector3(6f, 0f, 0f), gun),
+                    Hardpoint.Turret(new Pose(Vector3.Zero, Parts.TestShapes.Facing(Vector3.UnitZ)), gun),
+                    Hardpoint.Turret(new Pose(Vector3.Zero, Parts.TestShapes.Facing(-Vector3.UnitZ)), gun),
+                });
+
+            var (_, hub) = Setup(Config(start: 100), (Starboard, DropOff(20)), (Port, Dock(12)), (Top, LaunchBay()), (PortEnd, Depot()));
+            var world = hub.World;
+            hub.AddCivilians(1900);
+            var fighters = Enumerable.Range(0, 100).Select(_ => world.Fleet.Spawn(Armed())).ToArray();
+            world.Fleet.SetStance(fighters, Stance.Aggressive);
+            Run(world, 60f); // warm-up: everyone launched
+            for (var group = 0; group < 4; group++)
+            {
+                var angle = group * System.MathF.PI / 2f;
+                world.Enemies.Spawn(Armed(), 25, new Vector3(1500f * System.MathF.Cos(angle), 0f, 1500f * System.MathF.Sin(angle)));
+            }
+
+            Run(world, 40f); // the two sides close in and engage
+            var shots = 0;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var slowest = 0.0;
+            const int steps = 300;
+            for (var step = 0; step < steps; step++)
+            {
+                var before = watch.Elapsed.TotalMilliseconds;
+                world.Step();
+                slowest = System.Math.Max(slowest, watch.Elapsed.TotalMilliseconds - before);
+                shots += world.Shots.Count;
+            }
+
+            var milliseconds = watch.Elapsed.TotalMilliseconds / steps;
+            TestContext.Out.WriteLine($"WORLD_STEP_MS {milliseconds:F3} (slowest {slowest:F3}) for {hub.Count} civilians, " +
+                $"{world.Fleet.Count} player ships, {world.Enemies.Alive} enemies, {shots / steps} shots in flight on average");
+            Assert.That(world.Enemies.Alive, Is.EqualTo(100));
+            Assert.That(Enumerable.Range(0, 100).Count(world.Fleet.IsVisible), Is.EqualTo(100), "the whole fleet is out");
+            Assert.That(shots / steps, Is.GreaterThan(200), "a heavy battle: many shots in flight");
+            Assert.That(milliseconds, Is.LessThan(5.0));
+        }
+
         private static HullDef WithDrones(HullDef hull, int drones) =>
             new HullDef(hull.Id, hull.Name, hull.Faction, hull.ShipClass, hull.Slots, hull.Boxes, hull.Bays, constructionDrones: drones);
 
