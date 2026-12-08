@@ -28,9 +28,12 @@ namespace Mothership.Sim
 
         /// <summary>
         /// Where a ship in a bay slot is, for drawing: a launching ship moves from the tunnel's end to the door over
-        /// its slot time, a landing ship that reached the door moves on to the end. <paramref name="previous"/> is
-        /// the spot one step earlier. False for any other ship (the sim's own position applies). Read-only: the sim's
-        /// rules and timings do not use it. <paramref name="id"/> is the bay registry id.
+        /// its slot time, a landing ship that reached the door moves on to the end. The ship passes the door at its
+        /// <see cref="DoorSpeed"/> and speeds up or slows down evenly inside, so it never stops at the door.
+        /// <paramref name="previous"/> is the spot one step earlier; for a landing ship that crossed the door in
+        /// this step it lies outside, on the straight glide in. False for any other ship (the sim's own position
+        /// applies). Read-only: the sim's rules and timings do not use it. <paramref name="id"/> is the bay
+        /// registry id.
         /// </summary>
         public bool TryGetTunnel(int id, out Vector3 previous, out Vector3 current)
         {
@@ -44,14 +47,46 @@ namespace Mothership.Sim
             var bay = Bays.BayOf(id);
             var door = Bays.Get(bay).Launch.Position;
             var end = TunnelEnd(bay);
+            var depth = Bays.Get(bay).Def.TunnelDepth;
             var slot = BayRegistry.SlotSeconds(Bays.SizeOf(id));
-            var share = Math.Clamp(1f - Bays.SlotTimeLeft(id) / slot, 0f, 1f);
-            var before = Math.Max(0f, share - StepSeconds / slot);
+            var elapsed = Math.Clamp(slot - Bays.SlotTimeLeft(id), 0f, slot);
+            var before = launching ? Math.Max(0f, elapsed - StepSeconds) : elapsed - StepSeconds;
+
+            // A launch is a landing run backwards: it reaches the door at the speed it flies on with.
+            var startSpeed = launching ? 2f * depth / slot - CruiseSpeed(id) : LandingSpeed(id);
             var from = launching ? end : door;
             var to = launching ? door : end;
-            previous = Vector3.Lerp(from, to, before);
-            current = Vector3.Lerp(from, to, share);
+            previous = Vector3.Lerp(from, to, TunnelDistance(depth, slot, startSpeed, before) / depth);
+            current = Vector3.Lerp(from, to, TunnelDistance(depth, slot, startSpeed, elapsed) / depth);
             return true;
+        }
+
+        private bool IsMaintenance(int id) => id >= MaintenanceBase && id < PlayerBase;
+
+        /// <summary>How fast a landing ship passes its bay door: maintenance ships fly in at their own speed, every
+        /// other ship glides in (<see cref="GlideIntoBay"/> ends at the glide speed).</summary>
+        private float LandingSpeed(int id) => IsMaintenance(id) ? _config.MaintenanceSpeed : _config.GlideSpeed;
+
+        /// <summary>How fast a ship flies once launched: its own cruise speed.</summary>
+        private float CruiseSpeed(int id) =>
+            IsMaintenance(id) ? _config.MaintenanceSpeed
+            : id >= PlayerBase ? Fleet.ClassOf(id - PlayerBase).Speed
+            : Hub.SpeedOf(id);
+
+        /// <summary>Metres covered after <paramref name="t"/> seconds of a tunnel trip <paramref name="depth"/> long
+        /// that takes <paramref name="seconds"/> and starts at <paramref name="startSpeed"/>: even acceleration. The
+        /// start speed is capped so the ship never stops or turns back before the end. Before the start
+        /// (<paramref name="t"/> below 0) the ship is still outside, coming in at the start speed.</summary>
+        private static float TunnelDistance(float depth, float seconds, float startSpeed, float t)
+        {
+            var start = Math.Clamp(startSpeed, 0f, 2f * depth / seconds);
+            if (t < 0f)
+            {
+                return start * t;
+            }
+
+            var acceleration = 2f * (depth - start * seconds) / (seconds * seconds);
+            return start * t + 0.5f * acceleration * t * t;
         }
 
         /// <summary>The berth spot of a berthed ship.</summary>
@@ -74,11 +109,12 @@ namespace Mothership.Sim
         {
             var to = Bays.Get(Bays.BayOf(ship)).Launch.Position;
             var slot = BayRegistry.SlotSeconds(Bays.SizeOf(ship));
-            var speed = Math.Clamp(Vector3.Distance(from, to) / slot, _config.GlideSpeed, Math.Max(maxSpeed, _config.GlideSpeed));
+            var distance = Vector3.Distance(from, to);
+            var speed = Math.Clamp(distance / slot, _config.GlideSpeed, Math.Max(maxSpeed, _config.GlideSpeed));
             var at = MoveTowards(from, to, speed * StepSeconds);
             if (at == to)
             {
-                Bays.ReachDoor(ship); // the slot time starts at the door
+                Bays.ReachDoor(ship, StepSeconds - distance / speed); // the slot time starts at the door
             }
 
             return at;

@@ -61,6 +61,25 @@ namespace Mothership.Game.Tests
 
             var plates = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name == "Tunnel end");
             Assert.That(plates, Is.EqualTo(_builder.Tree.Bays().Count));
+
+            // Inside, the tunnel is dark: four dark liners per bay, and they leave the middle open.
+            yield return null; // removed colliders are gone after the frame
+            var walls = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.name == "Tunnel wall").ToArray();
+            Assert.That(walls.Length, Is.EqualTo(4 * _builder.Tree.Bays().Count));
+            var block = new MaterialPropertyBlock();
+            foreach (var wall in walls)
+            {
+                wall.GetPropertyBlock(block);
+                Assert.That(block.GetColor("_BaseColor").maxColorComponent, Is.LessThan(0.1f), "dark liner");
+                Assert.That(wall.GetComponent<Collider>() == null, Is.True, "clicks reach the hull"); // Unity null: destroyed
+            }
+
+            foreach (var bay in _builder.Tree.Bays())
+            {
+                var middle = PartConverter.ToUnity(bay.Launch.Position)
+                    - PartConverter.ToUnity(bay.Launch.Rotation) * Vector3.forward * (0.5f * bay.Def.TunnelDepth);
+                Assert.That(walls.Any(w => w.bounds.Contains(middle)), Is.False, $"bay {bay.Id}: liners leave the tunnel open");
+            }
         }
 
         [UnityTest]

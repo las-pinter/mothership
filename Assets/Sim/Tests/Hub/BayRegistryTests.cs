@@ -66,6 +66,21 @@ namespace Mothership.Sim.Tests.Hub
             Assert.That(events.Landed.Select(e => e.Ship), Is.EqualTo(new[] { 1 }));
         }
 
+        [Test]
+        public void TheRestOfTheStepAfterTheDoor_CountsAsSlotTime_Once()
+        {
+            var (_, bays) = Setup();
+            var bow = Bow(bays);
+            bays.ReserveLanding(bow, 1, SizeClass.Small);
+            bays.ArriveLanding(1);
+            Run(bays, Dt, atDoor: false);
+            Assert.That(bays.IsLanding(1), Is.True);
+
+            bays.ReachDoor(1, 0.02f);
+            bays.ReachDoor(1, 0.02f); // still at the door in the next step: no more time taken
+            Assert.That(bays.SlotTimeLeft(1), Is.EqualTo(BayRegistry.SlotSeconds(SizeClass.Small) - 0.02f).Within(1e-5f));
+        }
+
         private static int Bow(BayRegistry bays) => bays.Bays.First(b => b.Launch.Position.X > 0f && b.Def.Class == BayClass.Civilian).Id;
 
         [Test]

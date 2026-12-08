@@ -272,12 +272,15 @@ namespace Mothership.Sim
         /// <summary>The size the ship booked its place at a bay with.</summary>
         public SizeClass SizeOf(int ship) => _size[ship];
 
-        /// <summary>A landing ship reached its bay's door: its slot time starts now. Other ships are ignored.</summary>
-        public void ReachDoor(int ship)
+        /// <summary>A landing ship reached its bay's door: its slot time starts now. <paramref name="spareSeconds"/>
+        /// is the part of the step left after the door, which already counts as slot time. Only the first call
+        /// counts; other ships are ignored.</summary>
+        public void ReachDoor(int ship, float spareSeconds = 0f)
         {
-            if (_phase[ship] == Landing)
+            if (_phase[ship] == Landing && !_atDoor[ship])
             {
                 _atDoor[ship] = true;
+                _left[ship] = MathF.Max(0f, _left[ship] - spareSeconds);
             }
         }
 

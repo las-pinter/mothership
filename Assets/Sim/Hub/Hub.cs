@@ -104,6 +104,9 @@ namespace Mothership.Sim
         public SizeClass SizeOf(int ship) => _size[ship];
         public float FuelOf(int ship) => _fuel[ship];
 
+        /// <summary>The civilian's cruise speed in metres per second.</summary>
+        public float SpeedOf(int ship) => _speed[ship];
+
         /// <summary>The dock a shuttle was last served at, or -1.</summary>
         public int LastDockOf(int ship) => _lastDock[ship];
 

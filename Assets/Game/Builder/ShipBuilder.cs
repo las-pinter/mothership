@@ -370,11 +370,14 @@ namespace Mothership.Game.Builder
 
             foreach (var tunnel in tunnels)
             {
-                // A dark plate closes each tunnel at its end, so the opening reads as a hole into the ship.
-                var plate = Spawn(PrimitiveType.Cube, "Tunnel end", partMaterial, TunnelEndColor);
-                Destroy(plate.GetComponent<Collider>());
-                plate.transform.SetPositionAndRotation(tunnel.End + tunnel.Rotation * new Vector3(0f, 0f, 0.5f), tunnel.Rotation);
-                plate.transform.localScale = new Vector3(tunnel.Size.x, tunnel.Size.y, 1f);
+                // Dark liners on the walls and a dark plate at the end, so the opening reads as a hole into the ship;
+                // only the hull face around the door stays lit.
+                var (w, h, d) = (tunnel.Size.x, tunnel.Size.y, tunnel.Depth);
+                TunnelPanel(tunnel, "Tunnel end", TunnelEndColor, new Vector3(0f, 0f, 0.5f - d), new Vector3(w, h, 1f));
+                TunnelPanel(tunnel, "Tunnel wall", TunnelWallColor, new Vector3(0f, LinerInset - 0.5f * h, -0.5f * d), new Vector3(w, LinerInset * 2f, d));
+                TunnelPanel(tunnel, "Tunnel wall", TunnelWallColor, new Vector3(0f, 0.5f * h - LinerInset, -0.5f * d), new Vector3(w, LinerInset * 2f, d));
+                TunnelPanel(tunnel, "Tunnel wall", TunnelWallColor, new Vector3(LinerInset - 0.5f * w, 0f, -0.5f * d), new Vector3(LinerInset * 2f, h, d));
+                TunnelPanel(tunnel, "Tunnel wall", TunnelWallColor, new Vector3(0.5f * w - LinerInset, 0f, -0.5f * d), new Vector3(LinerInset * 2f, h, d));
             }
 
             foreach (var (node, slot) in _buildMode ? _tree.FreeSlots() : System.Array.Empty<(int Node, int Slot)>())
@@ -394,6 +397,19 @@ namespace Mothership.Game.Builder
         }
 
         private static readonly Color TunnelEndColor = new Color(0.03f, 0.03f, 0.05f);
+        private static readonly Color TunnelWallColor = new Color(0.06f, 0.06f, 0.08f);
+
+        /// <summary>How far a tunnel liner reaches in from the carved wall: liners are twice this thick.</summary>
+        private const float LinerInset = 0.05f;
+
+        /// <summary>A dark panel in a tunnel's frame (+Z out of the door), without a collider.</summary>
+        private void TunnelPanel(BayTunnel tunnel, string name, Color color, Vector3 center, Vector3 size)
+        {
+            var panel = Spawn(PrimitiveType.Cube, name, partMaterial, color);
+            Destroy(panel.GetComponent<Collider>());
+            panel.transform.SetPositionAndRotation(tunnel.Door + tunnel.Rotation * center, tunnel.Rotation);
+            panel.transform.localScale = size;
+        }
 
         private GameObject Spawn(PrimitiveType type, string name, Material material, Color color)
         {
