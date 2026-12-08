@@ -108,6 +108,35 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
+        public void EveryBay_IsSquareToItsBoxes_AndItsTunnelEndsInsideThem()
+        {
+            var catalog = LoadCatalog();
+            var hull = PartConverter.ToSim(catalog.Hull);
+            var owners = new[] { (hull.Name, hull.Bays, hull.Boxes) }
+                .Concat(catalog.Parts.Select(PartConverter.ToSim).Select(p => (p.Name, p.Bays, p.Boxes)));
+            foreach (var (name, bays, boxes) in owners)
+            {
+                foreach (var bay in bays)
+                {
+                    var outward = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitZ, bay.Launch.Rotation);
+                    var end = bay.Launch.Position - outward * bay.TunnelDepth;
+                    var holder = boxes.FirstOrDefault(b => Inside(b, end));
+                    Assert.That(holder, Is.Not.Null, $"{name}: the tunnel ends inside its own boxes");
+                    var local = System.Numerics.Vector3.Transform(outward, System.Numerics.Quaternion.Conjugate(holder.Rotation));
+                    var square = new[] { local.X, local.Y, local.Z }.Max(System.Math.Abs);
+                    Assert.That(square, Is.EqualTo(1f).Within(1e-4f), $"{name}: the bay is square to its box");
+                }
+            }
+        }
+
+        private static bool Inside(BoxDef box, System.Numerics.Vector3 point)
+        {
+            var local = System.Numerics.Vector3.Transform(point - box.Center, System.Numerics.Quaternion.Conjugate(box.Rotation));
+            return System.Math.Abs(local.X) < box.HalfExtents.X && System.Math.Abs(local.Y) < box.HalfExtents.Y
+                && System.Math.Abs(local.Z) < box.HalfExtents.Z;
+        }
+
+        [Test]
         public void HullBays_FaceOutOfTheBowAndStern()
         {
             var hull = PartConverter.ToSim(LoadCatalog().Hull);

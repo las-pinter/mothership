@@ -266,6 +266,9 @@ namespace Mothership.Sim
 
         public bool IsLanding(int ship) => _phase[ship] == Landing;
 
+        /// <summary>A landing ship that reached its door (its slot time runs).</summary>
+        public bool IsAtDoor(int ship) => _phase[ship] == Landing && _atDoor[ship];
+
         /// <summary>The size the ship booked its place at a bay with.</summary>
         public SizeClass SizeOf(int ship) => _size[ship];
 

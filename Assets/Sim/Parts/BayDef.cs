@@ -32,6 +32,21 @@ namespace Mothership.Sim
         public Pose Launch { get; }
 
         public static bool Allows(BayClass bayClass, bool utilityShip) => !utilityShip || bayClass == BayClass.MilitaryUtility;
+
+        /// <summary>How far the bay's tunnel reaches in from the door: two lengths of the largest ship its slots take.</summary>
+        public float TunnelDepth
+        {
+            get
+            {
+                var largest = SizeClass.Small;
+                foreach (var size in Slots)
+                {
+                    largest = size > largest ? size : largest;
+                }
+
+                return 2f * Formation.ShipLength(largest);
+            }
+        }
     }
 
     /// <summary>A bay installed in a ship tree. Its id is stable while its part stays attached.</summary>

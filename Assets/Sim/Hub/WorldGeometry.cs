@@ -23,6 +23,37 @@ namespace Mothership.Sim
 
         public Vector3 BayOutward(int bay) => Vector3.Transform(Vector3.UnitZ, Bays.Get(bay).Launch.Rotation);
 
+        /// <summary>The inner end of a bay's tunnel: straight in from the door, <see cref="BayDef.TunnelDepth"/> deep.</summary>
+        public Vector3 TunnelEnd(int bay) => Bays.Get(bay).Launch.Position - BayOutward(bay) * Bays.Get(bay).Def.TunnelDepth;
+
+        /// <summary>
+        /// Where a ship in a bay slot is, for drawing: a launching ship moves from the tunnel's end to the door over
+        /// its slot time, a landing ship that reached the door moves on to the end. <paramref name="previous"/> is
+        /// the spot one step earlier. False for any other ship (the sim's own position applies). Read-only: the sim's
+        /// rules and timings do not use it. <paramref name="id"/> is the bay registry id.
+        /// </summary>
+        public bool TryGetTunnel(int id, out Vector3 previous, out Vector3 current)
+        {
+            previous = current = default;
+            var launching = Bays.IsLaunching(id);
+            if (!launching && !Bays.IsAtDoor(id))
+            {
+                return false;
+            }
+
+            var bay = Bays.BayOf(id);
+            var door = Bays.Get(bay).Launch.Position;
+            var end = TunnelEnd(bay);
+            var slot = BayRegistry.SlotSeconds(Bays.SizeOf(id));
+            var share = Math.Clamp(1f - Bays.SlotTimeLeft(id) / slot, 0f, 1f);
+            var before = Math.Max(0f, share - StepSeconds / slot);
+            var from = launching ? end : door;
+            var to = launching ? door : end;
+            previous = Vector3.Lerp(from, to, before);
+            current = Vector3.Lerp(from, to, share);
+            return true;
+        }
+
         /// <summary>The berth spot of a berthed ship.</summary>
         public Vector3 BerthPosition(int ship) => BerthSpot(Facilities.FacilityOf(ship), Facilities.BerthIndex(ship));
 

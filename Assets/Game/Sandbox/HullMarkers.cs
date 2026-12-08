@@ -60,8 +60,8 @@ namespace Mothership.Game.Sandbox
         private const float DoorSeconds = 0.25f; // a sliding door opens or closes this fast
         private const float FlashSeconds = 0.5f;
         private const float BlinkHz = 4f;
-        private const float BayWidth = 30f;
-        private const float MilitaryBayWidth = 44f;
+        private const float BayWidth = Builder.BayOpening.CivilianWidth;
+        private const float MilitaryBayWidth = Builder.BayOpening.MilitaryWidth;
         private const float DockDoorWidth = 60f;
         private const float RingRadius = 8f;
         private const float PadSize = 16f;

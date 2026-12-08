@@ -42,6 +42,9 @@ namespace Mothership.Sim
 
         private int BayShipId(MaintenanceShip m) => Capacity + m.Slot;
 
+        /// <summary>The bay registry id of a maintenance ship, by its index.</summary>
+        public int MaintenanceBayId(int index) => BayShipId(_maintenance[index]);
+
         private void SyncMaintenance()
         {
             for (var i = _maintenance.Count - 1; i >= 0; i--)

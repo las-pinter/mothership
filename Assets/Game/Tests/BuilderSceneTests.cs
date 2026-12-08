@@ -44,6 +44,26 @@ namespace Mothership.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator EachBay_HasAnOpenTunnel_ClosedByADarkPlate()
+        {
+            yield return null;
+            var hull = Object.FindObjectsByType<PartMarker>(FindObjectsSortMode.None).Where(m => m.Node == ShipTree.HullNode)
+                .Select(m => m.GetComponent<Renderer>().bounds).ToArray();
+            Assert.That(hull.Length, Is.GreaterThan(1), "the hull box is drawn in pieces around its bay tunnels");
+            foreach (var bay in _builder.Tree.Bays())
+            {
+                var door = PartConverter.ToUnity(bay.Launch.Position);
+                var inward = -(PartConverter.ToUnity(bay.Launch.Rotation) * Vector3.forward);
+                var inside = door + inward * (0.5f * bay.Def.TunnelDepth);
+                Assert.That(hull.Any(b => b.Contains(inside)), Is.False, $"bay {bay.Id}: the tunnel is open");
+                Assert.That(hull.Any(b => b.Contains(door + inward * (bay.Def.TunnelDepth + 5f))), Is.True, $"bay {bay.Id}: hull behind the tunnel");
+            }
+
+            var plates = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name == "Tunnel end");
+            Assert.That(plates, Is.EqualTo(_builder.Tree.Bays().Count));
+        }
+
+        [UnityTest]
         public IEnumerator AttachAndDetach_UpdateTheDrawing()
         {
             var hab = Part("hab-module");

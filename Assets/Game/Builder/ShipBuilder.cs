@@ -39,6 +39,7 @@ namespace Mothership.Game.Builder
 
         public ShipTree Tree => _tree;
         public IReadOnlyList<PartAsset> Parts => catalog.Parts;
+        /// <summary>The tree's boxes drawn (a box cut by a bay tunnel still counts once).</summary>
         public int DrawnBoxCount { get; private set; }
         public int SlotMarkerCount { get; private set; }
 
@@ -333,6 +334,7 @@ namespace Mothership.Game.Builder
             _drawnVersion = _tree.Version;
             DrawnBoxCount = 0;
             SlotMarkerCount = 0;
+            var tunnels = BayTunnels.Of(_tree);
 
             foreach (var node in _tree.NodeIds)
             {
@@ -351,12 +353,28 @@ namespace Mothership.Game.Builder
 
                 foreach (var box in _tree.WorldBoxes(node))
                 {
-                    var cube = Spawn(PrimitiveType.Cube, "Box " + node, partMaterial, color);
-                    cube.transform.SetPositionAndRotation(PartConverter.ToUnity(box.Center), PartConverter.ToUnity(box.Rotation));
-                    cube.transform.localScale = PartConverter.ToUnity(box.HalfExtents * 2f);
-                    cube.AddComponent<PartMarker>().Node = node;
+                    var center = PartConverter.ToUnity(box.Center);
+                    var rotation = PartConverter.ToUnity(box.Rotation);
+                    var local = new Bounds(Vector3.zero, PartConverter.ToUnity(box.HalfExtents * 2f));
+                    foreach (var piece in BoxCarver.Carve(local, BayTunnels.In(node, center, rotation, tunnels)))
+                    {
+                        var cube = Spawn(PrimitiveType.Cube, "Box " + node, partMaterial, color);
+                        cube.transform.SetPositionAndRotation(center + rotation * piece.center, rotation);
+                        cube.transform.localScale = piece.size;
+                        cube.AddComponent<PartMarker>().Node = node;
+                    }
+
                     DrawnBoxCount++;
                 }
+            }
+
+            foreach (var tunnel in tunnels)
+            {
+                // A dark plate closes each tunnel at its end, so the opening reads as a hole into the ship.
+                var plate = Spawn(PrimitiveType.Cube, "Tunnel end", partMaterial, TunnelEndColor);
+                Destroy(plate.GetComponent<Collider>());
+                plate.transform.SetPositionAndRotation(tunnel.End + tunnel.Rotation * new Vector3(0f, 0f, 0.5f), tunnel.Rotation);
+                plate.transform.localScale = new Vector3(tunnel.Size.x, tunnel.Size.y, 1f);
             }
 
             foreach (var (node, slot) in _buildMode ? _tree.FreeSlots() : System.Array.Empty<(int Node, int Slot)>())
@@ -374,6 +392,8 @@ namespace Mothership.Game.Builder
                 SlotMarkerCount++;
             }
         }
+
+        private static readonly Color TunnelEndColor = new Color(0.03f, 0.03f, 0.05f);
 
         private GameObject Spawn(PrimitiveType type, string name, Material material, Color color)
         {

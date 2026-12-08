@@ -214,22 +214,33 @@ namespace Mothership.Game.Sandbox
                 list.Clear();
             }
 
+            // Ships in a bay slot are drawn in the bay's tunnel (launching ones too, though the sim keeps them inside).
             for (var ship = 0; ship < _hub.Count; ship++)
             {
-                if (!_hub.IsVisible(ship))
+                if (!_world.TryGetTunnel(ship, out var previous, out var current))
                 {
-                    continue; // docked inside the mothership
+                    if (!_hub.IsVisible(ship))
+                    {
+                        continue; // docked inside the mothership
+                    }
+
+                    previous = _hub.PreviousPositions[ship];
+                    current = _hub.Positions[ship];
                 }
 
                 var color = _hub.StateOf(ship) == CivilianState.Stranded ? StrandedColor
                     : _hub.RoleOf(ship) == CivilianRole.Shuttle ? ShuttleColor
                     : JoblessColor;
-                Add(color, Ship(_hub.PreviousPositions[ship], _hub.Positions[ship], alpha, ShipLength(_hub.SizeOf(ship))));
+                Add(color, Ship(previous, current, alpha, ShipLength(_hub.SizeOf(ship))));
             }
 
             for (var i = 0; i < _hub.MaintenanceCount; i++)
             {
-                if (_hub.MaintenanceVisible(i))
+                if (_world.TryGetTunnel(_hub.MaintenanceBayId(i), out var previous, out var current))
+                {
+                    Add(MaintenanceColor, Ship(previous, current, alpha, 22f));
+                }
+                else if (_hub.MaintenanceVisible(i))
                 {
                     Add(MaintenanceColor, Ship(_hub.MaintenancePreviousPosition(i), _hub.MaintenancePosition(i), alpha, 22f));
                 }
@@ -238,16 +249,23 @@ namespace Mothership.Game.Sandbox
             var fleet = _world.Fleet;
             for (var ship = 0; ship < fleet.Count; ship++)
             {
-                if (!fleet.IsVisible(ship))
+                var inTunnel = _world.TryGetTunnel(fleet.RegistryId(ship), out var previous, out var current);
+                if (!inTunnel)
                 {
-                    continue; // docked inside the mothership
+                    if (!fleet.IsVisible(ship))
+                    {
+                        continue; // docked inside the mothership
+                    }
+
+                    previous = fleet.PreviousPositions[ship];
+                    current = fleet.Positions[ship];
                 }
 
                 var role = fleet.ClassOf(ship).Role;
                 var stranded = fleet.StateOf(ship) == PlayerShipState.Stranded;
                 if (_models.TryGet(fleet.ClassOf(ship).Id, out var model))
                 {
-                    AddModel(ship, model, stranded, alpha);
+                    AddModel(ship, model, stranded, alpha, previous, current);
                     continue;
                 }
 
@@ -255,8 +273,8 @@ namespace Mothership.Game.Sandbox
                     : role == ShipRole.Miner ? PlayerMinerColor
                     : role == ShipRole.Tanker ? TankerColor
                     : FighterColor;
-                Add(color, Ship(fleet.PreviousPositions[ship], fleet.Positions[ship], alpha, ShipLength(fleet.ClassOf(ship).Size),
-                    fleet.HoldsParade(ship) ? ParadeFacing : (Vector3?)null));
+                Add(color, Ship(previous, current, alpha, ShipLength(fleet.ClassOf(ship).Size),
+                    fleet.HoldsParade(ship) && !inTunnel ? ParadeFacing : (Vector3?)null));
             }
 
             var drones = _world.Construction;
@@ -302,11 +320,12 @@ namespace Mothership.Game.Sandbox
 
         /// <summary>A ship with a fixed model, level on the plane, facing its last direction of travel (the bow when
         /// it holds its parade slot).</summary>
-        private void AddModel(int ship, List<(Matrix4x4 Local, Color Color)> model, bool stranded, float alpha)
+        private void AddModel(int ship, List<(Matrix4x4 Local, Color Color)> model, bool stranded, float alpha,
+            System.Numerics.Vector3 previous, System.Numerics.Vector3 current)
         {
             var fleet = _world.Fleet;
-            var from = PartConverter.ToUnity(fleet.PreviousPositions[ship]);
-            var to = PartConverter.ToUnity(fleet.Positions[ship]);
+            var from = PartConverter.ToUnity(previous);
+            var to = PartConverter.ToUnity(current);
             var flat = fleet.HoldsParade(ship) ? ParadeFacing : new Vector3(to.x - from.x, 0f, to.z - from.z);
             if (flat.sqrMagnitude > 1e-6f)
             {
