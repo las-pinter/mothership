@@ -61,7 +61,7 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 - A finished small ship is docked in the mothership and launches through a Launch Bay; a ship with no fitting
   bay or no room in the fleet waits in its factory (Blocked). Built miners act on orders only.
 - **Capital ships:** the frigate (Large) is built at the Frigate Factory's exit and stays outside (it then flies to the parade). It has a fixed
-  part tree from data; its weapons stay inert until M6. It docks, and refuels, at the nearer of a Dock Arm berth or
+  part tree from data; it fires the weapons on its hardpoints (M6). It docks, and refuels, at the nearer of a Dock Arm berth or
   a factory platform (one Large berth on the Frigate Factory, for capital ships only).
 - **Parade** (Las, 2026-12-06): ships without orders gather in Homeworld-like class blocks around the mothership.
   The bow is +x. Fighters stand in rows ahead of the bow, frigates alternate between the two long sides from the
@@ -118,12 +118,45 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 ### Resources and fuel
 - One generic resource, mined from asteroids by player miners, unloaded at drop-off
   parts. In the sandbox it is only counted.
-- Moving and fighting use **fuel**. At zero a ship **stops**. Maintenance ships rescue it automatically when a
-  maintenance dock part is installed, and the player can send a tanker.
+- Moving uses **fuel**; firing does not (M6). At zero a ship **stops** (it can still fire). Maintenance ships rescue
+  it automatically when a maintenance dock part is installed, and the player can send a tanker.
 
-### Combat
-- Enemies are placed on demand with a sandbox tool, are built from the same part system, and use simple AI.
-- Each ship has **one hull HP pool**; it is destroyed at zero.
+### Combat (M6, settled 2026-12-07 and 2026-12-08)
+- **Enemies** are placed on demand: the Enemies panel picks fighter or frigate and a group of 1, 5 or 10, and the
+  next click on the plane places it. They use the player's ship classes on the enemy side, drawn red. At most 100
+  enemies; Clear enemies removes them (and their pods). Enemies burn fuel like player ships and cannot refuel.
+- **Enemy AI:** an armed enemy goes for the nearest player ship outside or the nearest point of the mothership's hull,
+  closes to a standoff distance and fires. Enemies never pick civilians.
+- **HP:** each ship has **one hull HP pool** and is destroyed at zero (fighter 100, miner 150, tanker 200, frigate
+  1,500, mothership 20,000; civilians S 40, M 80, L 200; pods 20; all data). Docked ships repair 2 % of their max HP
+  per second at any dock. At zero the mothership is lost: a "Mothership lost" screen offers Restart.
+- **Weapons fire projectiles** that fly at a set speed, can miss and expire at their range. Fighters have a forward
+  gun that aims up to 5 degrees off the nose, so they turn toward their target. Light Turrets and Heavy Cannons sit on
+  **hardpoints** (frigate, mothership, the Hab Module's two side slots) and cover the half-sphere outward from their
+  slot. Weapon parts are drawn in the hull colour of their ship. Miners and tankers are unarmed.
+- **What shots hit:** the first ship, wreck or hull box in their path, of either side (friendly fire is on). A shot
+  crossing a civilian damages it and flies on. Turrets and cannons hold fire while the hull or an own-side ship is in
+  the line; fighter guns are not checked.
+- **Stances** (Homeworld meanings, default Defensive): Aggressive chases any enemy within 2 km; Defensive fires in
+  range and chases up to 500 m from its point, then returns; Passive never fires except at an Attack target. After a
+  kill the stance picks the next enemy, else the ship resumes its old order. A Move or Parade order beats fighting in
+  every stance, so the player can retreat. Controls: three stance buttons and **V** in the selection panel; right
+  click on an enemy is **Attack** (works in every stance).
+- **Wrecks:** a destroyed ship (not a civilian) leaves a wreck with a quarter of its HP. Wrecks stop shots, break at
+  zero and are obstacles every flying ship steers around (construction drones fly above them). Construction drones
+  clear wrecks within 300 m of the hull after the building sites; Clear wrecks removes all.
+- **Escape pods:** each crew member escapes with a 50 % chance; with anyone out, a pod launches. A player pod flies
+  home (fuel for about 2 km); a dry one waits for the usual rescue. An enemy pod flies away until dry; a tanker
+  collects a dry enemy pod (right click, or idle tankers within 2 km) and its crew show as **Captured crew** in the
+  top bar.
+- **Civilians are decoration in combat:** a destroyed civilian changes nothing (it comes back docked) and launches a
+  pod that lands at a bay. Civilians outside with an enemy within 1.5 km land at the nearest civilian bay and come
+  out again after 10 s with no enemy near.
+- **Readouts:** the selection panel shows one ship's class, HP, speed, fuel, stance and weapons (a group: counts and
+  total HP); hovering a ship shows class and HP; damaged ships show an HP bar; the top bar shows the mothership's HP.
+  Tracers are cyan (player) and orange (enemy); destruction flashes white; wrecks are grey.
+- **Bay tunnels:** bay doors open into dark tunnels two ship lengths deep; ships fly through them when they land and
+  launch.
 
 ## Deferred (decide later)
 | Topic | Note |
@@ -135,6 +168,9 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 | Research | Unlocking parts and classes |
 | Factions | More than one faction |
 | Per-part damage | Knocking out individual parts |
+| Fleet colour | Choosing the fleet's colour (Las, 2026-12-08: a late visual topic) |
+| Salvage | Wrecks as a resource, or drifting out of bay approaches |
+| Civilian hull traffic | Civilians flying random routes near the hull between civilian doors (its own study after M6) |
 | Manual height control | Only if automatic height feels lacking |
 | Art direction | Placeholder visuals until mechanics are fun |
 
@@ -162,3 +198,12 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 | Launch bay | Where small ships launch and land; slots of a size; civilian or military/utility class |
 | Maintenance ship | An autonomous ship that services ships and rescues ships out of fuel |
 | Thin slab | The play space: wide plane with a small height band |
+| Hardpoint | A weapon slot on a hull or part, and the weapon fitted on it (a fighter's built-in gun too) |
+| Weapon | A part that goes on a hardpoint: Light Turret, Heavy Cannon |
+| Enemy | A ship on the enemy side, placed with the Enemies panel; same classes as the player's, drawn red |
+| Stance | How a ship fights on its own: Aggressive, Defensive (default) or Passive |
+| Shot | A projectile in flight; hits the first ship, wreck or hull box in its path |
+| Wreck | What a destroyed ship leaves: an obstacle that stops shots until it breaks or is cleared |
+| Escape pod | A small craft with a destroyed ship's escaped crew; flies home (player) or away (enemy) until it lands or runs dry |
+| Captured crew | Crew of dry enemy pods collected by tankers; a counter in the top bar |
+| Bay tunnel | The dark passage behind a bay door that ships fly through when they land or launch |

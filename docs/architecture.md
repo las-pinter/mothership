@@ -41,7 +41,9 @@ can be changed, but record changes in `decisions.md`.
 ```
 Assets/
   Sim/              Mothership.Sim (asmdef, no engine references): Swarm/, Parts/, Hub/ (World, Hub, registries),
-                    Fleet/ (player ships, formations, missions, the parade) + Sim/Tests (EditMode)
+                    Fleet/ (player ships, formations, missions, the parade, stances and fights),
+                    Combat/ (enemies and their AI, hardpoints and gunnery, shots and hit geometry, wrecks, pods)
+                    + Sim/Tests (EditMode)
   Game/             Mothership.Game (asmdef): presentation, input, UI + Game/Tests (PlayMode)
     Parts/          ScriptableObject types (HullAsset, PartAsset, PartCatalog) and the converter to sim definitions
     Content/        data assets: hulls, parts, the part catalog (data-driven)
@@ -71,7 +73,11 @@ scripts/            build/test helpers (test.sh runs all Unity tests in batchmod
 | Factory | A part with a `FactoryDef` (roles, exit pose); `World.Production` holds one build queue per built factory and takes crew from the hub |
 | Hull markers | Presentation only (`Game/Sandbox/HullMarkers`): read bays, berths, platforms, exits and the drone hatch from the sim each frame and draw them |
 | World | Owns the shared facility and bay registries, asteroids, resources and the step order; holds the hub and the fleet (M4) |
-| Order | Move, dock, launch, patrol, escort, guard, mine, refuel (attack in M6); individual or group; queued and applied at the next step, so it can be given while paused |
+| Order | Move, dock, launch, patrol, escort, guard, mine, refuel, attack, collect a pod (M6); individual or group; queued and applied at the next step, so it can be given while paused |
+| Side and bodies | Player ships (`Fleet`), enemies (`World.Enemies`), civilians, pods and the mothership are bodies (`BodyRef`: kind and number); `Gunnery` sorts the hittable ones into a grid each step (`BodyGrid`) for shots and line checks |
+| Hardpoint and shot | A ship class or weapon part carries hardpoints (pose, weapon, arc); `Gunnery` fires the ready ones, `Shots` moves projectiles and finds the first hit (ship, wreck or hull box, `HitGeometry`) |
+| Wreck and pod | `Wrecks` holds destroyed ships' wrecks (HP, a cell grid for steering, `WreckSteering`); `Pods` holds escape pods (fuel, rescue, capture) |
+| Bay tunnel | Presentation reads `World.TryGetTunnel` to draw ships in a bay slot inside the tunnel; the builder cuts the opening into the drawn hull (`BayTunnels`, `BoxCarver`); the sim's hull stays solid |
 | Autonomous agent | Civilian, maintenance ship or construction drone; picks jobs from installed facilities; shares their queues with fleet ships |
 | Population | Fixed civilian count; grows only when newcomers join (sandbox: Add buttons) |
 
