@@ -81,18 +81,25 @@ namespace Mothership.Sim
     internal sealed class HullShape
     {
         private OrientedBox[] _boxes = Array.Empty<OrientedBox>();
+        private int[] _nodes = Array.Empty<int>();
         private Vector3 _centre;
         private float _radius;
 
         public void Take(ShipTree tree)
         {
             var boxes = new List<OrientedBox>();
+            var nodes = new List<int>();
             foreach (var node in tree.NodeIds)
             {
-                boxes.AddRange(tree.WorldBoxes(node));
+                foreach (var box in tree.WorldBoxes(node))
+                {
+                    boxes.Add(box);
+                    nodes.Add(node);
+                }
             }
 
             _boxes = boxes.ToArray();
+            _nodes = nodes.ToArray();
             var min = new Vector3(float.PositiveInfinity);
             var max = new Vector3(float.NegativeInfinity);
             foreach (var box in _boxes)
@@ -107,8 +114,9 @@ namespace Mothership.Sim
         }
 
         /// <summary>Where the segment first enters a box (0 when it starts inside one), or infinity. With
-        /// <paramref name="skipStartInside"/>, boxes that contain the start are ignored (a turret's own box).</summary>
-        public float FirstHit(Vector3 from, Vector3 to, bool skipStartInside)
+        /// <paramref name="skipStartInside"/>, boxes that contain the start are ignored; the boxes of the part at
+        /// <paramref name="skipNode"/> are always ignored (a turret's own base and barrel); -1 names no part.</summary>
+        public float FirstHit(Vector3 from, Vector3 to, bool skipStartInside, int skipNode = -1)
         {
             if (_boxes.Length == 0)
             {
@@ -122,8 +130,14 @@ namespace Mothership.Sim
             }
 
             var best = float.PositiveInfinity;
-            foreach (var box in _boxes)
+            for (var i = 0; i < _boxes.Length; i++)
             {
+                if (_nodes[i] == skipNode)
+                {
+                    continue;
+                }
+
+                var box = _boxes[i];
                 var inverse = Quaternion.Conjugate(box.Rotation);
                 var a = Vector3.Transform(from - box.Center, inverse);
                 if (skipStartInside && HitGeometry.Inside(a, box.HalfExtents))

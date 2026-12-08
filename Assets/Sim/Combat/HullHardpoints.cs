@@ -38,7 +38,7 @@ namespace Mothership.Sim
 
                 kept[node] = state;
                 var pose = tree.WorldPose(node);
-                _hardpoints.Add(new Entry(pose, Hardpoint.Turret(pose, weapon), state));
+                _hardpoints.Add(new Entry(node, pose, Hardpoint.Turret(pose, weapon), state));
             }
 
             _state.Clear();
@@ -50,12 +50,16 @@ namespace Mothership.Sim
 
         public readonly struct Entry
         {
-            public Entry(Pose pose, Hardpoint hardpoint, TState state)
+            public Entry(int node, Pose pose, Hardpoint hardpoint, TState state)
             {
+                Node = node;
                 Pose = pose;
                 Hardpoint = hardpoint;
                 State = state;
             }
+
+            /// <summary>The weapon part's node in the ship tree.</summary>
+            public int Node { get; }
 
             public Pose Pose { get; }
             public Hardpoint Hardpoint { get; }

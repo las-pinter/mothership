@@ -22,6 +22,9 @@ namespace Mothership.Sim
         /// <summary>Shots leave a turret this far out along its facing (inside its own box).</summary>
         private const float MuzzleOffset = 1f;
 
+        /// <summary>The own-part value for a ship's hardpoint: no hull box is its own.</summary>
+        private const int NoPart = -1;
+
         private readonly World _world;
         private readonly float _dt;
         private readonly HardpointState[][] _player;
@@ -88,7 +91,7 @@ namespace Mothership.Sim
             foreach (var entry in _hull.Hardpoints)
             {
                 var forward = Vector3.Transform(Vector3.UnitZ, entry.Pose.Rotation);
-                Fire(mothership, entry.Hardpoint, entry.Pose.Position + forward * MuzzleOffset, forward, entry.State, BodyRef.None, false);
+                Fire(mothership, entry.Node, entry.Hardpoint, entry.Pose.Position + forward * MuzzleOffset, forward, entry.State, BodyRef.None, false);
             }
         }
 
@@ -120,13 +123,14 @@ namespace Mothership.Sim
                 var rotation = Quaternion.Concatenate(hardpoint.Local.Rotation, yaw);
                 var forward = Vector3.Transform(Vector3.UnitZ, rotation);
                 var origin = position + Vector3.Transform(hardpoint.Local.Position, yaw);
-                Fire(shooter, hardpoint, origin, forward, states[m], preferred, onlyPreferred);
+                Fire(shooter, NoPart, hardpoint, origin, forward, states[m], preferred, onlyPreferred);
             }
         }
 
         /// <summary>Fires the hardpoint when it is ready: at the preferred target when it can, else (unless only the preferred
-        /// one may be shot) at its kept target or the nearest valid one.</summary>
-        private void Fire(BodyRef shooter, Hardpoint hardpoint, Vector3 origin, Vector3 forward, HardpointState state, BodyRef preferred, bool onlyPreferred)
+        /// one may be shot) at its kept target or the nearest valid one. <paramref name="ownPart"/> is the mothership
+        /// weapon part's node, whose boxes never block its own line, or <see cref="NoPart"/> for a ship's hardpoint.</summary>
+        private void Fire(BodyRef shooter, int ownPart, Hardpoint hardpoint, Vector3 origin, Vector3 forward, HardpointState state, BodyRef preferred, bool onlyPreferred)
         {
             state.Cooldown -= _dt;
             if (state.Cooldown > 0f)
@@ -135,7 +139,7 @@ namespace Mothership.Sim
             }
 
             Vector3 aim;
-            if (preferred.Index >= 0 && Valid(shooter, hardpoint, origin, forward, preferred, out aim))
+            if (preferred.Index >= 0 && Valid(shooter, ownPart, hardpoint, origin, forward, preferred, out aim))
             {
                 state.Target = preferred;
             }
@@ -145,9 +149,9 @@ namespace Mothership.Sim
                 state.Cooldown = RetrySeconds;
                 return;
             }
-            else if (!Valid(shooter, hardpoint, origin, forward, state.Target, out aim))
+            else if (!Valid(shooter, ownPart, hardpoint, origin, forward, state.Target, out aim))
             {
-                state.Target = Pick(shooter, hardpoint, origin, forward, out aim);
+                state.Target = Pick(shooter, ownPart, hardpoint, origin, forward, out aim);
                 if (state.Target.Index < 0)
                 {
                     state.Cooldown = RetrySeconds;

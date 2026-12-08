@@ -8,7 +8,7 @@ namespace Mothership.Sim
     public sealed partial class Gunnery
     {
         /// <summary>The nearest valid target, or <see cref="BodyRef.None"/>.</summary>
-        private BodyRef Pick(BodyRef shooter, Hardpoint hardpoint, Vector3 origin, Vector3 forward, out Vector3 aim)
+        private BodyRef Pick(BodyRef shooter, int ownPart, Hardpoint hardpoint, Vector3 origin, Vector3 forward, out Vector3 aim)
         {
             var best = BodyRef.None;
             var bestDistance = float.PositiveInfinity;
@@ -49,7 +49,7 @@ namespace Mothership.Sim
             {
                 var d = Vector3.DistanceSquared(origin, at);
                 if (d > range * range || d >= bestDistance || !InArc(hardpoint, origin, forward, at)
-                    || (hardpoint.ChecksLine && !LineClear(shooter, origin, at, target)))
+                    || (hardpoint.ChecksLine && !LineClear(shooter, ownPart, origin, at, target)))
                 {
                     return;
                 }
@@ -61,7 +61,7 @@ namespace Mothership.Sim
         }
 
         /// <summary>Whether a kept target can still be shot, and where to aim.</summary>
-        private bool Valid(BodyRef shooter, Hardpoint hardpoint, Vector3 origin, Vector3 forward, BodyRef target, out Vector3 aim)
+        private bool Valid(BodyRef shooter, int ownPart, Hardpoint hardpoint, Vector3 origin, Vector3 forward, BodyRef target, out Vector3 aim)
         {
             aim = default;
             if (target.Index < 0)
@@ -76,7 +76,7 @@ namespace Mothership.Sim
 
             var range = hardpoint.Weapon.Range;
             return Vector3.DistanceSquared(origin, aim) <= range * range && InArc(hardpoint, origin, forward, aim)
-                && (!hardpoint.ChecksLine || LineClear(shooter, origin, aim, target));
+                && (!hardpoint.ChecksLine || LineClear(shooter, ownPart, origin, aim, target));
         }
 
         /// <summary>Where to aim at a body (the hull's nearest point for the mothership), when it can still be hit.</summary>
@@ -109,12 +109,13 @@ namespace Mothership.Sim
             return length > 1e-3f && Vector3.Dot(forward, to / length) >= hardpoint.CosHalfAngle;
         }
 
-        /// <summary>No hull box (a player-side turret's own box aside) and no ship or escape pod of the shooter's side
-        /// lies between the muzzle and the target. Civilians do not count: shots pass through them.</summary>
-        private bool LineClear(BodyRef shooter, Vector3 origin, Vector3 at, BodyRef target)
+        /// <summary>No hull box (a turret part's own base and barrel, and any box the muzzle starts in, aside) and no
+        /// ship or escape pod of the shooter's side lies between the muzzle and the target. Civilians do not count:
+        /// shots pass through them.</summary>
+        private bool LineClear(BodyRef shooter, int ownPart, Vector3 origin, Vector3 at, BodyRef target)
         {
             var playerSide = shooter.Kind != BodyKind.Enemy;
-            if (playerSide && _world.Hull.FirstHit(origin, at, skipStartInside: true) <= 1f)
+            if (playerSide && _world.Hull.FirstHit(origin, at, skipStartInside: true, ownPart) <= 1f)
             {
                 return false;
             }

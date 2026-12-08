@@ -153,6 +153,22 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
+        public void AMothershipTurret_FiresStraightAlongItsOwnBarrel()
+        {
+            // the Light Turret's shape: a base on the slot and a barrel out along its facing
+            var barrelled = new PartDef("turret", "Turret", PartKind.Weapon, SizeClass.Small, Array.Empty<SlotDef>(), new[]
+            {
+                new BoxDef(new Vector3(0f, 0f, 5f), new Vector3(10f, 10f, 5f), Quaternion.Identity),
+                new BoxDef(new Vector3(0f, 0f, 25f), new Vector3(2f, 2f, 15f), Quaternion.Identity),
+            }, weapon: LightTurret);
+            var (_, world) = Armed((FrontTurret, barrelled));
+            var ahead = world.Enemies.Spawn(Target(), 1, new Vector3(400f, 0f, 700f))[0];
+            Run(world, 3f);
+            Assert.That(world.Enemies.HpOf(ahead), Is.LessThan(100f));
+            Assert.That(world.MothershipHp, Is.EqualTo(new HubConfig().MothershipHp), "its shots leave through the barrel");
+        }
+
+        [Test]
         public void AMothershipTurret_FiresAtItsRate()
         {
             var (_, world) = Armed((TopHybrid, Turret(HeavyCannon, SizeClass.Large)));
