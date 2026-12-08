@@ -14,7 +14,7 @@ namespace Mothership.Game.Tests
     public class ShowcaseTests
     {
         private const string ScenePath = "Assets/Game/Scenes/Showcase.unity";
-        private const int ScenarioCount = 5;
+        private const int ScenarioCount = 10;
 
         private SandboxGame _game;
         private ShipBuilder _builder;
@@ -41,6 +41,14 @@ namespace Mothership.Game.Tests
             _game = Object.FindAnyObjectByType<SandboxGame>();
             _builder = Object.FindAnyObjectByType<ShipBuilder>();
             _runner = Object.FindAnyObjectByType<ScenarioRunner>();
+        }
+
+        /// <summary>The index of the scenario asset with this name in the scene's list.</summary>
+        private int IndexOf(string assetName)
+        {
+            var index = _runner.Scenarios.ToList().FindIndex(s => s.name == assetName);
+            Assert.That(index, Is.GreaterThanOrEqualTo(0), assetName + " in the scene's scenarios");
+            return index;
         }
 
         /// <summary>Restarts the scene with the given scenario and waits until it has begun.</summary>
@@ -81,6 +89,7 @@ namespace Mothership.Game.Tests
             Assert.That(_runner.Scenarios.Select(s => s.displayName), Is.EqualTo(new[]
             {
                 "Factory release", "Drone construction", "Bay doors and lights", "Hull skirting and lines", "Parade",
+                "Fighter skirmish", "Turret defence", "Wrecks and pods", "Capture", "Civilians flee",
             }));
         }
 
@@ -105,6 +114,65 @@ namespace Mothership.Game.Tests
             {
                 Assert.That(_builder.Tree.SiteCount, Is.EqualTo(scenario.expectedSites), $"{scenario.name}: sites left");
             }
+
+            var world = _game.World;
+            if (scenario.expectedEnemies >= 0)
+            {
+                Assert.That(world.Enemies.Alive, Is.EqualTo(scenario.expectedEnemies), $"{scenario.name}: enemies alive");
+            }
+
+            if (scenario.expectedWrecks >= 0)
+            {
+                Assert.That(world.Wrecks.Alive, Is.EqualTo(scenario.expectedWrecks), $"{scenario.name}: wrecks");
+            }
+
+            if (scenario.expectedCapturedCrew >= 0)
+            {
+                Assert.That(world.Pods.CapturedCrew, Is.EqualTo(scenario.expectedCapturedCrew), $"{scenario.name}: captured crew");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheFighterSkirmish_SetsTheStance_AndAttacksTheNearestEnemy()
+        {
+            yield return Play(IndexOf("FighterSkirmish"));
+            var attack = _runner.Current.steps.Single(s => s.kind == StepKind.Order && s.order == ScenarioOrder.Attack);
+            var fleet = _game.World.Fleet;
+            var steps = Mathf.CeilToInt((attack.time + 0.5f) / _game.World.StepSeconds);
+            for (var step = 0; step < steps; step++)
+            {
+                _game.Advance(1);
+                _runner.ApplyDue();
+            }
+
+            var enemies = _game.World.Enemies;
+            var target = Enumerable.Range(0, enemies.Count).Where(enemies.IsVisible)
+                .OrderBy(e => System.Numerics.Vector3.Distance(enemies.Positions[e], PartConverter.ToSim(attack.point))).First();
+            for (var ship = 0; ship < fleet.Count; ship++)
+            {
+                Assert.That(fleet.StanceOf(ship), Is.EqualTo(Mothership.Sim.Stance.Aggressive), $"fighter {ship}");
+                Assert.That(fleet.EngagedOf(ship), Is.EqualTo(target), $"fighter {ship} attacks the ordered enemy");
+            }
+
+            RunToEnd();
+            Assert.That(_runner.Problems, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator TheTurretDefenceScenario_EndsWithTheMothershipHit()
+        {
+            yield return Play(IndexOf("TurretDefence"));
+            RunToEnd();
+            Assert.That(_game.World.MothershipHp, Is.LessThan(_game.World.MothershipMaxHp));
+            Assert.That(_game.World.Lost, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator TheCiviliansFleeScenario_EndsWithTheCiviliansSheltering()
+        {
+            yield return Play(IndexOf("CiviliansFlee"));
+            RunToEnd();
+            Assert.That(_game.World.Hub.Sheltering, Is.True);
         }
 
         [UnityTest]

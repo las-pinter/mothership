@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68e24bce5be53c0d681f863279a25040, type: 3}
+  m_Name: TurretDefence
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Showcase.ScenarioAsset
+  displayName: Turret defence
+  description: 'Two Light Turrets and a Heavy Cannon in the hull colour; five enemy fighters attack the starboard side. The turrets fire at them and the mothership HP in the top bar drops. Pauses during the attack.'
+  steps:
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: 6c3085da0149cca7ebe2c2bb1f9c1e41, type: 2}
+    slot: Gun Starboard
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: 6c3085da0149cca7ebe2c2bb1f9c1e41, type: 2}
+    slot: Gun Port
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: 6584e1f40f8005e218640de88a53df3d, type: 2}
+    slot: Top Fore
+  - time: 0
+    kind: 6
+    point: {x: 0, y: 0, z: 400}
+    distance: 1500
+    yaw: 0
+    pitch: 40
+  - time: 1
+    kind: 9
+    shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 5
+    point: {x: 0, y: 0, z: 1300}
+  - time: 17
+    kind: 8
+  expectedShips: []
+  expectedSites: -1
+  expectedEnemies: 2
+  expectedWrecks: 1
+  expectedCapturedCrew: -1

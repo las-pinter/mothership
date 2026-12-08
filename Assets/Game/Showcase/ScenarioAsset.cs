@@ -36,6 +36,13 @@ namespace Mothership.Game.Showcase
 
         /// <summary>Pause the game (the game also pauses after the last step).</summary>
         Pause,
+
+        /// <summary>Spawn a group of <see cref="ScenarioStep.count"/> enemy ships of <see cref="ScenarioStep.shipClass"/>
+        /// around <see cref="ScenarioStep.point"/>, as the Enemies panel does.</summary>
+        AddEnemies,
+
+        /// <summary>Give the selection <see cref="ScenarioStep.stance"/>.</summary>
+        Stance,
     }
 
     /// <summary>The orders a scenario can give to the selection.</summary>
@@ -58,6 +65,12 @@ namespace Mothership.Game.Showcase
 
         /// <summary>Circle the mothership.</summary>
         Guard,
+
+        /// <summary>Attack the enemy ship nearest <see cref="ScenarioStep.point"/>.</summary>
+        Attack,
+
+        /// <summary>Collect the dry pod nearest <see cref="ScenarioStep.point"/> (tankers only).</summary>
+        Collect,
     }
 
     /// <summary>One timed step. Only the fields its <see cref="kind"/> names are used.</summary>
@@ -81,6 +94,7 @@ namespace Mothership.Game.Showcase
         public float yaw;
         [Range(-85f, 85f)] public float pitch = 30f;
         [Min(0.1f)] public float speed = 1f;
+        public Stance stance;
     }
 
     /// <summary>A ship count the scenario must reach by its end (checked by the scenario test).</summary>
@@ -110,6 +124,15 @@ namespace Mothership.Game.Showcase
 
         [Tooltip("Construction sites left at the end; -1 skips the check.")]
         public int expectedSites = -1;
+
+        [Tooltip("Enemy ships alive at the end; -1 skips the check.")]
+        public int expectedEnemies = -1;
+
+        [Tooltip("Wrecks left at the end; -1 skips the check.")]
+        public int expectedWrecks = -1;
+
+        [Tooltip("Captured crew at the end; -1 skips the check.")]
+        public int expectedCapturedCrew = -1;
 
         /// <summary>The time of the last step: the scenario is over once the sim passes it.</summary>
         public float Duration
@@ -155,6 +178,7 @@ namespace Mothership.Game.Showcase
                         break;
                     case StepKind.AddShips:
                     case StepKind.QueueBuild:
+                    case StepKind.AddEnemies:
                         if (step.shipClass == null)
                         {
                             problems.Add($"{where}: no ship class");

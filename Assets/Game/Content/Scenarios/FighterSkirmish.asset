@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68e24bce5be53c0d681f863279a25040, type: 3}
+  m_Name: FighterSkirmish
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Showcase.ScenarioAsset
+  displayName: Fighter skirmish
+  description: 'Three fighters launch on the starboard side and take the Aggressive stance; three enemy fighters arrive, the fighters are ordered to attack one of them, and the two groups fight: cyan and orange tracers, white hit flashes, HP bars on damaged ships. Pauses mid-fight; select a fighter for its stats line. Top-down view.'
+  steps:
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: 64821e26cad4c74deb57750c6a3cf27f, type: 2}
+    slot: Side Fore Starboard
+  - time: 0
+    kind: 6
+    point: {x: 250, y: 0, z: 900}
+    distance: 1600
+    pitch: 85
+  - time: 1
+    kind: 2
+    shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 3
+  - time: 6
+    kind: 4
+    shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+  - time: 6
+    kind: 10
+    stance: 1
+  - time: 6
+    kind: 5
+    order: 0
+    point: {x: 250, y: 0, z: 800}
+  - time: 8
+    kind: 9
+    shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 3
+    point: {x: 250, y: 0, z: 1600}
+  - time: 9
+    kind: 5
+    order: 6
+    point: {x: 250, y: 0, z: 1600}
+  - time: 17
+    kind: 8
+  expectedShips:
+  - shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 3
+    outside: 1
+  expectedSites: -1
+  expectedEnemies: 2
+  expectedWrecks: 3
+  expectedCapturedCrew: -1

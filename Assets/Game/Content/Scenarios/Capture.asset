@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68e24bce5be53c0d681f863279a25040, type: 3}
+  m_Name: Capture
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Showcase.ScenarioAsset
+  displayName: Capture
+  description: 'A Light Turret shoots down enemy fighters; their escape pods fly away until they run dry and stop (steady, no blinking). A tanker is ordered to collect a dry pod, takes its crew aboard and then picks up the other one: the captured crew count in the top bar goes up to 2. Runs at 4x speed.'
+  steps:
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: 64821e26cad4c74deb57750c6a3cf27f, type: 2}
+    slot: Side Fore Starboard
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: 6c3085da0149cca7ebe2c2bb1f9c1e41, type: 2}
+    slot: Gun Starboard
+  - time: 0
+    kind: 6
+    point: {x: 0, y: 0, z: 1500}
+    distance: 3000
+    pitch: 85
+  - time: 1
+    kind: 2
+    shipClass: {fileID: 11400000, guid: 6eb5c3c2828846ab86bf1a9697b163ee, type: 2}
+  - time: 1
+    kind: 9
+    shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
+    count: 5
+    point: {x: 0, y: 0, z: 800}
+  - time: 1
+    kind: 7
+    speed: 4
+  - time: 50
+    kind: 4
+    shipClass: {fileID: 11400000, guid: 6eb5c3c2828846ab86bf1a9697b163ee, type: 2}
+  - time: 50
+    kind: 5
+    order: 7
+    point: {x: 0, y: 0, z: 2500}
+  - time: 112
+    kind: 8
+  expectedShips:
+  - shipClass: {fileID: 11400000, guid: 6eb5c3c2828846ab86bf1a9697b163ee, type: 2}
+    count: 1
+    outside: 1
+  expectedSites: -1
+  expectedEnemies: 0
+  expectedWrecks: 4
+  expectedCapturedCrew: 2

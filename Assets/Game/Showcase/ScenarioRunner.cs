@@ -192,6 +192,24 @@ namespace Mothership.Game.Showcase
                 case StepKind.Pause:
                     _game.Clock.SetPaused(true);
                     break;
+                case StepKind.AddEnemies:
+                    var spawned = world.Enemies.Spawn(step.shipClass.ToSim(), step.count, PartConverter.ToSim(step.point)).Length;
+                    if (spawned < step.count)
+                    {
+                        Report($"{_current.name}: only {spawned} of {step.count} enemy {step.shipClass.displayName} ships (enemy cap)");
+                    }
+
+                    break;
+                case StepKind.Stance:
+                    var selected = _game.Commands.Selection.Ships;
+                    if (selected.Count == 0)
+                    {
+                        Report($"{_current.name}: stance at {step.time} s with nothing selected");
+                        break;
+                    }
+
+                    fleet.SetStance(new List<int>(selected), step.stance);
+                    break;
             }
         }
 
@@ -270,7 +288,65 @@ namespace Mothership.Game.Showcase
                 case ScenarioOrder.Guard:
                     fleet.Order(OrderKind.Guard, ships);
                     break;
+                case ScenarioOrder.Attack:
+                    var enemy = NearestEnemy(PartConverter.ToSim(step.point));
+                    if (enemy < 0)
+                    {
+                        Report($"{_current.name}: attack order at {step.time} s with no enemy");
+                        break;
+                    }
+
+                    fleet.Attack(ships, enemy);
+                    break;
+                case ScenarioOrder.Collect:
+                    var pod = NearestDryPod(PartConverter.ToSim(step.point));
+                    if (pod < 0)
+                    {
+                        Report($"{_current.name}: collect order at {step.time} s with no dry pod");
+                        break;
+                    }
+
+                    fleet.Collect(ships, pod);
+                    break;
             }
+        }
+
+        /// <summary>The visible enemy ship nearest the point, or -1.</summary>
+        private int NearestEnemy(System.Numerics.Vector3 point)
+        {
+            var enemies = _game.World.Enemies;
+            var best = -1;
+            var bestDistance = float.MaxValue;
+            for (var ship = 0; ship < enemies.Count; ship++)
+            {
+                var d = System.Numerics.Vector3.Distance(enemies.Positions[ship], point);
+                if (enemies.IsVisible(ship) && d < bestDistance)
+                {
+                    best = ship;
+                    bestDistance = d;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>The dry (stranded) pod nearest the point, or -1.</summary>
+        private int NearestDryPod(System.Numerics.Vector3 point)
+        {
+            var pods = _game.World.Pods;
+            var best = -1;
+            var bestDistance = float.MaxValue;
+            for (var pod = 0; pod < pods.Count; pod++)
+            {
+                var d = System.Numerics.Vector3.Distance(pods.Positions[pod], point);
+                if (pods.StateOf(pod) == PodState.Stranded && d < bestDistance)
+                {
+                    best = pod;
+                    bestDistance = d;
+                }
+            }
+
+            return best;
         }
 
         /// <summary>The player ships of a class (all of them when the class is null), in id order.</summary>
