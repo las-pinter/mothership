@@ -11,8 +11,10 @@ namespace Mothership.Game.Sandbox
         /// drops the rest of its time rather than falling ever further behind.</summary>
         public const int MaxStepsPerFramePerSpeed = 5;
 
-        private static readonly float[] Speeds = { 0.1f, 0.25f, 0.5f, 1f, 2f, 4f };
-        private const int NormalSpeedIndex = 3;
+        /// <summary>A wide range for testing (watch a hit frame by frame, skip a long pod flight); the finished game
+        /// will offer fewer.</summary>
+        private static readonly float[] Speeds = { 0.05f, 0.1f, 0.25f, 0.5f, 1f, 2f, 4f, 8f, 16f, 32f };
+        private const int NormalSpeedIndex = 4;
 
         private readonly float _stepSeconds;
         private int _speedIndex = NormalSpeedIndex;
@@ -25,7 +27,8 @@ namespace Mothership.Game.Sandbox
 
         public bool Paused { get; private set; }
 
-        /// <summary>0.1, 0.25, 0.5, 1, 2 or 4: slow motion below 1x, for watching short events.</summary>
+        /// <summary>0.05x to 32x: slow motion below 1x, for watching short events; fast forward above it. With a
+        /// busy sim the frame cap can hold a high speed back.</summary>
         public float Speed => Speeds[_speedIndex];
 
         /// <summary>How far the picture is between the last two steps, 0..1, for interpolation.</summary>
@@ -36,7 +39,7 @@ namespace Mothership.Game.Sandbox
         /// <summary>Pauses or resumes.</summary>
         public void SetPaused(bool paused) => Paused = paused;
 
-        /// <summary>Sets the nearest available speed (0.1x to 4x).</summary>
+        /// <summary>Sets the nearest available speed (0.05x to 32x).</summary>
         public void SetSpeed(float speed)
         {
             var best = 0;

@@ -109,7 +109,8 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
   **Alt+left click** makes it follow a ship, **Home** brings it back to the mothership.
 - **P**, right clicks, **Enter** set a waypoint patrol (Esc cancels); **F** cycles cluster, line, wedge, wall;
   **L** launches docked ships; **Ctrl+digit** saves a control group, the digit recalls it, a double tap centres it.
-- **Space** pauses (orders still work); **+/-** set 1x, 2x, 4x.
+- **Space** pauses (orders still work); **+/-** step the speed from 0.05x to 32x (a test range; the finished
+  game will offer fewer).
 - Classes: fighter (S, fast), miner (M, cargo), tanker (M, fuel cargo). Below 25 % fuel the marker turns yellow;
   only miners refuel on their own. Idle tankers help stranded player ships within 2 km; maintenance ships rescue
   them too. Player ships avoid each other and pass through civilians. At most 100 player ships.

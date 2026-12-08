@@ -31,7 +31,7 @@ namespace Mothership.Game.Showcase
         /// <summary>Point the camera: <see cref="ScenarioStep.point"/> is the target, then distance, yaw and pitch.</summary>
         Camera,
 
-        /// <summary>Set the game speed to <see cref="ScenarioStep.speed"/> (0.1 to 4).</summary>
+        /// <summary>Set the game speed to <see cref="ScenarioStep.speed"/> (0.05 to 32).</summary>
         Speed,
 
         /// <summary>Pause the game (the game also pauses after the last step).</summary>
@@ -93,7 +93,7 @@ namespace Mothership.Game.Showcase
         [Min(1f)] public float distance = 1000f;
         public float yaw;
         [Range(-85f, 85f)] public float pitch = 30f;
-        [Min(0.1f)] public float speed = 1f;
+        [Min(0.05f)] public float speed = 1f;
         public Stance stance;
     }
 

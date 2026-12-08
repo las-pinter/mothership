@@ -41,29 +41,33 @@ namespace Mothership.Game.Tests
         }
 
         [Test]
-        public void FasterAndSlower_WalkAllSixSpeeds_AndStopAtTheEnds()
+        public void FasterAndSlower_WalkAllTenSpeeds_AndStopAtTheEnds()
         {
             var time = new TimeControl(Step);
             Assert.That(time.Speed, Is.EqualTo(1f), "starts at 1x");
             time.Faster();
             Assert.That(time.Speed, Is.EqualTo(2f));
-            time.Faster();
-            time.Faster();
-            Assert.That(time.Speed, Is.EqualTo(4f), "stops at 4x");
+            for (var i = 0; i < 5; i++)
+            {
+                time.Faster();
+            }
+
+            Assert.That(time.Speed, Is.EqualTo(32f), "stops at 32x");
 
             var seen = new System.Collections.Generic.List<float> { time.Speed };
-            for (var i = 0; i < 7; i++)
+            for (var i = 0; i < 11; i++)
             {
                 time.Slower();
                 seen.Add(time.Speed);
             }
 
-            Assert.That(seen, Is.EqualTo(new[] { 4f, 2f, 1f, 0.5f, 0.25f, 0.1f, 0.1f, 0.1f }), "stops at 0.1x");
+            Assert.That(seen, Is.EqualTo(new[] { 32f, 16f, 8f, 4f, 2f, 1f, 0.5f, 0.25f, 0.1f, 0.05f, 0.05f, 0.05f }), "stops at 0.05x");
         }
 
         [TestCase(0.5f, 0, 60)]
         [TestCase(0.25f, 1, 30)]
         [TestCase(0.1f, 2, 12)]
+        [TestCase(0.05f, 3, 20)]
         public void ASlowerSpeed_RunsThatFractionOfTheSteps(float speed, int extraSlower, int seconds)
         {
             var time = new TimeControl(Step);
@@ -136,9 +140,19 @@ namespace Mothership.Game.Tests
             Assert.That(time.StepsFor(2f), Is.EqualTo(4 * TimeControl.MaxStepsPerFramePerSpeed));
         }
 
+        [Test]
+        public void At32x_ASixtiethOfASecond_RunsAboutSixteenSteps()
+        {
+            var time = new TimeControl(Step);
+            time.SetSpeed(32f);
+            Assert.That(StepsOver(time, 60, 1f / 60f), Is.EqualTo(30 * 32).Within(1), "one real second is 32 sim seconds");
+        }
+
         [TestCase(0.3f, 0.25f)]
-        [TestCase(100f, 4f)]
-        [TestCase(0.05f, 0.1f)]
+        [TestCase(100f, 32f)]
+        [TestCase(10f, 8f)]
+        [TestCase(0.01f, 0.05f)]
+        [TestCase(0.07f, 0.05f)]
         [TestCase(1f, 1f)]
         public void SetSpeed_TakesTheNearestStep(float asked, float expected)
         {
