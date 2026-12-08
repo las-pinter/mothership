@@ -189,8 +189,14 @@ namespace Mothership.Sim
                         break;
 
                     case MaintenanceState.Landing:
-                        var bay = _bays.BayOf(BayShipId(m));
-                        m.Position = World.MoveTowards(m.Position, _bays.Get(bay).Launch.Position, _config.MaintenanceSpeed * _dt);
+                        var landing = BayShipId(m);
+                        var door = _bays.Get(_bays.BayOf(landing)).Launch.Position;
+                        m.Position = World.MoveTowards(m.Position, door, _config.MaintenanceSpeed * _dt);
+                        if (m.Position == door)
+                        {
+                            _bays.ReachDoor(landing); // the slot time starts at the door
+                        }
+
                         break;
                 }
             }

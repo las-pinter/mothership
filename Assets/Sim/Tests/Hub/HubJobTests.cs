@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using NUnit.Framework;
 using static Mothership.Sim.Tests.Hub.HubTestKit;
 using MState = Mothership.Sim.Hub.MaintenanceState;
@@ -220,8 +221,23 @@ namespace Mothership.Sim.Tests.Hub
 
             var rescues = 0;
             var wasStranded = new bool[hub.Capacity];
+            var wasVisible = new bool[3];
+            var landings = 0;
             Run(hub, 600f, h =>
             {
+                for (var m = 0; m < 3; m++)
+                {
+                    var visible = h.MaintenanceVisible(m);
+                    if (wasVisible[m] && !visible)
+                    {
+                        landings++;
+                        var door = h.Bays.Bays.Min(b => Vector3.Distance(b.Launch.Position, h.MaintenancePreviousPosition(m)));
+                        Assert.That(door, Is.LessThan(1f), "a maintenance ship lands at the door");
+                    }
+
+                    wasVisible[m] = visible;
+                }
+
                 for (var ship = 0; ship < h.Count; ship++)
                 {
                     var stranded = h.StateOf(ship) == CivilianState.Stranded;
@@ -236,6 +252,7 @@ namespace Mothership.Sim.Tests.Hub
             });
 
             Assert.That(rescues, Is.GreaterThan(0));
+            Assert.That(landings, Is.GreaterThan(0));
         }
 
         [Test]

@@ -94,6 +94,44 @@ namespace Mothership.Sim.Tests.Fleet
         }
 
         [Test]
+        public void ADockingShip_ReachesTheBayDoor_BeforeItDisappears()
+        {
+            var (_, world) = Setup();
+            var fleet = world.Fleet;
+            var ships = Enumerable.Range(0, 6).Select(i => fleet.Spawn(i < 4 ? Fighter(fuelSeconds: 1000f) : Tanker())).ToArray();
+            Assert.That(ships, Has.None.EqualTo(-1));
+            fleet.Order(OrderKind.Move, ships, new Vector3(1200f, 0f, 0f));
+            Run(world, 120f);
+            fleet.Order(OrderKind.Dock, ships);
+
+            var last = new Vector3[ships.Length];
+            var worst = 0f;
+            for (var step = 0; step < 30 * 240 && fleet.CountState(PlayerShipState.Docked) < ships.Length; step++)
+            {
+                for (var i = 0; i < ships.Length; i++)
+                {
+                    if (fleet.IsVisible(ships[i]))
+                    {
+                        last[i] = fleet.Positions[ships[i]];
+                    }
+                }
+
+                world.Step();
+                for (var i = 0; i < ships.Length; i++)
+                {
+                    if (!fleet.IsVisible(ships[i]) && last[i] != Vector3.Zero)
+                    {
+                        worst = System.Math.Max(worst, world.Bays.Bays.Min(b => Vector3.Distance(b.Launch.Position, last[i])));
+                        last[i] = Vector3.Zero;
+                    }
+                }
+            }
+
+            Assert.That(fleet.CountState(PlayerShipState.Docked), Is.EqualTo(ships.Length));
+            Assert.That(worst, Is.LessThan(1f), "metres from a bay door in the last step it was seen");
+        }
+
+        [Test]
         public void AMove_FliesStraight_WhenTheLineMissesTheShip()
         {
             var (_, world) = Setup();

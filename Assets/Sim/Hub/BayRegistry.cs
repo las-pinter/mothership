@@ -7,7 +7,8 @@ namespace Mothership.Sim
     /// <summary>
     /// Launch bays and the ships passing through them. Inside, ships wait in a launch queue; outside, landing
     /// ships line up on the approach. A slot handles one ship at a time, of its size or smaller, for
-    /// 0.3 s (Small), 0.6 s (Medium) or 3 s (Large), so small ships stream through an open door. Landings take free
+    /// 0.3 s (Small), 0.6 s (Medium) or 3 s (Large), so small ships stream through an open door; a landing ship holds
+    /// its slot while it glides in, and its time starts when it reaches the door (<see cref="ReachDoor"/>). Landings take free
     /// slots before launches; each queue is first come, first served. A bay's door is open while ships are in its
     /// slots, its launch queue or its landing line, and closes <see cref="DoorCloseSeconds"/> after the last one.
     /// Ships are addressed by the caller's ids, 0..capacity-1.
@@ -27,6 +28,7 @@ namespace Mothership.Sim
         private readonly byte[] _phase;
         private readonly SizeClass[] _size;
         private readonly float[] _left;
+        private readonly bool[] _atDoor;
         private int _treeVersion = -1;
 
         public BayRegistry(int capacity)
@@ -35,6 +37,7 @@ namespace Mothership.Sim
             _phase = new byte[capacity];
             _size = new SizeClass[capacity];
             _left = new float[capacity];
+            _atDoor = new bool[capacity];
             for (var i = 0; i < capacity; i++)
             {
                 _at[i] = -1;
@@ -221,6 +224,12 @@ namespace Mothership.Sim
                 for (var i = 0; i < bay.InSlot.Count;)
                 {
                     var ship = bay.InSlot[i];
+                    if (_phase[ship] == Landing && !_atDoor[ship])
+                    {
+                        i++;
+                        continue; // still gliding in: the slot time starts at the door
+                    }
+
                     _left[ship] -= dt;
                     if (_left[ship] > 0f)
                     {
@@ -256,6 +265,18 @@ namespace Mothership.Sim
         public bool IsWaitingToLaunch(int ship) => _phase[ship] == LaunchQueued;
 
         public bool IsLanding(int ship) => _phase[ship] == Landing;
+
+        /// <summary>The size the ship booked its place at a bay with.</summary>
+        public SizeClass SizeOf(int ship) => _size[ship];
+
+        /// <summary>A landing ship reached its bay's door: its slot time starts now. Other ships are ignored.</summary>
+        public void ReachDoor(int ship)
+        {
+            if (_phase[ship] == Landing)
+            {
+                _atDoor[ship] = true;
+            }
+        }
 
         /// <summary>Seconds left in the ship's slot (launching or landing), else 0.</summary>
         public float SlotTimeLeft(int ship) => _phase[ship] == Launching || _phase[ship] == Landing ? _left[ship] : 0f;
@@ -325,6 +346,7 @@ namespace Mothership.Sim
                 bay.SlotOf[ship] = slot;
                 _phase[ship] = phase;
                 _left[ship] = SlotSeconds(_size[ship]);
+                _atDoor[ship] = false;
             }
         }
 

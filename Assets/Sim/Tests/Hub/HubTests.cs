@@ -11,6 +11,36 @@ namespace Mothership.Sim.Tests.Hub
     public class HubTests
     {
         [Test]
+        public void ALandingCivilian_ReachesTheDoor_BeforeItDisappears()
+        {
+            var (_, hub) = Setup(Config(start: 200));
+            var door = new Dictionary<int, Vector3>();
+            var last = new Dictionary<int, Vector3>();
+            var worst = 0f;
+            var landings = 0;
+            Run(hub, 180f, h =>
+            {
+                for (var ship = 0; ship < h.Count; ship++)
+                {
+                    if (h.StateOf(ship) == CivilianState.Landing)
+                    {
+                        door[ship] = h.Bays.Get(h.Bays.BayOf(ship)).Launch.Position;
+                        last[ship] = h.Positions[ship];
+                    }
+                    else if (!h.IsVisible(ship) && door.TryGetValue(ship, out var at))
+                    {
+                        worst = System.Math.Max(worst, Vector3.Distance(last[ship], at));
+                        landings++;
+                        door.Remove(ship);
+                    }
+                }
+            });
+
+            Assert.That(landings, Is.GreaterThan(20));
+            Assert.That(worst, Is.LessThan(1f), "metres from the door in the last step it was seen");
+        }
+
+        [Test]
         public void AtTheStart_EveryoneIsDockedInside()
         {
             var (_, hub) = Setup(Config());

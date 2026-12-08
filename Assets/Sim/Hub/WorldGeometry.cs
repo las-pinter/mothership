@@ -35,14 +35,22 @@ namespace Mothership.Sim
             return facility.Berth.Position + side * offset * _config.BerthSpacing;
         }
 
-        /// <summary>One tick of a landing ship heading into its bay, timed to arrive as its slot time ends, at
-        /// least at the glide speed and at most at <paramref name="maxSpeed"/>.</summary>
+        /// <summary>One tick of a landing ship heading into its bay: as fast as covering the rest in one slot time,
+        /// but at least at the glide speed and at most at <paramref name="maxSpeed"/> (in practice small ships come
+        /// in at their top speed, large ones at the glide speed). At the door it tells the bays, and the slot time
+        /// starts.</summary>
         public Vector3 GlideIntoBay(int ship, Vector3 from, float maxSpeed)
         {
             var to = Bays.Get(Bays.BayOf(ship)).Launch.Position;
-            var left = Math.Max(Bays.SlotTimeLeft(ship), StepSeconds);
-            var speed = Math.Clamp(Vector3.Distance(from, to) / left, _config.GlideSpeed, Math.Max(maxSpeed, _config.GlideSpeed));
-            return MoveTowards(from, to, speed * StepSeconds);
+            var slot = BayRegistry.SlotSeconds(Bays.SizeOf(ship));
+            var speed = Math.Clamp(Vector3.Distance(from, to) / slot, _config.GlideSpeed, Math.Max(maxSpeed, _config.GlideSpeed));
+            var at = MoveTowards(from, to, speed * StepSeconds);
+            if (at == to)
+            {
+                Bays.ReachDoor(ship); // the slot time starts at the door
+            }
+
+            return at;
         }
 
         /// <summary>One tick of a glide along a line or into a berth.</summary>

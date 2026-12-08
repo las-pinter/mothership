@@ -8,6 +8,7 @@ namespace Mothership.Sim.Tests.Hub
     public class BayRegistryTests
     {
         private const float Dt = 1f / 30f;
+        private const int Capacity = 100;
 
         private static (ShipTree Tree, BayRegistry Bays) Setup(bool launchBay = false)
         {
@@ -17,7 +18,7 @@ namespace Mothership.Sim.Tests.Hub
                 tree.Attach(ShipTree.HullNode, 0, ShipTreeBayTests.LaunchBayBlock(), out _);
             }
 
-            var bays = new BayRegistry(100);
+            var bays = new BayRegistry(Capacity);
             bays.Sync(tree, new List<int>(), new List<int>());
             return (tree, bays);
         }
@@ -28,15 +29,41 @@ namespace Mothership.Sim.Tests.Hub
             public readonly List<(int Ship, int Bay)> Landed = new List<(int Ship, int Bay)>();
         }
 
-        private static Events Run(BayRegistry bays, float seconds)
+        /// <summary>Steps the registry; every landing ship is at its door at once unless <paramref name="atDoor"/> is false.</summary>
+        private static Events Run(BayRegistry bays, float seconds, bool atDoor = true)
         {
             var events = new Events();
             for (var i = 0; i < (int)System.Math.Round(seconds / Dt); i++)
             {
+                if (atDoor)
+                {
+                    for (var ship = 0; ship < Capacity; ship++)
+                    {
+                        bays.ReachDoor(ship);
+                    }
+                }
+
                 bays.Step(Dt, events.Launched, events.Landed);
             }
 
             return events;
+        }
+
+        [Test]
+        public void ALandingSlot_StartsItsTime_OnlyAtTheDoor()
+        {
+            var (_, bays) = Setup();
+            var bow = Bow(bays);
+            bays.ReserveLanding(bow, 1, SizeClass.Small);
+            bays.ArriveLanding(1);
+            var events = Run(bays, 2f, atDoor: false);
+            Assert.That(bays.IsLanding(1), Is.True, "still gliding in");
+            Assert.That(events.Landed, Is.Empty);
+            Assert.That(bays.SlotTimeLeft(1), Is.EqualTo(BayRegistry.SlotSeconds(SizeClass.Small)));
+
+            bays.ReachDoor(1);
+            events = Run(bays, BayRegistry.SlotSeconds(SizeClass.Small) + Dt, atDoor: false);
+            Assert.That(events.Landed.Select(e => e.Ship), Is.EqualTo(new[] { 1 }));
         }
 
         private static int Bow(BayRegistry bays) => bays.Bays.First(b => b.Launch.Position.X > 0f && b.Def.Class == BayClass.Civilian).Id;
