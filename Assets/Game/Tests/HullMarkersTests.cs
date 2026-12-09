@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using Mothership.Game.Builder;
+using Mothership.Game.Parts;
 using Mothership.Game.Sandbox;
 using Mothership.Sim;
 using NUnit.Framework;
@@ -69,7 +70,8 @@ namespace Mothership.Game.Tests
             foreach (var facility in World.Facilities.Facilities)
             {
                 var expected = facility.Def.Type == FacilityType.Platform ? 1 : facility.Def.Berths;
-                Assert.That(markers.Count(m => m.Id == facility.Node && m.Kind != MarkerKind.FactoryExit), Is.EqualTo(expected),
+                Assert.That(markers.Count(m => m.Id == facility.Node && m.Kind != MarkerKind.FactoryExit && m.Kind != MarkerKind.CivilianDoor),
+                    Is.EqualTo(expected),
                     facility.Def.Type.ToString());
             }
 
@@ -77,6 +79,25 @@ namespace Mothership.Game.Tests
             Assert.That(markers.Where(m => m.Kind == MarkerKind.FactoryExit).Select(m => m.Id),
                 Is.EquivalentTo(World.Tree.Factories().Select(f => f.Node)));
             Assert.That(markers.Count(m => m.Kind == MarkerKind.DroneHatch), Is.EqualTo(1));
+            yield return null; // and they draw without errors
+        }
+
+        [UnityTest]
+        public IEnumerator EveryCivilianDoor_HasAFrameMarker_AndABuiltHabModuleAddsTwo()
+        {
+            _game.Advance(1);
+            var doors = Refresh().Where(m => m.Kind == MarkerKind.CivilianDoor).ToArray();
+            Assert.That(doors.Select(m => m.Id), Is.EquivalentTo(World.Doors.Select(d => d.Id)));
+            Assert.That(doors.Length, Is.EqualTo(4));
+            foreach (var marker in doors)
+            {
+                var door = World.Doors.Single(d => d.Id == marker.Id);
+                Assert.That(Vector3.Distance(marker.Position, PartConverter.ToUnity(door.Pose.Position)), Is.LessThan(0.01f));
+            }
+
+            Attach("hab-module", "Side Fore Starboard");
+            _game.Advance(1);
+            Assert.That(Refresh().Count(m => m.Kind == MarkerKind.CivilianDoor), Is.EqualTo(6));
             yield return null; // and they draw without errors
         }
 

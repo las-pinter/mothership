@@ -59,13 +59,24 @@ namespace Mothership.Game.Tests
                 Assert.That(hull.Any(b => b.Contains(door + inward * (bay.Def.TunnelDepth + 5f))), Is.True, $"bay {bay.Id}: hull behind the tunnel");
             }
 
-            var plates = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name == "Tunnel end");
-            Assert.That(plates, Is.EqualTo(_builder.Tree.Bays().Count));
+            foreach (var door in _builder.Tree.Doors())
+            {
+                var opening = PartConverter.ToUnity(door.Pose.Position);
+                var inward = -PartConverter.ToUnity(door.Outward);
+                Assert.That(hull.Any(b => b.Contains(opening + inward * (0.5f * DoorDef.Depth))), Is.False, $"door {door.Id}: the tunnel is open");
+                Assert.That(hull.Any(b => b.Contains(opening + inward * (DoorDef.Depth + 5f))), Is.True, $"door {door.Id}: hull behind it");
+            }
 
-            // Inside, the tunnel is dark: four dark liners per bay, and they leave the middle open.
+            // Civilian doors (M6b) get the same dark tunnel as the bays.
+            var openings = _builder.Tree.Bays().Count + _builder.Tree.Doors().Count;
+            Assert.That(_builder.Tree.Doors().Count, Is.EqualTo(4));
+            var plates = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name == "Tunnel end");
+            Assert.That(plates, Is.EqualTo(openings));
+
+            // Inside, the tunnel is dark: four dark liners per opening, and they leave the middle open.
             yield return null; // removed colliders are gone after the frame
             var walls = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.name == "Tunnel wall").ToArray();
-            Assert.That(walls.Length, Is.EqualTo(4 * _builder.Tree.Bays().Count));
+            Assert.That(walls.Length, Is.EqualTo(4 * openings));
             var block = new MaterialPropertyBlock();
             foreach (var wall in walls)
             {

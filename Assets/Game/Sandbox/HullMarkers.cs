@@ -18,6 +18,9 @@ namespace Mothership.Game.Sandbox
         Platform,
         FactoryExit,
         DroneHatch,
+
+        /// <summary>A civilian door (M6b): a thin frame with small rim lights; it has no door leaves.</summary>
+        CivilianDoor,
     }
 
     /// <summary>One place where ships dock, land, launch or leave the hull, and its state this frame.</summary>
@@ -73,6 +76,9 @@ namespace Mothership.Game.Sandbox
         private const float Light = 3f;
 
         private static readonly Color CivilianBayColor = new Color(0.55f, 0.65f, 0.8f);
+        private static readonly Color CivilianDoorColor = new Color(0.4f, 0.45f, 0.55f);
+        private static readonly Color DoorLightColor = new Color(1f, 0.85f, 0.55f);
+        private const float DoorLight = 1.5f;
         private static readonly Color MilitaryBayColor = new Color(0.85f, 0.35f, 0.3f);
         private static readonly Color DoorColor = new Color(0.3f, 0.32f, 0.36f);
         private static readonly Color DockColor = new Color(0.3f, 0.85f, 1f);
@@ -113,6 +119,15 @@ namespace Mothership.Game.Sandbox
                     Kind = kind, Id = bay.Id, Position = ToUnity(bay.Launch.Position), Rotation = PartConverter.ToUnity(bay.Launch.Rotation),
                     DoorOpen = world.Bays.IsDoorOpen(bay.Id), Lit = inUse < bay.Def.Slots.Count, Active = inUse > 0,
                 }, seconds);
+            }
+
+            foreach (var door in world.Doors)
+            {
+                _markers.Add(new HullMarker
+                {
+                    Kind = MarkerKind.CivilianDoor, Id = door.Id, Position = ToUnity(door.Pose.Position),
+                    Rotation = PartConverter.ToUnity(door.Pose.Rotation), Size = new Vector2(DoorDef.Width, DoorDef.Height),
+                });
             }
 
             _platforms.Clear();
@@ -174,6 +189,19 @@ namespace Mothership.Game.Sandbox
                         Cube(add, root, new Vector3(-width * 0.5f - Light, width * 0.5f, 0f), Vector3.one * Light,
                             m.Active && blinkOn ? LightBusy : LightOff);
                         break;
+                    case MarkerKind.CivilianDoor:
+                        // A thin frame and four small warm lights at the corners; no leaves, the door stays open.
+                        Frame(add, root, m.Size.x, m.Size.y, CivilianDoorColor);
+                        for (var x = -1; x <= 1; x += 2)
+                        {
+                            for (var y = -1; y <= 1; y += 2)
+                            {
+                                Cube(add, root, new Vector3(x * 0.5f * m.Size.x, y * 0.5f * m.Size.y, Bar), Vector3.one * DoorLight, DoorLightColor);
+                            }
+                        }
+
+                        break;
+
                     case MarkerKind.DockBerth:
                         Ring(add, root, m.Lit ? LightOn : DockColor);
                         if (m.Index == 0)

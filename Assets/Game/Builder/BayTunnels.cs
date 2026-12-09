@@ -30,7 +30,7 @@ namespace Mothership.Game.Builder
 
     public static class BayTunnels
     {
-        /// <summary>Every bay's tunnel in the tree.</summary>
+        /// <summary>Every bay's tunnel in the tree, and every civilian door's shallower one (M6b).</summary>
         public static List<BayTunnel> Of(ShipTree tree)
         {
             var tunnels = new List<BayTunnel>();
@@ -38,6 +38,12 @@ namespace Mothership.Game.Builder
             {
                 tunnels.Add(new BayTunnel(bay.Node, PartConverter.ToUnity(bay.Launch.Position), PartConverter.ToUnity(bay.Launch.Rotation),
                     BayOpening.Size(bay.Def.Class), bay.Def.TunnelDepth));
+            }
+
+            foreach (var door in tree.Doors())
+            {
+                tunnels.Add(new BayTunnel(door.Node, PartConverter.ToUnity(door.Pose.Position), PartConverter.ToUnity(door.Pose.Rotation),
+                    new Vector2(DoorDef.Width, DoorDef.Height), DoorDef.Depth));
             }
 
             return tunnels;
