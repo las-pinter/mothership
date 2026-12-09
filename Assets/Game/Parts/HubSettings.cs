@@ -46,6 +46,12 @@ namespace Mothership.Game.Parts
         [Min(0.01f)] public float droneWorkRate = 1f;
         [Min(1)] public int maxDronesPerSite = 3;
 
+        [Header("Civilian lanes")]
+        [Tooltip("The inner civilian lane stays this far from the hull's outline, in metres.")]
+        [Min(1f)] public float laneDistance = 40f;
+        [Tooltip("The lane the other way runs this far further out, in metres.")]
+        [Min(1f)] public float laneSpacing = 20f;
+
         [Header("Parade")]
         [Tooltip("The parade's blocks start this far outside the hull outline (with the skirt margin), in metres.")]
         [Min(0f)] public float paradeGap = 150f;
@@ -110,6 +116,8 @@ namespace Mothership.Game.Parts
                 RefuelThreshold = refuelThreshold,
                 ClearanceMargin = clearanceMargin,
                 SkirtMargin = skirtMargin,
+                LaneDistance = laneDistance,
+                LaneSpacing = laneSpacing,
                 MaintenanceSpeed = maintenanceSpeed,
                 DroneSpeed = droneSpeed,
                 DroneWorkRate = droneWorkRate,

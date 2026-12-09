@@ -27,4 +27,6 @@ MonoBehaviour:
   refuelThreshold: 0.3
   clearanceMargin: 100
   skirtMargin: 40
+  laneDistance: 40
+  laneSpacing: 20
   maintenanceSpeed: 90

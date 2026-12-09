@@ -48,6 +48,11 @@ namespace Mothership.Sim
         /// <summary>How far outside the mothership's boxes player ships skirt it, in metres.</summary>
         public float SkirtMargin = 40f;
 
+        /// <summary>Civilian lanes (M6b): the inner lane stays this far from the hull's outline, and the lane the
+        /// other way runs this far further out.</summary>
+        public float LaneDistance = 40f;
+        public float LaneSpacing = 20f;
+
         /// <summary>Waiting lines start this far in front of a berth or bay and space ships this far apart.</summary>
         public float ApproachDistance = 80f;
         public float LineSpacing = 40f;
@@ -135,6 +140,7 @@ namespace Mothership.Sim
         {
             Require(TickRate > 0, "TickRate must be positive.");
             Require(SkirtMargin >= 0f, "SkirtMargin must not be negative.");
+            Require(LaneDistance > 0f && LaneSpacing > 0f, "LaneDistance and LaneSpacing must be positive.");
             Require(StartCivilians >= 0 && StartCivilians <= MaxCivilians, "StartCivilians must be within 0..MaxCivilians.");
             Require(MinSpeed > 0f && MinSpeed <= MaxSpeed, "Speeds must be positive, with MinSpeed <= MaxSpeed.");
             Require(SmallShare >= 0f && MediumShare >= 0f && SmallShare + MediumShare <= 1f, "Size shares must lie in 0..1.");

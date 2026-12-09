@@ -82,6 +82,12 @@ namespace Mothership.Sim
         /// <summary>The civilian doors (M6b) of the hull and its built parts.</summary>
         public IReadOnlyList<InstalledDoor> Doors { get; private set; } = System.Array.Empty<InstalledDoor>();
 
+        /// <summary>The civilian lane net (M6b) of the finished hull and parts.</summary>
+        public LaneNet Lanes { get; private set; }
+
+        /// <summary>Counts the times the lane net changed; flying civilians re-plan when it moves on.</summary>
+        public int LanesVersion { get; private set; }
+
         /// <summary>First registry id of the maintenance ships; civilians use 0 up to here.</summary>
         public int MaintenanceBase { get; }
 
@@ -168,6 +174,12 @@ namespace Mothership.Sim
             Clearance = Tree.Extent() + _config.ClearanceMargin;
             Footprint = Mothership.Sim.Footprint.Of(Tree, _config.SkirtMargin);
             Doors = Tree.Doors();
+            var lanes = LaneNet.Build(Tree, _config.LaneDistance, _config.LaneSpacing);
+            if (!lanes.SameAs(Lanes))
+            {
+                Lanes = lanes; // a placed construction site leaves the net as it is
+                LanesVersion++;
+            }
             Hull.Take(Tree);
             Gunnery?.HullChanged();
             Wrecks?.HullChanged();
