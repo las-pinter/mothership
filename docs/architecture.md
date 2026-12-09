@@ -78,6 +78,8 @@ scripts/            build/test helpers (test.sh runs all Unity tests in batchmod
 | Hardpoint and shot | A ship class or weapon part carries hardpoints (pose, weapon, arc); `Gunnery` fires the ready ones, `Shots` moves projectiles and finds the first hit (ship, wreck or hull box, `HitGeometry`) |
 | Wreck and pod | `Wrecks` holds destroyed ships' wrecks (HP, a cell grid for steering, `WreckSteering`); `Pods` holds escape pods (fuel, rescue, capture) |
 | Bay tunnel | Presentation reads `World.TryGetTunnel` to draw ships in a bay slot inside the tunnel; the builder cuts the opening into the drawn hull (`BayTunnels`, `BoxCarver`); the sim's hull stays solid |
+| Civilian door | Part data (`DoorDef`, a pose); `ShipTree.Doors()` lists the doors of built parts, `World.Doors` holds them; the builder cuts them like bays and `HullMarkers` draws their rim lights |
+| Lane net | `LaneNet.Build` makes the two-way lanes from the built boxes' outline (`World.Lanes`, rebuilt when the built-part set changes, `LanesVersion`); a civilian's trip is a `LaneFlight` (waypoints, progress); `LaneGaps` holds each ship behind the one ahead in its lane |
 | Autonomous agent | Civilian, maintenance ship or construction drone; picks jobs from installed facilities; shares their queues with fleet ships |
 | Population | Fixed civilian count; grows only when newcomers join (sandbox: Add buttons) |
 

@@ -91,10 +91,29 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 - Two bay classes only: **civilian bays** are part of ship and module hulls; **military/utility bays** are built
   as Launch Bay parts. Civilians may use both; military and utility ships (miners, maintenance ships) only the
   latter.
-- Civilians take the **shuttle** job (dock to dock) while docks have room. The rest rest docked and **visit** from
-  bay to bay; nobody flies aimlessly. Job ships burn fuel and refuel at refuel points or by docking.
+- Civilians take the **shuttle** job (dock to dock) while docks have room. The rest rest docked and go on
+  **outings**; nobody flies aimlessly. Job ships burn fuel and refuel at refuel points or by docking.
+- Civilians are **half the length** of fleet ships of their size: S 6 m, M 10 m, L 16 m for the model and the hit
+  radius (M6b). Bay slots, slot times and tunnels keep the fleet sizes.
 - There are **no civilian miners** (M5): miners are built in a factory and mine on the player's orders.
   Civilians become the crew of built ships.
+
+### Hull traffic (M6b, settled 2026-12-09)
+- **Civilian doors** are small openings (about 20 x 10 m, a shallow dark tunnel, warm rim lights) in the hull and
+  module boxes: the base hull has 4, a Hab Module 2, a Dock Arm 1 (part data). A door is a **pass-through gate**:
+  ships fly in, stay hidden for a random 5 to 20 s, and come out of a random door (possibly the same one). Any number
+  of ships fit in a door. Ships still launch and land only at bays.
+- **Lane net:** every civilian flight follows a net of lanes 40 m off the built hull boxes, along the hull's outline
+  at top, middle and bottom height, with vertical lanes at the corners. Each edge has **two lanes, one each way, 20 m
+  apart; ships keep right.** A ship joins at the nearest lane point, takes a random path through the net, and leaves
+  at the point nearest its bay, door or dock.
+- **Outings:** a jobless civilian launches, passes 1 to 3 doors, then lands at a random usable bay. Shuttles fly the
+  lanes to their dock without door stops. All sizes use doors.
+- **Lane gap:** a ship keeps 3 of its own lengths behind the ship ahead in its lane and slows to its speed; no
+  overtaking. Ships pass through each other where lanes cross.
+- The net is **rebuilt** when a part is finished or removed (sites do not count); ships in flight re-plan from where
+  they are.
+- **Fleeing:** ships outside land at the nearest bay as in M6; a ship inside a door stays hidden until the all-clear.
 
 ### Player ships
 - Classes in the sandbox: **fighter**, **miner**, **tanker**, one **frigate/gunship**.
@@ -174,7 +193,6 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 | Per-part damage | Knocking out individual parts |
 | Fleet colour | Choosing the fleet's colour (Las, 2026-12-08: a late visual topic) |
 | Salvage | Wrecks as a resource, or drifting out of bay approaches |
-| Civilian hull traffic | Civilians flying random routes near the hull between civilian doors (its own study after M6) |
 | Manual height control | Only if automatic height feels lacking |
 | Art direction | Placeholder visuals until mechanics are fun |
 
@@ -211,3 +229,6 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 | Escape pod | A small craft with a destroyed ship's escaped crew; flies home (player) or away (enemy) until it lands or runs dry |
 | Captured crew | Crew of dry enemy pods collected by tankers; a counter in the top bar |
 | Bay tunnel | The dark passage behind a bay door that ships fly through when they land or launch |
+| Civilian door | A small pass-through opening in a hull or module box; civilians fly in, stop hidden 5-20 s, come out of any door |
+| Lane net | The two-way lanes 40 m off the hull at three heights that every civilian flight follows |
+| Outing | A jobless civilian's trip: launch, 1-3 door stops, land at a bay |
