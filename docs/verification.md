@@ -17,6 +17,10 @@ a hang (`TEST_TIMEOUT`, default 600 s) or a run with zero tests. Results and log
 It uses the Editor version in `ProjectSettings/ProjectVersion.txt` from the Hub folder, or `UNITY_EDITOR`.
 Batchmode on Linux can be flaky; if a run hangs, kill it, record the symptom and retry once before reporting.
 
+**Commit gate:** `.githooks/pre-commit` runs `scripts/test.sh` before a commit that touches `Assets/`, `Packages/`,
+`ProjectSettings/` or `scripts/`, and stops the commit if a test fails. Commits of docs only skip it. Enable it once
+per clone with `git config core.hooksPath .githooks`. It tests the working tree, so stage or stash the rest first.
+
 Test assembly rules:
 - EditMode test assemblies set `"includePlatforms": ["Editor"]`; otherwise Unity treats them as PlayMode and EditMode finds 0 tests.
 - PlayMode test assemblies keep `"includePlatforms": []`.

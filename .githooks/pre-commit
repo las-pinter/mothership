@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Pre-commit gate: run every Unity test (scripts/test.sh) when the commit touches the Unity project.
+# A commit that only changes docs or other files outside the project skips the run.
+# Enable once per clone: git config core.hooksPath .githooks
+# The tests run on the working tree, so stage everything you changed, or stash the rest first.
+set -uo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+
+if ! git diff --cached --name-only | grep -qE '^(Assets|Packages|ProjectSettings|scripts)/'; then
+  exit 0
+fi
+
+echo "pre-commit: the commit touches the Unity project; running scripts/test.sh"
+if ! "$ROOT/scripts/test.sh"; then
+  echo "pre-commit: tests failed; commit stopped" >&2
+  exit 1
+fi
