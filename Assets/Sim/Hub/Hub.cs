@@ -33,7 +33,7 @@ namespace Mothership.Sim
         private readonly float[] _speed;
         private readonly float[] _fuel;
         private readonly float[] _timer;
-        private readonly Route[] _route;
+        private readonly LaneFlight[] _flight;
         private readonly Vector3[] _steer;
         private readonly byte[] _targetKind;
         private readonly int[] _lastDock;
@@ -42,6 +42,7 @@ namespace Mothership.Sim
 
         private bool _needsRebalance = true;
         private bool _maintenanceOutOfDate;
+        private int _lanesVersion;
 
         internal Hub(World world, HubConfig config)
         {
@@ -60,7 +61,12 @@ namespace Mothership.Sim
             _fuel = new float[capacity];
             _hp = new float[capacity];
             _timer = new float[capacity];
-            _route = new Route[capacity];
+            _flight = new LaneFlight[capacity];
+            for (var i = 0; i < capacity; i++)
+            {
+                _flight[i] = new LaneFlight();
+            }
+
             _steer = new Vector3[capacity];
             _targetKind = new byte[capacity];
             _lastDock = new int[capacity];
@@ -190,7 +196,27 @@ namespace Mothership.Sim
         {
             _maintenanceOutOfDate = true;
             _needsRebalance = true;
+            if (_world.LanesVersion != _lanesVersion)
+            {
+                _lanesVersion = _world.LanesVersion;
+                Replan();
+            }
         }
+
+        /// <summary>The lane net changed: every civilian on its way flies on from where it is to the same goal.</summary>
+        private void Replan()
+        {
+            for (var ship = 0; ship < Count; ship++)
+            {
+                if (_state[ship] == CivilianState.Flying && !_flight[ship].Done)
+                {
+                    Fly(ship, _flight[ship].Destination);
+                }
+            }
+        }
+
+        /// <summary>The planned flight of a civilian, for drawing and tests.</summary>
+        public LaneFlight FlightOf(int ship) => _flight[ship];
 
         internal void AfterSync(List<int> releasedFacility, List<int> releasedOutside, List<int> releasedInside)
         {

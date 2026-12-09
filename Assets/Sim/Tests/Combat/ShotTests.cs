@@ -84,8 +84,9 @@ namespace Mothership.Sim.Tests.Combat
             var ship = Enumerable.Range(0, hub.Count).First(s => hub.IsVisible(s) && hub.StateOf(s) == CivilianState.Flying);
             var at = hub.Positions[ship];
             var hp = hub.HpOf(ship);
-            var behind = world.Enemies.Spawn(Fleet.FleetTests.Fighter(), 1, at - new Vector3(0f, 0f, 150f))[0];
-            world.Shots.Fire(new BodyRef(BodyKind.Player, 0), at + new Vector3(0f, 0f, 30f), -Vector3.UnitZ, new WeaponDef(5f, 1f, 600f, 2000f));
+            var outward = Vector3.Normalize(new Vector3(at.X, 0f, at.Z)); // civilians fly near the hull: shoot away from it
+            var behind = world.Enemies.Spawn(Fleet.FleetTests.Fighter(), 1, at + outward * 150f)[0];
+            world.Shots.Fire(new BodyRef(BodyKind.Player, 0), at - outward * 30f, outward, new WeaponDef(5f, 1f, 600f, 2000f));
             for (var i = 0; i < 4; i++)
             {
                 world.Step();

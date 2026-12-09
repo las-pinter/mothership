@@ -91,8 +91,8 @@ namespace Mothership.Sim
             var bay = _bays.ChooseLanding(Positions[ship], _speed[ship], _size[ship], utility: false);
             if (bay < 0)
             {
-                _route[ship] = Route.Plan(Positions[ship], Positions[ship], _world.Clearance, _speed[ship]);
-                _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
+                _flight[ship].Hold(Positions[ship]);
+                _steer[ship] = Vector3.Zero; // the flight starts where the ship is, offset included
                 _targetKind[ship] = TargetPoint;
                 _state[ship] = CivilianState.Flying;
                 return;
@@ -106,10 +106,16 @@ namespace Mothership.Sim
             _registry.Cancel(ship);
             _bays.Cancel(ship);
             _bays.ReserveLanding(bay, ship, _size[ship]);
-            _route[ship] = Route.Plan(Positions[ship], _world.BayLineSpot(bay, 0), _world.Clearance, _speed[ship]);
-            _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
+            Fly(ship, _world.BayLineSpot(bay, 0));
             _targetKind[ship] = TargetBay;
             _state[ship] = CivilianState.Flying;
+        }
+
+        /// <summary>Plans a flight on the lane net from where the ship is; the wreck offset starts again from zero.</summary>
+        private void Fly(int ship, Vector3 to)
+        {
+            _flight[ship].Plan(_world.Lanes, Positions[ship], to, _speed[ship], _random);
+            _steer[ship] = Vector3.Zero;
         }
 
         private int CountUsableBays(SizeClass size, bool utility, int exclude)
@@ -193,8 +199,8 @@ namespace Mothership.Sim
                 return;
             }
 
-            var route = Route.Plan(Positions[ship], target, _world.Clearance, _speed[ship]);
-            var fuelAfter = _fuel[ship] - route.Length / _speed[ship] / _config.FuelSeconds;
+            Fly(ship, target); // planned first for its length; a refuel below plans again
+            var fuelAfter = _fuel[ship] - _flight[ship].Length / _speed[ship] / _config.FuelSeconds;
             if (fuelAfter < _config.RefuelThreshold && _fuel[ship] < 0.999f && TryRefuel(ship))
             {
                 return;
@@ -205,8 +211,6 @@ namespace Mothership.Sim
                 _registry.Reserve(node, ship);
             }
 
-            _route[ship] = route;
-            _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
             _targetKind[ship] = kind;
             _state[ship] = CivilianState.Flying;
         }
@@ -218,8 +222,7 @@ namespace Mothership.Sim
             if (node >= 0)
             {
                 _registry.Reserve(node, ship);
-                _route[ship] = Route.Plan(Positions[ship], _world.FacilityLineSpot(node, 0), _world.Clearance, _speed[ship]);
-                _steer[ship] = Vector3.Zero; // the route starts where the ship is, offset included
+                Fly(ship, _world.FacilityLineSpot(node, 0));
                 _targetKind[ship] = TargetFacility;
                 _state[ship] = CivilianState.Flying;
                 return true;
@@ -263,9 +266,9 @@ namespace Mothership.Sim
                     break;
 
                 case CivilianState.Flying:
-                    Positions[ship] = _world.Wrecks.Steer(Positions[ship], _route[ship].Advance(_dt), CivilianRadius(_size[ship]),
+                    Positions[ship] = _world.Wrecks.Steer(Positions[ship], _flight[ship].Advance(_dt), CivilianRadius(_size[ship]),
                         _speed[ship], _dt, ref _steer[ship]);
-                    if (Burn(ship) && _route[ship].Done)
+                    if (Burn(ship) && _flight[ship].Done)
                     {
                         Arrive(ship);
                     }
