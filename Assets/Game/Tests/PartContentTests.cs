@@ -129,6 +129,35 @@ namespace Mothership.Game.Tests
             }
         }
 
+        [Test]
+        public void Doors_HullFour_HabModuleTwo_DockArmOne_EachOnAFaceOfItsBoxes()
+        {
+            var catalog = LoadCatalog();
+            var hull = PartConverter.ToSim(catalog.Hull);
+            var parts = catalog.Parts.Select(PartConverter.ToSim).ToDictionary(p => p.Id);
+            Assert.That(hull.Doors.Count, Is.EqualTo(4));
+            Assert.That(parts["hab-module"].Doors.Count, Is.EqualTo(2));
+            Assert.That(parts["dock-arm"].Doors.Count, Is.EqualTo(1));
+            Assert.That(parts.Values.Where(p => p.Id != "hab-module" && p.Id != "dock-arm").SelectMany(p => p.Doors), Is.Empty);
+
+            var owners = new[] { (hull.Name, hull.Doors, hull.Boxes) }.Concat(parts.Values.Select(p => (p.Name, p.Doors, p.Boxes)));
+            foreach (var (name, doors, boxes) in owners)
+            {
+                foreach (var door in doors)
+                {
+                    var outward = SimVector3.Transform(SimVector3.UnitZ, door.Pose.Rotation);
+                    var inside = door.Pose.Position - outward * DoorDef.Depth;
+                    var outside = door.Pose.Position + outward * 1f;
+                    var holder = boxes.FirstOrDefault(b => Inside(b, inside));
+                    Assert.That(holder, Is.Not.Null, $"{name}: the door's tunnel ends inside its own boxes");
+                    Assert.That(boxes.Any(b => Inside(b, outside)), Is.False, $"{name}: the door opens to the outside");
+                    var local = SimVector3.Transform(outward, System.Numerics.Quaternion.Conjugate(holder.Rotation));
+                    Assert.That(new[] { local.X, local.Y, local.Z }.Max(System.Math.Abs), Is.EqualTo(1f).Within(1e-4f),
+                        $"{name}: the door is square to its box");
+                }
+            }
+        }
+
         private static bool Inside(BoxDef box, System.Numerics.Vector3 point)
         {
             var local = System.Numerics.Vector3.Transform(point - box.Center, System.Numerics.Quaternion.Conjugate(box.Rotation));

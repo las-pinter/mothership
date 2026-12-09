@@ -40,7 +40,8 @@ namespace Mothership.Sim
     public sealed class PartDef
     {
         public PartDef(string id, string name, PartKind kind, SizeClass size, IReadOnlyList<SlotDef> slots, IReadOnlyList<BoxDef> boxes,
-            FacilityDef facility = null, IReadOnlyList<BayDef> bays = null, float workAmount = 0f, FactoryDef factory = null, WeaponDef weapon = null)
+            FacilityDef facility = null, IReadOnlyList<BayDef> bays = null, float workAmount = 0f, FactoryDef factory = null, WeaponDef weapon = null,
+            IReadOnlyList<DoorDef> doors = null)
         {
             if (!(workAmount >= 0f) || float.IsInfinity(workAmount))
             {
@@ -55,6 +56,7 @@ namespace Mothership.Sim
             Boxes = boxes ?? Array.Empty<BoxDef>();
             Facility = facility;
             Bays = CheckBays(bays);
+            Doors = DoorDef.Check(doors);
             WorkAmount = workAmount > 0f ? workAmount : DefaultWork(size);
             Factory = factory;
             Weapon = weapon;
@@ -71,6 +73,9 @@ namespace Mothership.Sim
         public FacilityDef Facility { get; }
 
         public IReadOnlyList<BayDef> Bays { get; }
+
+        /// <summary>Civilian doors (M6b) on this part.</summary>
+        public IReadOnlyList<DoorDef> Doors { get; }
 
         /// <summary>The weapon this part fires (a turret or cannon), or null.</summary>
         public WeaponDef Weapon { get; }
@@ -105,7 +110,7 @@ namespace Mothership.Sim
     public sealed class HullDef
     {
         public HullDef(string id, string name, string faction, string shipClass, IReadOnlyList<SlotDef> slots, IReadOnlyList<BoxDef> boxes,
-            IReadOnlyList<BayDef> bays = null, int constructionDrones = 0)
+            IReadOnlyList<BayDef> bays = null, int constructionDrones = 0, IReadOnlyList<DoorDef> doors = null)
         {
             if (constructionDrones < 0)
             {
@@ -114,6 +119,7 @@ namespace Mothership.Sim
 
             ConstructionDrones = constructionDrones;
             Bays = PartDef.CheckBays(bays);
+            Doors = DoorDef.Check(doors);
             Id = id ?? throw new ArgumentNullException(nameof(id));
             Name = name;
             Faction = faction;
@@ -129,6 +135,9 @@ namespace Mothership.Sim
         public IReadOnlyList<SlotDef> Slots { get; }
         public IReadOnlyList<BoxDef> Boxes { get; }
         public IReadOnlyList<BayDef> Bays { get; }
+
+        /// <summary>Civilian doors (M6b) on the hull.</summary>
+        public IReadOnlyList<DoorDef> Doors { get; }
 
         /// <summary>Construction drones the hull carries; they build the ship's construction sites.</summary>
         public int ConstructionDrones { get; }

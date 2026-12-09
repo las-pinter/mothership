@@ -14,15 +14,18 @@ namespace Mothership.Game.Parts
         {
             return new PartDef(asset.id, asset.displayName, asset.kind, asset.size,
                 asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray(), ToSim(asset.facility), Bays(asset.bays),
-                asset.workAmount, ToSim(asset.factory), ToSim(asset.weapon));
+                asset.workAmount, ToSim(asset.factory), ToSim(asset.weapon), Doors(asset.doors));
         }
 
         public static HullDef ToSim(HullAsset asset)
         {
             return new HullDef(asset.id, asset.displayName, asset.faction, asset.shipClass,
                 asset.slots.Select(ToSim).ToArray(), asset.boxes.Select(ToSim).ToArray(), Bays(asset.bays),
-                asset.constructionDrones);
+                asset.constructionDrones, Doors(asset.doors));
         }
+
+        private static DoorDef[] Doors(DoorData[] doors) => (doors ?? System.Array.Empty<DoorData>())
+            .Select(d => new DoorDef(new SimPose(ToSim(d.position), ToSim(Quaternion.Euler(d.eulerAngles))))).ToArray();
 
         public static BayDef ToSim(BayData bay)
         {

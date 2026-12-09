@@ -68,4 +68,12 @@ namespace Mothership.Game.Parts
         public Vector3 position;
         public Vector3 eulerAngles;
     }
+
+    /// <summary>A civilian door (M6b) as edited in the Inspector. Its forward (+Z) points out of the ship.</summary>
+    [Serializable]
+    public struct DoorData
+    {
+        public Vector3 position;
+        public Vector3 eulerAngles;
+    }
 }

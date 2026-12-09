@@ -16,6 +16,7 @@ namespace Mothership.Game.Parts
         public BoxData[] boxes = new BoxData[0];
         public FacilityData facility;
         public BayData[] bays = new BayData[0];
+        public DoorData[] doors = new DoorData[0];
         public FactoryData factory;
         [Tooltip("A turret or cannon: it fires from the part's mount point, outward (+Z).")]
         public WeaponData weapon;

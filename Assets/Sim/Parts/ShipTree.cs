@@ -131,6 +131,27 @@ namespace Mothership.Sim
             return list;
         }
 
+        /// <summary>All civilian doors of the hull and built parts, in node id then door order, with poses in ship space.</summary>
+        public IReadOnlyList<InstalledDoor> Doors()
+        {
+            var list = new List<InstalledDoor>();
+            foreach (var id in _ids)
+            {
+                if (!_nodes[id].IsBuilt)
+                {
+                    continue;
+                }
+
+                var doors = id == HullNode ? Hull.Doors : _nodes[id].Part.Doors;
+                for (var i = 0; i < doors.Count; i++)
+                {
+                    list.Add(new InstalledDoor(id, i, _nodes[id].World.Compose(doors[i].Pose)));
+                }
+            }
+
+            return list;
+        }
+
         /// <summary>The largest distance on the XZ plane from the origin to any box corner of the ship.</summary>
         public float Extent()
         {

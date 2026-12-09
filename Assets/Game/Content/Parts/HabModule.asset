@@ -54,3 +54,8 @@ MonoBehaviour:
     slots: 0000000000000000i
     position: {x: 80, y: 0, z: 70}
     eulerAngles: {x: 0, y: 90, z: 0}
+  doors:
+  - position: {x: 0, y: 40, z: 70}
+    eulerAngles: {x: -90, y: 0, z: 0}
+  - position: {x: 0, y: -40, z: 70}
+    eulerAngles: {x: 90, y: 0, z: 0}

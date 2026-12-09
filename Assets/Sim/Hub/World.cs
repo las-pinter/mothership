@@ -79,6 +79,9 @@ namespace Mothership.Sim
         /// <summary>The mothership's outline on the plane, grown by the skirt margin; player ships fly around it.</summary>
         public System.Numerics.Vector2[] Footprint { get; private set; } = System.Array.Empty<System.Numerics.Vector2>();
 
+        /// <summary>The civilian doors (M6b) of the hull and its built parts.</summary>
+        public IReadOnlyList<InstalledDoor> Doors { get; private set; } = System.Array.Empty<InstalledDoor>();
+
         /// <summary>First registry id of the maintenance ships; civilians use 0 up to here.</summary>
         public int MaintenanceBase { get; }
 
@@ -164,6 +167,7 @@ namespace Mothership.Sim
             _treeVersion = Tree.Version;
             Clearance = Tree.Extent() + _config.ClearanceMargin;
             Footprint = Mothership.Sim.Footprint.Of(Tree, _config.SkirtMargin);
+            Doors = Tree.Doors();
             Hull.Take(Tree);
             Gunnery?.HullChanged();
             Wrecks?.HullChanged();
