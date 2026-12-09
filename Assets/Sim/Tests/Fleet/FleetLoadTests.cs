@@ -128,6 +128,42 @@ namespace Mothership.Sim.Tests.Fleet
             Assert.That(milliseconds, Is.LessThan(5.0));
         }
 
+        [Test]
+        public void TwoThousandCiviliansOnTheLanes_WithDoorsAndAHundredPlayerShips_StepUnderTwoMilliseconds_AndRebuildUnderTwenty()
+        {
+            // M6b: the full civilian swarm on the lane net, with door stops and lane gaps, next to the full fleet.
+            var bays = ShipTreeBayTests.HullWithBays();
+            var hull = new HullDef(bays.Id, bays.Name, bays.Faction, bays.ShipClass, bays.Slots, bays.Boxes, bays.Bays, doors: new[]
+            {
+                new DoorDef(new Pose(new Vector3(0f, 0f, 125f), Parts.TestShapes.Facing(Vector3.UnitZ))),
+                new DoorDef(new Pose(new Vector3(0f, 0f, -125f), Parts.TestShapes.Facing(-Vector3.UnitZ))),
+                new DoorDef(new Pose(new Vector3(0f, 75f, 0f), Parts.TestShapes.Facing(Vector3.UnitY))),
+            });
+            var (tree, hub) = SetupOn(hull, Config(start: 100), (Starboard, DropOff(20)), (Port, Dock(12)), (Top, LaunchBay()), (PortEnd, Depot()));
+            Populate(hub);
+            var onLanes = Enumerable.Range(0, hub.Count).Count(s => hub.StateOf(s) == CivilianState.Flying && hub.FlightOf(s).Lane >= 0);
+            Assert.That(onLanes, Is.GreaterThan(100), "civilians on the lanes while measured");
+            var inDoors = hub.CountState(CivilianState.InDoor);
+            Assert.That(inDoors, Is.GreaterThan(0), "and stopping in doors");
+
+            var milliseconds = MeasureStep(hub);
+
+            var dropOff = tree.Facilities().Single(f => f.Def.Type == FacilityType.DropOff).Node;
+            Assert.That(tree.Attach(dropOff, 0, Parts.TestShapes.Block("new-block", SizeClass.Small, SizeClass.Small), out var site, asSite: true),
+                Is.EqualTo(AttachResult.Ok));
+            hub.World.Step();
+            tree.AddWork(site, 1e6f);
+            var version = hub.World.LanesVersion;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            hub.World.Step(); // rebuilds the net and plans every flying civilian again
+            var rebuild = watch.Elapsed.TotalMilliseconds;
+            TestContext.Out.WriteLine($"LANE_REBUILD_STEP_MS {rebuild:F3} with {onLanes} civilians on lanes, {inDoors} in doors");
+
+            Assert.That(hub.World.LanesVersion, Is.EqualTo(version + 1));
+            Assert.That(milliseconds, Is.LessThan(2.0));
+            Assert.That(rebuild, Is.LessThan(20.0));
+        }
+
         private static HullDef WithDrones(HullDef hull, int drones) =>
             new HullDef(hull.Id, hull.Name, hull.Faction, hull.ShipClass, hull.Slots, hull.Boxes, hull.Bays, constructionDrones: drones);
 
