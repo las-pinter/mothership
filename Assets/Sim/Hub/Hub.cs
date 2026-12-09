@@ -257,6 +257,9 @@ namespace Mothership.Sim
             LaneGaps.Limit(_gapEntries, n, _allowed);
         }
 
+        /// <summary>Door stops begun since the start (M6b), for the showcase checks.</summary>
+        public int DoorStops { get; private set; }
+
         /// <summary>The planned flight of a civilian, for drawing and tests.</summary>
         public LaneFlight FlightOf(int ship) => _flight[ship];
 

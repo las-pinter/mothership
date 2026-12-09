@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68e24bce5be53c0d681f863279a25040, type: 3}
+  m_Name: HullTraffic
+  m_EditorClassIdentifier: Mothership.Game::Mothership.Game.Showcase.ScenarioAsset
+  displayName: Hull traffic
+  description: Civilians fly the two-way lanes close to the hull at three heights, stop inside the small civilian doors (hull, Hab Module, Dock Arm) and land again. At 20 s drones build a second Hab Module; when it is done the lanes are rebuilt around it and the ships on their way follow the new lanes.
+  steps:
+  - time: 0
+    kind: 6
+    part: {fileID: 0}
+    slot:
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 150, y: 0, z: 150}
+    waypoints: []
+    asteroid: 0
+    distance: 900
+    yaw: 160
+    pitch: 25
+    speed: 1
+    stance: 0
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: 8f281a7e2d3700d3585e00ce07582fad, type: 2}
+    slot: Side Fore Starboard
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+    stance: 0
+  - time: 0
+    kind: 0
+    part: {fileID: 11400000, guid: fb14a7d0cc913ed72917a0f8cdd101bb, type: 2}
+    slot: Top Aft
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+    stance: 0
+  - time: 0
+    kind: 1
+    part: {fileID: 0}
+    slot:
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 300
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+    stance: 0
+  - time: 20
+    kind: 0
+    part: {fileID: 11400000, guid: 8f281a7e2d3700d3585e00ce07582fad, type: 2}
+    slot: Side Aft Port
+    asSite: 1
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+    stance: 0
+  - time: 70
+    kind: 8
+    part: {fileID: 0}
+    slot:
+    asSite: 0
+    shipClass: {fileID: 0}
+    count: 1
+    order: 0
+    point: {x: 0, y: 0, z: 0}
+    waypoints: []
+    asteroid: 0
+    distance: 1000
+    yaw: 0
+    pitch: 30
+    speed: 1
+    stance: 0
+  expectedShips: []
+  expectedSites: 0
+  expectedEnemies: -1
+  expectedWrecks: -1
+  expectedCapturedCrew: -1
+  minDoorStops: 20
+  minNetChanges: 1

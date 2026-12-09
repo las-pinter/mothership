@@ -94,6 +94,7 @@ namespace Mothership.Sim.Tests.Hub
             Assert.That(outings.StopsPerOuting.Distinct().OrderBy(n => n), Is.EqualTo(new[] { 1, 2, 3 }));
             Assert.That(outings.SeenInside, Is.GreaterThan(0));
             Assert.That(outings.VisibleInside, Is.Zero, "a ship inside a door is hidden");
+            Assert.That(hub.DoorStops, Is.GreaterThanOrEqualTo(outings.StopSeconds.Count), "the hub counts every stop");
         }
 
         [Test]

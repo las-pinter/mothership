@@ -134,6 +134,12 @@ namespace Mothership.Game.Showcase
         [Tooltip("Captured crew at the end; -1 skips the check.")]
         public int expectedCapturedCrew = -1;
 
+        [Tooltip("Civilian door stops by the end: at least this many; -1 skips the check.")]
+        public int minDoorStops = -1;
+
+        [Tooltip("Times the civilian lane net changed after the first second (steps at 0 s do not count): at least this many; -1 skips the check.")]
+        public int minNetChanges = -1;
+
         /// <summary>The time of the last step: the scenario is over once the sim passes it.</summary>
         public float Duration
         {

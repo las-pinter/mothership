@@ -445,6 +445,7 @@ namespace Mothership.Sim
                     break;
 
                 case TargetDoor:
+                    DoorStops++;
                     _state[ship] = CivilianState.InDoor;
                     _timer[ship] = _random.Range(_config.DoorStopMinSeconds, _config.DoorStopMaxSeconds);
                     break;

@@ -4,6 +4,7 @@ using Mothership.Game.Builder;
 using Mothership.Game.Parts;
 using Mothership.Game.Sandbox;
 using Mothership.Game.Showcase;
+using Mothership.Sim;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -14,7 +15,7 @@ namespace Mothership.Game.Tests
     public class ShowcaseTests
     {
         private const string ScenePath = "Assets/Game/Scenes/Showcase.unity";
-        private const int ScenarioCount = 10;
+        private const int ScenarioCount = 11;
 
         private SandboxGame _game;
         private ShipBuilder _builder;
@@ -89,7 +90,7 @@ namespace Mothership.Game.Tests
             Assert.That(_runner.Scenarios.Select(s => s.displayName), Is.EqualTo(new[]
             {
                 "Factory release", "Drone construction", "Bay doors and lights", "Hull skirting and lines", "Parade",
-                "Fighter skirmish", "Turret defence", "Wrecks and pods", "Capture", "Civilians flee",
+                "Fighter skirmish", "Turret defence", "Wrecks and pods", "Capture", "Civilians flee", "Hull traffic",
             }));
         }
 
@@ -98,6 +99,13 @@ namespace Mothership.Game.Tests
         {
             yield return Play(index);
             var scenario = _runner.Current;
+            while (_runner.Elapsed < 1f && !_runner.Finished)
+            {
+                _game.Advance(1);
+                _runner.ApplyDue(); // every step at 0 s has run: net changes count from here
+            }
+
+            var netAtStart = _game.World.LanesVersion;
             RunToEnd();
 
             Assert.That(_runner.Problems, Is.Empty, scenario.name + " ran every step cleanly");
@@ -130,6 +138,29 @@ namespace Mothership.Game.Tests
             {
                 Assert.That(world.Pods.CapturedCrew, Is.EqualTo(scenario.expectedCapturedCrew), $"{scenario.name}: captured crew");
             }
+
+            if (scenario.minDoorStops >= 0)
+            {
+                Assert.That(world.Hub.DoorStops, Is.GreaterThanOrEqualTo(scenario.minDoorStops), $"{scenario.name}: door stops");
+            }
+
+            if (scenario.minNetChanges >= 0)
+            {
+                Assert.That(world.LanesVersion - netAtStart, Is.GreaterThanOrEqualTo(scenario.minNetChanges), $"{scenario.name}: lane net changes");
+            }
+
+            // M6b: whatever the scenario, no flying civilian ends up inside the hull.
+            var boxes = world.Tree.NodeIds.Where(world.Tree.IsBuilt).SelectMany(world.Tree.WorldBoxes).ToArray();
+            var hub = world.Hub;
+            var inside = Enumerable.Range(0, hub.Count).Count(s => hub.StateOf(s) == CivilianState.Flying && boxes.Any(b => Inside(b, hub.Positions[s])));
+            Assert.That(inside, Is.Zero, $"{scenario.name}: flying civilians inside the hull");
+        }
+
+        private static bool Inside(OrientedBox box, System.Numerics.Vector3 p)
+        {
+            var local = System.Numerics.Vector3.Transform(p - box.Center, System.Numerics.Quaternion.Conjugate(box.Rotation));
+            return System.Math.Abs(local.X) < box.HalfExtents.X && System.Math.Abs(local.Y) < box.HalfExtents.Y
+                && System.Math.Abs(local.Z) < box.HalfExtents.Z;
         }
 
         [UnityTest]
