@@ -29,6 +29,7 @@ MonoBehaviour:
   skirtMargin: 40
   laneDistance: 40
   laneSpacing: 20
+  laneGapLengths: 3
   doorStopsMin: 1
   doorStopsMax: 3
   doorStopMinSeconds: 5

@@ -53,6 +53,9 @@ namespace Mothership.Sim
         public float LaneDistance = 40f;
         public float LaneSpacing = 20f;
 
+        /// <summary>A civilian keeps this many of its own lengths behind the ship ahead in its lane.</summary>
+        public float LaneGapLengths = 3f;
+
         /// <summary>Door stops (M6b): a jobless outing passes this many doors (seeded, inclusive) and stops inside
         /// each for a seeded time in this range, in seconds.</summary>
         public int DoorStopsMin = 1;
@@ -148,6 +151,7 @@ namespace Mothership.Sim
             Require(TickRate > 0, "TickRate must be positive.");
             Require(SkirtMargin >= 0f, "SkirtMargin must not be negative.");
             Require(LaneDistance > 0f && LaneSpacing > 0f, "LaneDistance and LaneSpacing must be positive.");
+            Require(LaneGapLengths >= 0f, "LaneGapLengths must not be negative.");
             Require(DoorStopsMin >= 1 && DoorStopsMin <= DoorStopsMax && DoorStopsMax <= 255, "Door stops must be 1 <= min <= max <= 255.");
             Require(DoorStopMinSeconds >= 0f && DoorStopMinSeconds <= DoorStopMaxSeconds, "Door stop times must be 0 <= min <= max.");
             Require(StartCivilians >= 0 && StartCivilians <= MaxCivilians, "StartCivilians must be within 0..MaxCivilians.");

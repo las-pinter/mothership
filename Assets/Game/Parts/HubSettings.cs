@@ -51,6 +51,8 @@ namespace Mothership.Game.Parts
         [Min(1f)] public float laneDistance = 40f;
         [Tooltip("The lane the other way runs this far further out, in metres.")]
         [Min(1f)] public float laneSpacing = 20f;
+        [Tooltip("A civilian keeps this many of its own lengths behind the ship ahead in its lane.")]
+        [Min(0f)] public float laneGapLengths = 3f;
         [Tooltip("A jobless outing passes this many civilian doors (random, inclusive).")]
         [Min(1)] public int doorStopsMin = 1;
         [Min(1)] public int doorStopsMax = 3;
@@ -124,6 +126,7 @@ namespace Mothership.Game.Parts
                 SkirtMargin = skirtMargin,
                 LaneDistance = laneDistance,
                 LaneSpacing = laneSpacing,
+                LaneGapLengths = laneGapLengths,
                 DoorStopsMin = doorStopsMin,
                 DoorStopsMax = doorStopsMax,
                 DoorStopMinSeconds = doorStopMinSeconds,

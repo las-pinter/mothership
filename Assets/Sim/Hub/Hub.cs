@@ -42,6 +42,8 @@ namespace Mothership.Sim
         private readonly bool[] _crewOnLanding;
         private readonly byte[] _doorsLeft;
         private readonly int[] _door;
+        private readonly float[] _allowed;
+        private readonly LaneGaps.Entry[] _gapEntries;
 
         private bool _needsRebalance = true;
         private bool _maintenanceOutOfDate;
@@ -77,6 +79,8 @@ namespace Mothership.Sim
             _crewOnLanding = new bool[capacity];
             _doorsLeft = new byte[capacity];
             _door = new int[capacity];
+            _allowed = new float[capacity];
+            _gapEntries = new LaneGaps.Entry[capacity];
 
             _registry = world.Facilities;
             _bays = world.Bays;
@@ -231,6 +235,28 @@ namespace Mothership.Sim
             }
         }
 
+        /// <summary>Works out how far each civilian on a lane may fly this step, keeping its gap (M6b).</summary>
+        private void LimitToLaneGaps()
+        {
+            var n = 0;
+            for (var ship = 0; ship < Count; ship++)
+            {
+                _allowed[ship] = float.PositiveInfinity;
+                var key = _flight[ship].Lane;
+                if (_state[ship] != CivilianState.Flying || key < 0)
+                {
+                    continue;
+                }
+
+                var lane = _world.Lanes.Lane(key);
+                var along = Vector3.Normalize(lane.To - lane.From);
+                _gapEntries[n++] = new LaneGaps.Entry(key, Vector3.Dot(_flight[ship].At - lane.From, along),
+                    _config.LaneGapLengths * CivilianLength(_size[ship]), ship);
+            }
+
+            LaneGaps.Limit(_gapEntries, n, _allowed);
+        }
+
         /// <summary>The planned flight of a civilian, for drawing and tests.</summary>
         public LaneFlight FlightOf(int ship) => _flight[ship];
 
@@ -263,6 +289,7 @@ namespace Mothership.Sim
         internal void StepShips()
         {
             UpdateShelter();
+            LimitToLaneGaps();
             for (var ship = 0; ship < Count; ship++)
             {
                 FleeIfThreatened(ship);

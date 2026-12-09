@@ -55,10 +55,14 @@ namespace Mothership.Sim
             Start(at, 0f);
         }
 
-        /// <summary>Moves along the path and returns the new point on it.</summary>
-        public Vector3 Advance(float dt)
+        /// <summary>The ship's point on its path (without any steering offset).</summary>
+        public Vector3 At => _at;
+
+        /// <summary>Moves along the path, at most <paramref name="maxDistance"/> metres (the lane gap), and returns the
+        /// new point on it.</summary>
+        public Vector3 Advance(float dt, float maxDistance = float.PositiveInfinity)
         {
-            var remaining = _speed * dt;
+            var remaining = System.Math.Min(_speed * dt, maxDistance);
             while (!Done && remaining > 0f)
             {
                 var target = _path[_next].Position;
