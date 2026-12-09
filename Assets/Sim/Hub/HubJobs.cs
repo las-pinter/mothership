@@ -263,7 +263,7 @@ namespace Mothership.Sim
                     break;
 
                 case CivilianState.Flying:
-                    Positions[ship] = _world.Wrecks.Steer(Positions[ship], _route[ship].Advance(_dt), Shots.Radius(_size[ship]),
+                    Positions[ship] = _world.Wrecks.Steer(Positions[ship], _route[ship].Advance(_dt), CivilianRadius(_size[ship]),
                         _speed[ship], _dt, ref _steer[ship]);
                     if (Burn(ship) && _route[ship].Done)
                     {

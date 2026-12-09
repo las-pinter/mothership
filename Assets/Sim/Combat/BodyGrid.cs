@@ -80,7 +80,7 @@ namespace Mothership.Sim
             {
                 if (hub.IsVisible(ship))
                 {
-                    Add(new BodyRef(BodyKind.Civilian, ship), hub.Positions[ship], Shots.Radius(hub.SizeOf(ship)));
+                    Add(new BodyRef(BodyKind.Civilian, ship), hub.Positions[ship], Hub.CivilianRadius(hub.SizeOf(ship)));
                 }
             }
 

@@ -118,6 +118,40 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
+        public void Civilians_AreHalfTheLengthOfFleetShips()
+        {
+            Assert.That(new[] { SizeClass.Small, SizeClass.Medium, SizeClass.Large }.Select(Sim.Hub.CivilianLength),
+                Is.EqualTo(new[] { 6f, 10f, 16f }));
+        }
+
+        [Test]
+        public void AShot_PassingACivilianOutsideItsHalfSize_Misses_AndOneInside_Hits()
+        {
+            var (_, hub) = Hub.HubTestKit.Setup(Hub.HubTestKit.Config(start: 100, fuelSeconds: 1f),
+                (Hub.HubTestKit.Starboard, Hub.HubTestKit.Dock(12)), (Hub.HubTestKit.Top, Hub.HubTestKit.LaunchBay()));
+            var world = hub.World;
+            for (var i = 0; i < 30 * 120 && hub.CountState(CivilianState.Stranded) < 1; i++)
+            {
+                world.Step();
+            }
+
+            var ship = Enumerable.Range(0, hub.Count).First(s => hub.StateOf(s) == CivilianState.Stranded);
+            var at = new Vector3(0f, 0f, 2000f);
+            hub.Positions[ship] = at;
+            var size = hub.SizeOf(ship);
+            var halfSize = 0.5f * Sim.Hub.CivilianLength(size);
+            var wide = 0.5f * (halfSize + 0.5f * Formation.ShipLength(size)); // inside a fleet ship's radius, outside the civilian's
+            var hp = hub.HpOf(ship);
+            var weapon = new WeaponDef(1f, 1f, 300f, 600f);
+            world.Shots.Fire(Enemy(0), at + new Vector3(wide, 0f, 100f), -Vector3.UnitZ, weapon);
+            Run(world, 1f);
+            Assert.That(hub.HpOf(ship), Is.EqualTo(hp), "a miss beside the smaller hull");
+            world.Shots.Fire(Enemy(0), at + new Vector3(0.8f * halfSize, 0f, 100f), -Vector3.UnitZ, weapon);
+            Run(world, 1f);
+            Assert.That(hub.HpOf(ship), Is.EqualTo(hp - 1f), "a hit inside it");
+        }
+
+        [Test]
         public void AShot_HitsTheMothershipHull()
         {
             var (_, world) = Setup();

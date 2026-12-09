@@ -154,7 +154,7 @@ namespace Mothership.Sim.Tests.Combat
                     {
                         foreach (var wreck in wrecks)
                         {
-                            var keep = 6f + 0.5f * Formation.ShipLength(hub.SizeOf(ship)) + Wrecks.Margin;
+                            var keep = 6f + Mothership.Sim.Hub.CivilianRadius(hub.SizeOf(ship)) + Wrecks.Margin;
                             closest = Math.Min(closest, Flat(hub.Positions[ship], wreck) - keep);
                         }
                     }

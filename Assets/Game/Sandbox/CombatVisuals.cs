@@ -203,7 +203,7 @@ namespace Mothership.Game.Sandbox
                 case BodyKind.Enemy:
                     return FlashScale * Formation.ShipLength(world.Enemies.ClassOf(d.Index).Size);
                 case BodyKind.Civilian:
-                    return FlashScale * Formation.ShipLength(world.Hub.SizeOf(d.Index));
+                    return FlashScale * Hub.CivilianLength(world.Hub.SizeOf(d.Index));
                 case BodyKind.Mothership:
                     return MothershipFlash;
                 default:

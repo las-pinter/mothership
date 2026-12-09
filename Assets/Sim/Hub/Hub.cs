@@ -104,6 +104,13 @@ namespace Mothership.Sim
         public SizeClass SizeOf(int ship) => _size[ship];
         public float FuelOf(int ship) => _fuel[ship];
 
+        /// <summary>A civilian's length: half a fleet ship's of its size (M6b). Bays, slot times and tunnels still
+        /// use the fleet lengths.</summary>
+        public static float CivilianLength(SizeClass size) => 0.5f * Formation.ShipLength(size);
+
+        /// <summary>A civilian's body radius for shots and wreck steering.</summary>
+        public static float CivilianRadius(SizeClass size) => 0.5f * CivilianLength(size);
+
         /// <summary>The civilian's cruise speed in metres per second.</summary>
         public float SpeedOf(int ship) => _speed[ship];
 

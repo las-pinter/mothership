@@ -231,7 +231,7 @@ namespace Mothership.Game.Sandbox
                 var color = _hub.StateOf(ship) == CivilianState.Stranded ? StrandedColor
                     : _hub.RoleOf(ship) == CivilianRole.Shuttle ? ShuttleColor
                     : JoblessColor;
-                Add(color, Ship(previous, current, alpha, ShipLength(_hub.SizeOf(ship))));
+                Add(color, Ship(previous, current, alpha, Hub.CivilianLength(_hub.SizeOf(ship))));
             }
 
             for (var i = 0; i < _hub.MaintenanceCount; i++)
