@@ -265,7 +265,7 @@ namespace Mothership.Game.Sandbox
                 var stranded = fleet.StateOf(ship) == PlayerShipState.Stranded;
                 if (_models.TryGet(fleet.ClassOf(ship).Id, out var model))
                 {
-                    AddModel(ship, model, stranded, alpha, previous, current);
+                    AddModel(ship, model, stranded, alpha, previous, current, inTunnel);
                     continue;
                 }
 
@@ -274,7 +274,7 @@ namespace Mothership.Game.Sandbox
                     : role == ShipRole.Tanker ? TankerColor
                     : FighterColor;
                 Add(color, Ship(previous, current, alpha, ShipLength(fleet.ClassOf(ship).Size),
-                    fleet.HoldsParade(ship) && !inTunnel ? ParadeFacing : (Vector3?)null));
+                    inTunnel ? (Vector3?)null : PartConverter.ToUnity(fleet.HeadingOf(ship))));
             }
 
             var drones = _world.Construction;
@@ -305,9 +305,6 @@ namespace Mothership.Game.Sandbox
         /// <summary>Placeholder lengths in metres per size class.</summary>
         private static float ShipLength(SizeClass size) => size == SizeClass.Small ? 12f : size == SizeClass.Medium ? 20f : 32f;
 
-        /// <summary>Ships holding their parade slot face the bow.</summary>
-        private static readonly Vector3 ParadeFacing = PartConverter.ToUnity(ParadeLayout.Facing);
-
         /// <summary>A ship box at its interpolated position, facing its direction of travel (or <paramref name="facing"/>).</summary>
         private static Matrix4x4 Ship(System.Numerics.Vector3 previous, System.Numerics.Vector3 current, float alpha, float size, Vector3? facing = null)
         {
@@ -318,15 +315,14 @@ namespace Mothership.Game.Sandbox
             return Matrix4x4.TRS(Vector3.LerpUnclamped(from, to, alpha), rotation, new Vector3(size * 0.4f, size * 0.25f, size));
         }
 
-        /// <summary>A ship with a fixed model, level on the plane, facing its last direction of travel (the bow when
-        /// it holds its parade slot).</summary>
+        /// <summary>A ship with a fixed model, level on the plane, facing its sim heading (the way its forward guns
+        /// point), or its way through a bay tunnel.</summary>
         private void AddModel(int ship, List<(Matrix4x4 Local, Color Color)> model, bool stranded, float alpha,
-            System.Numerics.Vector3 previous, System.Numerics.Vector3 current)
+            System.Numerics.Vector3 previous, System.Numerics.Vector3 current, bool inTunnel)
         {
-            var fleet = _world.Fleet;
             var from = PartConverter.ToUnity(previous);
             var to = PartConverter.ToUnity(current);
-            var flat = fleet.HoldsParade(ship) ? ParadeFacing : new Vector3(to.x - from.x, 0f, to.z - from.z);
+            var flat = inTunnel ? new Vector3(to.x - from.x, 0f, to.z - from.z) : PartConverter.ToUnity(_world.Fleet.HeadingOf(ship));
             if (flat.sqrMagnitude > 1e-6f)
             {
                 _headings[ship] = Quaternion.LookRotation(flat);
