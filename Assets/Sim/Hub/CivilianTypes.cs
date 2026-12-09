@@ -21,6 +21,9 @@ namespace Mothership.Sim
         /// <summary>Taken as crew for a built ship: gone from the population, never launches again.</summary>
         Retired,
 
+        /// <summary>Inside a civilian door (M6b), stopping on an outing; hidden like a docked ship.</summary>
+        InDoor,
+
         /// <summary>On a route.</summary>
         Flying,
 

@@ -53,6 +53,13 @@ namespace Mothership.Sim
         public float LaneDistance = 40f;
         public float LaneSpacing = 20f;
 
+        /// <summary>Door stops (M6b): a jobless outing passes this many doors (seeded, inclusive) and stops inside
+        /// each for a seeded time in this range, in seconds.</summary>
+        public int DoorStopsMin = 1;
+        public int DoorStopsMax = 3;
+        public float DoorStopMinSeconds = 5f;
+        public float DoorStopMaxSeconds = 20f;
+
         /// <summary>Waiting lines start this far in front of a berth or bay and space ships this far apart.</summary>
         public float ApproachDistance = 80f;
         public float LineSpacing = 40f;
@@ -141,6 +148,8 @@ namespace Mothership.Sim
             Require(TickRate > 0, "TickRate must be positive.");
             Require(SkirtMargin >= 0f, "SkirtMargin must not be negative.");
             Require(LaneDistance > 0f && LaneSpacing > 0f, "LaneDistance and LaneSpacing must be positive.");
+            Require(DoorStopsMin >= 1 && DoorStopsMin <= DoorStopsMax && DoorStopsMax <= 255, "Door stops must be 1 <= min <= max <= 255.");
+            Require(DoorStopMinSeconds >= 0f && DoorStopMinSeconds <= DoorStopMaxSeconds, "Door stop times must be 0 <= min <= max.");
             Require(StartCivilians >= 0 && StartCivilians <= MaxCivilians, "StartCivilians must be within 0..MaxCivilians.");
             Require(MinSpeed > 0f && MinSpeed <= MaxSpeed, "Speeds must be positive, with MinSpeed <= MaxSpeed.");
             Require(SmallShare >= 0f && MediumShare >= 0f && SmallShare + MediumShare <= 1f, "Size shares must lie in 0..1.");

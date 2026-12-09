@@ -37,14 +37,28 @@ namespace Mothership.Sim
                 return;
             }
 
-            // A visit: a random other bay this ship may use, else the best one.
-            var count = CountUsableBays(_size[ship], false, bay);
+            if (_world.Doors.Count > 0)
+            {
+                // An outing (M6b): a few door stops, then a landing at any usable bay.
+                var span = _config.DoorStopsMax - _config.DoorStopsMin + 1;
+                _doorsLeft[ship] = (byte)(_config.DoorStopsMin + Math.Min(span - 1, (int)(_random.NextFloat() * span)));
+                FlyToDoor(ship, RandomDoor());
+                return;
+            }
+
+            VisitBay(ship, bay);
+        }
+
+        /// <summary>A visit: a random bay this ship may use other than <paramref name="exclude"/>, else the best one.</summary>
+        private void VisitBay(int ship, int exclude)
+        {
+            var count = CountUsableBays(_size[ship], false, exclude);
             if (count > 0)
             {
                 var pick = Math.Min(count - 1, (int)(_random.NextFloat() * count));
                 foreach (var installed in _bays.Bays)
                 {
-                    if (installed.Id == bay || !Fits(installed, _size[ship], false))
+                    if (installed.Id == exclude || !Fits(installed, _size[ship], false))
                     {
                         continue;
                     }
@@ -58,6 +72,74 @@ namespace Mothership.Sim
             }
 
             GoLand(ship);
+        }
+
+        private InstalledDoor RandomDoor()
+        {
+            var doors = _world.Doors;
+            return doors[Math.Min(doors.Count - 1, (int)(_random.NextFloat() * doors.Count))];
+        }
+
+        /// <summary>Flies the lanes to the door's approach point, a lane distance out of the opening, then straight
+        /// in.</summary>
+        private void FlyToDoor(int ship, InstalledDoor door)
+        {
+            _registry.Cancel(ship);
+            _bays.Cancel(ship);
+            _door[ship] = door.Id;
+            Fly(ship, door.Pose.Position + door.Outward * _config.LaneDistance);
+            _flight[ship].EndAt(door.Pose.Position);
+            _targetKind[ship] = TargetDoor;
+            _state[ship] = CivilianState.Flying;
+        }
+
+        /// <summary>The door this ship is bound for or stopping in, or a random one when it is gone.</summary>
+        private InstalledDoor DoorOf(int ship)
+        {
+            foreach (var door in _world.Doors)
+            {
+                if (door.Id == _door[ship])
+                {
+                    return door;
+                }
+            }
+
+            return RandomDoor();
+        }
+
+        /// <summary>The stop is over: out of a random door (maybe the same one) to its approach point, then on to the
+        /// next door or to a bay.</summary>
+        private void LeaveDoor(int ship)
+        {
+            if (_world.Doors.Count == 0)
+            {
+                // Its door went with a removed part: out where it went in, which is open space now.
+                _doorsLeft[ship] = 0;
+                _state[ship] = CivilianState.Flying;
+                GoLand(ship);
+                return;
+            }
+
+            // Plan from the exit's approach point, then put the door in front of it and the ship in the door.
+            var exit = RandomDoor();
+            Positions[ship] = exit.Pose.Position + exit.Outward * _config.LaneDistance;
+            if (_doorsLeft[ship] > 0)
+            {
+                _doorsLeft[ship]--;
+            }
+
+            if (_doorsLeft[ship] > 0)
+            {
+                FlyToDoor(ship, RandomDoor());
+            }
+            else
+            {
+                _state[ship] = CivilianState.Flying;
+                VisitBay(ship, -1);
+            }
+
+            _flight[ship].StartFrom(exit.Pose.Position, _speed[ship]);
+            Positions[ship] = PreviousPositions[ship] = exit.Pose.Position;
         }
 
         private void Landed(int ship)
@@ -86,6 +168,7 @@ namespace Mothership.Sim
         /// With no bay the ship holds where it is and tries again next tick.</summary>
         private void GoLand(int ship)
         {
+            _doorsLeft[ship] = 0;
             _registry.Cancel(ship);
             _bays.Cancel(ship);
             var bay = _bays.ChooseLanding(Positions[ship], _speed[ship], _size[ship], utility: false);
@@ -103,6 +186,7 @@ namespace Mothership.Sim
 
         private void GoLandAt(int ship, int bay)
         {
+            _doorsLeft[ship] = 0;
             _registry.Cancel(ship);
             _bays.Cancel(ship);
             _bays.ReserveLanding(bay, ship, _size[ship]);
@@ -257,6 +341,20 @@ namespace Mothership.Sim
 
                     break;
 
+                case CivilianState.InDoor:
+                    if (Sheltering)
+                    {
+                        break; // enemies near: stay inside
+                    }
+
+                    _timer[ship] -= _dt;
+                    if (_timer[ship] <= 0f)
+                    {
+                        LeaveDoor(ship);
+                    }
+
+                    break;
+
                 case CivilianState.WaitingLaunch:
                     if (_bays.IsLaunching(ship))
                     {
@@ -344,6 +442,11 @@ namespace Mothership.Sim
                 case TargetBay:
                     _bays.ArriveLanding(ship);
                     _state[ship] = CivilianState.LandingLine;
+                    break;
+
+                case TargetDoor:
+                    _state[ship] = CivilianState.InDoor;
+                    _timer[ship] = _random.Range(_config.DoorStopMinSeconds, _config.DoorStopMaxSeconds);
                     break;
 
                 default:

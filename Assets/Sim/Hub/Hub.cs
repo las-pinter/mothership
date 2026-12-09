@@ -19,6 +19,7 @@ namespace Mothership.Sim
         private const byte TargetFacility = 1;
         private const byte TargetPoint = 3;
         private const byte TargetBay = 4;
+        private const byte TargetDoor = 5;
 
         private readonly World _world;
         private readonly HubConfig _config;
@@ -39,6 +40,8 @@ namespace Mothership.Sim
         private readonly int[] _lastDock;
         private readonly int[] _rescuer;
         private readonly bool[] _crewOnLanding;
+        private readonly byte[] _doorsLeft;
+        private readonly int[] _door;
 
         private bool _needsRebalance = true;
         private bool _maintenanceOutOfDate;
@@ -72,6 +75,8 @@ namespace Mothership.Sim
             _lastDock = new int[capacity];
             _rescuer = new int[capacity];
             _crewOnLanding = new bool[capacity];
+            _doorsLeft = new byte[capacity];
+            _door = new int[capacity];
 
             _registry = world.Facilities;
             _bays = world.Bays;
@@ -210,7 +215,18 @@ namespace Mothership.Sim
             {
                 if (_state[ship] == CivilianState.Flying && !_flight[ship].Done)
                 {
-                    Fly(ship, _flight[ship].Destination);
+                    if (_targetKind[ship] == TargetDoor && _world.Doors.Count == 0)
+                    {
+                        GoLand(ship); // its door went with a removed part, and no door is left
+                    }
+                    else if (_targetKind[ship] == TargetDoor)
+                    {
+                        FlyToDoor(ship, DoorOf(ship)); // by its approach point; a removed door gives way to another
+                    }
+                    else
+                    {
+                        Fly(ship, _flight[ship].Destination);
+                    }
                 }
             }
         }

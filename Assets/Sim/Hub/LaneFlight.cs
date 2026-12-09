@@ -31,6 +31,22 @@ namespace Mothership.Sim
             Start(from, speed);
         }
 
+        /// <summary>Starts the flight at <paramref name="start"/> instead, with a straight leg to the old start (out
+        /// of a door to its approach point), at <paramref name="speed"/>: a held flight gets moving to its hold point.</summary>
+        public void StartFrom(Vector3 start, float speed)
+        {
+            _path.Insert(0, new LaneWaypoint(start, -1));
+            Start(start, speed);
+        }
+
+        /// <summary>Ends the flight with a straight leg on to <paramref name="end"/> (from a door's approach point
+        /// into the door).</summary>
+        public void EndAt(Vector3 end)
+        {
+            _path.Add(new LaneWaypoint(end, -1));
+            Start(_path[0].Position, _speed);
+        }
+
         /// <summary>A flight that ends where it starts: the ship holds there.</summary>
         public void Hold(Vector3 at)
         {

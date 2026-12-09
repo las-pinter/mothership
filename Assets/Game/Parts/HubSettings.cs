@@ -51,6 +51,12 @@ namespace Mothership.Game.Parts
         [Min(1f)] public float laneDistance = 40f;
         [Tooltip("The lane the other way runs this far further out, in metres.")]
         [Min(1f)] public float laneSpacing = 20f;
+        [Tooltip("A jobless outing passes this many civilian doors (random, inclusive).")]
+        [Min(1)] public int doorStopsMin = 1;
+        [Min(1)] public int doorStopsMax = 3;
+        [Tooltip("Seconds a civilian stops inside a door (random in this range).")]
+        [Min(0f)] public float doorStopMinSeconds = 5f;
+        [Min(0f)] public float doorStopMaxSeconds = 20f;
 
         [Header("Parade")]
         [Tooltip("The parade's blocks start this far outside the hull outline (with the skirt margin), in metres.")]
@@ -118,6 +124,10 @@ namespace Mothership.Game.Parts
                 SkirtMargin = skirtMargin,
                 LaneDistance = laneDistance,
                 LaneSpacing = laneSpacing,
+                DoorStopsMin = doorStopsMin,
+                DoorStopsMax = doorStopsMax,
+                DoorStopMinSeconds = doorStopMinSeconds,
+                DoorStopMaxSeconds = doorStopMaxSeconds,
                 MaintenanceSpeed = maintenanceSpeed,
                 DroneSpeed = droneSpeed,
                 DroneWorkRate = droneWorkRate,
