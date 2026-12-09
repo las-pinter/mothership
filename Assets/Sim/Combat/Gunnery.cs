@@ -168,8 +168,39 @@ namespace Mothership.Sim
                 }
             }
 
+            if (hardpoint.HalfAngleDegrees >= Hardpoint.TurretHalfAngle)
+            {
+                aim = Lead(state.Target, origin, aim, hardpoint.Weapon.ShotSpeed);
+            }
+
             _world.Shots.Fire(shooter, origin, aim - origin, hardpoint.Weapon);
             state.Cooldown = Math.Max(state.Cooldown, 0f) + 1f / hardpoint.Weapon.ShotsPerSecond;
+        }
+
+        /// <summary>Where a turret's shot meets a target that keeps its velocity of the last step (Las, 2026-12-09:
+        /// turrets and cannons lead, fighter guns do not). The mothership does not move.</summary>
+        private Vector3 Lead(BodyRef target, Vector3 origin, Vector3 aim, float shotSpeed)
+        {
+            Vector3 velocity;
+            switch (target.Kind)
+            {
+                case BodyKind.Player:
+                    velocity = (_world.Fleet.Positions[target.Index] - _world.Fleet.PreviousPositions[target.Index]) / _dt;
+                    break;
+                case BodyKind.Enemy:
+                    velocity = (_world.Enemies.Positions[target.Index] - _world.Enemies.PreviousPositions[target.Index]) / _dt;
+                    break;
+                default:
+                    return aim;
+            }
+
+            var at = aim;
+            for (var i = 0; i < 3; i++) // a few refinements: the flight time depends on the point
+            {
+                at = aim + velocity * (Vector3.Distance(origin, at) / shotSpeed);
+            }
+
+            return at;
         }
 
         internal sealed class HardpointState

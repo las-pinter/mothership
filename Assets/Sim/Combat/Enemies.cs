@@ -65,6 +65,7 @@ namespace Mothership.Sim
             _target = new BodyRef[capacity];
             _retarget = new float[capacity];
             _chaseGoal = new Vector3[capacity];
+            _run = new RunPhase[capacity];
         }
 
         /// <summary>Enemy numbers in use, destroyed ones included: 0..Count-1.</summary>
@@ -218,7 +219,10 @@ namespace Mothership.Sim
             {
                 if (_state[ship] == EnemyState.Engaging && _class[ship].AimsWithHull && TryLocate(_target[ship], Positions[ship], out var aim))
                 {
-                    Headings.Face(ref _heading[ship], Positions[ship], aim);
+                    if (!FliesRuns(ship, aim)) // a run already turned it
+                    {
+                        Headings.Face(ref _heading[ship], Positions[ship], aim);
+                    }
                 }
                 else if (IsVisible(ship))
                 {

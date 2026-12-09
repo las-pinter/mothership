@@ -118,6 +118,7 @@ namespace Mothership.Sim
             _engaged[ship] = -1;
             _ordered[ship] = false;
             _anchor[ship] = Vector3.Zero;
+            _run[ship] = RunPhase.In;
             return ship;
         }
     }

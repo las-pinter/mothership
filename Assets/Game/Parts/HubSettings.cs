@@ -71,6 +71,14 @@ namespace Mothership.Game.Parts
         [Tooltip("Ships and enemies look for a new target this often, in seconds.")]
         [Min(0.05f)] public float retargetSeconds = 0.5f;
 
+        [Header("Attack runs")]
+        [Tooltip("A fighting ship with a forward gun breaks away this close to its target, in metres.")]
+        [Min(1f)] public float attackBreakDistance = 100f;
+        [Tooltip("It turns back for the next run this far from its target, in metres.")]
+        [Min(2f)] public float attackRunDistance = 500f;
+        [Tooltip("How fast it turns, in degrees per second.")]
+        [Min(1f)] public float attackTurnDegrees = 120f;
+
         [Header("Threat and repair")]
         [Tooltip("A civilian outside flees home with an enemy this close, in metres.")]
         [Min(0f)] public float fleeRange = 1500f;
@@ -119,6 +127,9 @@ namespace Mothership.Game.Parts
                 DefensiveChase = defensiveChase,
                 StandoffShare = standoffShare,
                 RetargetSeconds = retargetSeconds,
+                AttackBreakDistance = attackBreakDistance,
+                AttackRunDistance = attackRunDistance,
+                AttackTurnDegrees = attackTurnDegrees,
                 FleeRange = fleeRange,
                 ShelterSeconds = shelterSeconds,
                 RepairShare = repairShare,

@@ -23,6 +23,7 @@ namespace Mothership.Sim
         private readonly int[] _engaged;
         private readonly bool[] _ordered;
         private readonly Vector3[] _anchor;
+        private readonly RunPhase[] _run;
 
         public Stance StanceOf(int ship) => _stance[ship];
 
@@ -183,10 +184,18 @@ namespace Mothership.Sim
             }
         }
 
+        /// <summary>A fighting ship with a forward gun flies attack runs once its target is within half again the run
+        /// distance; further out it closes in like any ship.</summary>
+        private bool FliesRuns(int ship) =>
+            _state[ship] == PlayerShipState.Engaging && _class[ship].AimsWithHull
+            && Vector3.Distance(Positions[ship], _world.Enemies.Positions[_engaged[ship]]) <= 1.5f * _config.AttackRunDistance;
+
         private void StartFight(int ship, int enemy, bool ordered)
         {
             if (_state[ship] != PlayerShipState.Engaging)
             {
+                _run[ship] = RunPhase.In;
+
                 // A plain move comes back to its destination; anything else to where the fight began.
                 var plainMove = _state[ship] == PlayerShipState.Moving && _mission[ship] == ShipMission.None && !InParade(ship);
                 _anchor[ship] = plainMove ? _routeGoal[ship] : Positions[ship];
@@ -217,6 +226,17 @@ namespace Mothership.Sim
             }
 
             var target = enemies.Positions[enemy];
+            if (FliesRuns(ship))
+            {
+                var defensive = !_ordered[ship] && _stance[ship] == Stance.Defensive;
+                var before = Positions[ship];
+                Positions[ship] = OutOfWrecks(ship, AttackRun.Step(before, ref _heading[ship], ref _run[ship], target,
+                    _class[ship].Speed, _dt, _config.AttackRun, _world.Footprint,
+                    defensive ? _anchor[ship] : (Vector3?)null, _config.DefensiveChase));
+                Burn(ship);
+                return;
+            }
+
             var standoff = _config.StandoffShare * _class[ship].ShortestRange;
             if (Vector3.Distance(Positions[ship], target) <= standoff)
             {

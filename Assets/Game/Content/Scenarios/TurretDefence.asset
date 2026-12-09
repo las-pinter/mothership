@@ -38,7 +38,7 @@ MonoBehaviour:
     shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
     count: 5
     point: {x: 0, y: 0, z: 1300}
-  - time: 17
+  - time: 22
     kind: 8
   expectedShips: []
   expectedSites: -1

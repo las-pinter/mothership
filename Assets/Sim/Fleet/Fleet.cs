@@ -70,6 +70,7 @@ namespace Mothership.Sim
             Array.Fill(_engaged, -1);
             _ordered = new bool[capacity];
             _anchor = new Vector3[capacity];
+            _run = new RunPhase[capacity];
         }
 
         public int Count { get; private set; }

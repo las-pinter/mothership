@@ -131,9 +131,13 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
   1,500, mothership 20,000; civilians S 40, M 80, L 200; pods 20; all data). Docked ships repair 2 % of their max HP
   per second at any dock. At zero the mothership is lost: a "Mothership lost" screen offers Restart.
 - **Weapons fire projectiles** that fly at a set speed, can miss and expire at their range. Fighters have a forward
-  gun that aims up to 5 degrees off the nose, so they turn toward their target. Light Turrets and Heavy Cannons sit on
-  **hardpoints** (frigate, mothership, the Hab Module's two side slots) and cover the half-sphere outward from their
-  slot. Weapon parts are drawn in the hull colour of their ship. Miners and tankers are unarmed.
+  gun that aims up to 5 degrees off the nose, at the target's current position. Light Turrets and Heavy Cannons sit on
+  **hardpoints** (frigate, mothership, the Hab Module's two side slots), cover the half-sphere outward from their
+  slot and lead a moving target (aim where it will be when the shot arrives). Weapon parts are drawn in the hull
+  colour of their ship. Miners and tankers are unarmed.
+- **Attack runs** (2026-12-09): a fighting fighter never stops. It flies at its target firing, breaks away about
+  100 m from it, flies out to about 500 m, turns (120 degrees a second) and comes back; it turns away before it
+  would fly into the mothership. Frigates close to a standoff distance and hold.
 - **What shots hit:** the first ship, wreck or hull box in their path, of either side (friendly fire is on). A shot
   crossing a civilian damages it and flies on. Turrets and cannons hold fire while the hull or an own-side ship is in
   the line; fighter guns are not checked.

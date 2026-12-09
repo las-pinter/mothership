@@ -176,6 +176,17 @@ namespace Mothership.Sim.Tests.Combat
         }
 
         [Test]
+        public void ATurret_LeadsAMovingTarget_AndHitsIt()
+        {
+            // Las, 2026-12-09: turrets aim where a moving target will be when the shot arrives (fighter guns do not).
+            var (_, world) = Armed((FrontTurret, Turret(LightTurret)));
+            var crossing = world.Enemies.Spawn(Target(), 1, new Vector3(0f, 0f, 725f))[0];
+            world.Enemies.Move(new[] { crossing }, new Vector3(5000f, 0f, 725f)); // across the turret's front at full speed
+            Run(world, 5f);
+            Assert.That(world.Enemies.HpOf(crossing), Is.LessThanOrEqualTo(100f - 4f * LightTurret.Damage), "most shots hit");
+        }
+
+        [Test]
         public void AMothershipTurret_FiresStraightAlongItsOwnBarrel()
         {
             // the Light Turret's shape: a base on the slot and a barrel out along its facing

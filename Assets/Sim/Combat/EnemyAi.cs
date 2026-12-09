@@ -19,6 +19,7 @@ namespace Mothership.Sim
         private readonly BodyRef[] _target;
         private readonly float[] _retarget;
         private readonly Vector3[] _chaseGoal;
+        private readonly RunPhase[] _run;
 
         /// <summary>The body the enemy goes for, or <see cref="BodyRef.None"/>.</summary>
         public BodyRef TargetOf(int ship) => _target[ship];
@@ -43,6 +44,7 @@ namespace Mothership.Sim
             {
                 _state[ship] = EnemyState.Engaging;
                 _chaseGoal[ship] = new Vector3(float.NaN); // no chase route yet
+                _run[ship] = RunPhase.In;
             }
             else if (state == EnemyState.Engaging && !hasTarget)
             {
@@ -117,6 +119,12 @@ namespace Mothership.Sim
             }
         }
 
+        /// <summary>An engaging enemy with a forward gun flies attack runs once its target is within half again the run
+        /// distance; further out it closes in like any ship.</summary>
+        private bool FliesRuns(int ship, Vector3 target) =>
+            _state[ship] == EnemyState.Engaging && _class[ship].AimsWithHull
+            && Vector3.Distance(Positions[ship], target) <= 1.5f * _config.AttackRunDistance;
+
         /// <summary>Closes on the target: straight when near, else along a route around the hull that is planned again
         /// when the goal moves away from it. Holds once within the standoff distance.</summary>
         private void Chase(int ship)
@@ -124,6 +132,15 @@ namespace Mothership.Sim
             var before = Positions[ship];
             if (!TryLocate(_target[ship], before, out var target))
             {
+                return;
+            }
+
+            if (FliesRuns(ship, target))
+            {
+                Positions[ship] = _world.Wrecks.PushOut(AttackRun.Step(before, ref _heading[ship], ref _run[ship], target,
+                    _class[ship].Speed, _dt, _config.AttackRun, _world.Footprint), Shots.Radius(_class[ship].Size));
+                _chaseGoal[ship] = new Vector3(float.NaN); // a route planned later starts where the run left it
+                Burn(ship);
                 return;
             }
 

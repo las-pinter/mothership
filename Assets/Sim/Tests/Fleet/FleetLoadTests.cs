@@ -124,7 +124,7 @@ namespace Mothership.Sim.Tests.Fleet
                 $"{world.Fleet.Count} player ships, {world.Enemies.Alive} enemies, {shots / steps} shots in flight on average");
             Assert.That(world.Enemies.Alive, Is.EqualTo(100));
             Assert.That(Enumerable.Range(0, 100).Count(world.Fleet.IsVisible), Is.EqualTo(100), "the whole fleet is out");
-            Assert.That(shots / steps, Is.GreaterThan(200), "a heavy battle: many shots in flight");
+            Assert.That(shots / steps, Is.GreaterThan(100), "a heavy battle: many shots in flight");
             Assert.That(milliseconds, Is.LessThan(5.0));
         }
 

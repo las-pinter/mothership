@@ -85,6 +85,15 @@ namespace Mothership.Sim
         public float StandoffShare = 0.6f;
         public float RetargetSeconds = 0.5f;
 
+        /// <summary>Attack runs (M6): a fighting ship with a forward gun breaks away this close to its target, turns back
+        /// this far from it, and turns this many degrees a second. Further out than <see cref="AttackRunDistance"/>
+        /// (by half again) it closes in like any ship.</summary>
+        public float AttackBreakDistance = 100f;
+        public float AttackRunDistance = 500f;
+        public float AttackTurnDegrees = 120f;
+
+        internal AttackRunSettings AttackRun => new AttackRunSettings(AttackBreakDistance, AttackRunDistance, AttackTurnDegrees);
+
         /// <summary>Threat and repair (M6): a civilian outside flees home with an enemy this close; docked civilians
         /// stay in while an enemy is this close to the hull and for this long after; a docked ship (a civilian or
         /// player ship in the Docked state, or a player ship berthed at a Dock or Platform) regains this share of its
@@ -144,6 +153,8 @@ namespace Mothership.Sim
             Require(CivilianHpSmall > 0f && CivilianHpMedium > 0f && CivilianHpLarge > 0f && MothershipHp > 0f, "HP must be positive.");
             Require(AggressiveSight > 0f && DefensiveChase >= 0f && StandoffShare > 0f && StandoffShare <= 1f && RetargetSeconds > 0f,
                 "Stance settings are out of range.");
+            Require(AttackBreakDistance > 0f && AttackRunDistance > AttackBreakDistance && AttackTurnDegrees > 0f,
+                "Attack run settings are out of range.");
             Require(FleeRange >= 0f && ShelterSeconds >= 0f && RepairShare >= 0f, "Threat and repair settings must not be negative.");
             Require(WreckHpShare > 0f && WreckClearSmall > 0f && WreckClearMedium > 0f && WreckClearLarge > 0f
                 && WreckClearRange >= 0f && MaxWrecks >= 0, "Wreck settings are out of range.");

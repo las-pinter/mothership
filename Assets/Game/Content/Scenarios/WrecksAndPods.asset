@@ -38,5 +38,5 @@ MonoBehaviour:
   expectedShips: []
   expectedSites: -1
   expectedEnemies: 0
-  expectedWrecks: 5
+  expectedWrecks: 2
   expectedCapturedCrew: -1

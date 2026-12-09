@@ -110,7 +110,10 @@ namespace Mothership.Sim.Tests.Combat
                 furthest = System.Math.Max(furthest, Vector3.Distance(world.Fleet.Positions[ship], slot));
             }
 
-            Assert.That(furthest, Is.LessThanOrEqualTo(new HubConfig().DefensiveChase + 1f));
+            // A fighter on attack runs turns back at the leash; its turn carries it about two turning radii further.
+            var config = new HubConfig();
+            var turningRadius = ArmedFighter().Speed / (config.AttackTurnDegrees * System.MathF.PI / 180f);
+            Assert.That(furthest, Is.LessThanOrEqualTo(config.DefensiveChase + 2f * turningRadius + 5f));
             Assert.That(world.Fleet.HoldsParade(ship), Is.True, "it gave up and went home");
         }
 
@@ -293,6 +296,51 @@ namespace Mothership.Sim.Tests.Combat
             var a = Play();
             Assert.That(a.Distinct().Count(), Is.GreaterThan(1), "something was hit");
             Assert.That(Play(), Is.EqualTo(a));
+        }
+
+        [Test]
+        public void AFightingFighter_FliesAttackRuns_AndNeverStops()
+        {
+            var (world, ship, slot) = InParade(Stance.Aggressive);
+            var enemy = world.Enemies.Spawn(Dummy(hp: 1e6f), 1, slot + new Vector3(400f, 0f, 0f))[0];
+            Run(world, 2f);
+            Assert.That(world.Fleet.EngagedOf(ship), Is.EqualTo(enemy));
+            var slowest = float.MaxValue;
+            var closest = float.MaxValue;
+            var farthest = 0f;
+            for (var step = 0; step < 30 * 30; step++)
+            {
+                var before = world.Fleet.Positions[ship];
+                world.Step();
+                slowest = System.Math.Min(slowest, Vector3.Distance(before, world.Fleet.Positions[ship]) * 30f);
+                var d = Vector3.Distance(world.Fleet.Positions[ship], world.Enemies.Positions[enemy]);
+                closest = System.Math.Min(closest, d);
+                farthest = System.Math.Max(farthest, d);
+            }
+
+            Assert.That(slowest, Is.GreaterThan(0.9f * ArmedFighter().Speed), "m/s in the slowest step");
+            Assert.That(closest, Is.LessThan(150f), "it flies in");
+            Assert.That(farthest, Is.GreaterThan(400f), "and out again");
+            Assert.That(world.Enemies.HpOf(enemy), Is.LessThan(1e6f - 100f), "it hits on its runs");
+        }
+
+        [Test]
+        public void AnEnemyFighter_MakesRunsAtTheMothership_WithoutFlyingIntoIt()
+        {
+            var (_, world) = Setup();
+            world.Enemies.Spawn(ArmedFighter(), 1, new Vector3(1500f, 0f, 200f));
+            var closest = float.MaxValue;
+            for (var step = 0; step < 60 * 30; step++)
+            {
+                world.Step();
+                var at = world.Enemies.Positions[0];
+                Assert.That(Footprint.Contains(world.Footprint, new Vector2(at.X, at.Z)), Is.False, $"inside the outline at step {step}");
+                closest = System.Math.Min(closest, new Vector2(at.X, at.Z).Length());
+            }
+
+            var outlineRadius = world.Footprint.Max(p => p.Length());
+            Assert.That(closest, Is.LessThan(outlineRadius + 300f), "it comes close");
+            Assert.That(world.MothershipHp, Is.LessThan(new HubConfig().MothershipHp), "and hits the hull");
         }
     }
 }

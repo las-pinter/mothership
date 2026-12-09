@@ -3,7 +3,8 @@ using System.Numerics;
 namespace Mothership.Sim
 {
     /// <summary>Where each player ship faces on the plane: where it last moved, the bow while it holds its parade slot,
-    /// or its target while it fights with a forward gun. Forward guns point this way.</summary>
+    /// or its target while it fights with a forward gun; on an attack run the run steers it. Forward guns point this
+    /// way.</summary>
     public sealed partial class Fleet
     {
         private readonly Vector3[] _heading;
@@ -20,7 +21,10 @@ namespace Mothership.Sim
                 }
                 else if (_state[ship] == PlayerShipState.Engaging && _class[ship].AimsWithHull)
                 {
-                    Headings.Face(ref _heading[ship], Positions[ship], _world.Enemies.Positions[_engaged[ship]]);
+                    if (!FliesRuns(ship)) // a run already turned it
+                    {
+                        Headings.Face(ref _heading[ship], Positions[ship], _world.Enemies.Positions[_engaged[ship]]);
+                    }
                 }
                 else if (IsVisible(ship))
                 {

@@ -47,13 +47,13 @@ MonoBehaviour:
     kind: 5
     order: 6
     point: {x: 250, y: 0, z: 1600}
-  - time: 17
+  - time: 20
     kind: 8
   expectedShips:
   - shipClass: {fileID: 11400000, guid: ae169e5d03e54c4fa0edd7ad0684cdf6, type: 2}
     count: 3
-    outside: 1
+    outside: 2
   expectedSites: -1
-  expectedEnemies: 2
-  expectedWrecks: 3
+  expectedEnemies: 3
+  expectedWrecks: 1
   expectedCapturedCrew: -1
