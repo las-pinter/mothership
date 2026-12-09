@@ -235,13 +235,19 @@ namespace Mothership.Sim.Tests.Combat
         [Test]
         public void AnEnemy_IgnoresCivilians_EvenNearer()
         {
-            var (_, hub) = Hub.HubTestKit.Setup(Hub.HubTestKit.Config(start: 0));
+            var (_, hub) = Hub.HubTestKit.Setup(Hub.HubTestKit.Config(start: 100, fuelSeconds: 1f),
+                (Hub.HubTestKit.Starboard, Hub.HubTestKit.Dock(12)), (Hub.HubTestKit.Top, Hub.HubTestKit.LaunchBay()));
             var world = hub.World;
-            hub.AddCivilians(1); // a newcomer flies in from far out
-            world.Step();
-            var at = hub.Positions[0];
-            Assert.That(at.Length(), Is.GreaterThan(1000f), "far out, so the hull is much further from the enemy");
-            var enemy = world.Enemies.Spawn(ArmedFighter(), 1, at + Vector3.Normalize(at) * 100f)[0];
+            for (var i = 0; i < 30 * 120 && hub.CountState(CivilianState.Stranded) < 1; i++)
+            {
+                world.Step();
+            }
+
+            // A stranded civilian stays where it is put: far out, so the hull is much further from the enemy.
+            var ship = Enumerable.Range(0, hub.Count).First(s => hub.StateOf(s) == CivilianState.Stranded);
+            var at = new Vector3(0f, 0f, 2000f);
+            hub.Positions[ship] = at;
+            var enemy = world.Enemies.Spawn(ArmedFighter(), 1, at + Vector3.UnitZ * 100f)[0];
             world.Step();
             Assert.That(world.Enemies.TargetOf(enemy).Kind, Is.EqualTo(BodyKind.Mothership));
         }

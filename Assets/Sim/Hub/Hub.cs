@@ -178,22 +178,21 @@ namespace Mothership.Sim
             return n;
         }
 
-        /// <summary>Newcomers join the colony: they fly in from the edge of the area and dock. Returns how many
-        /// joined; ships in use (population plus civilians flying home as crew) never pass the configured maximum.</summary>
+        /// <summary>Newcomers join the colony: they start docked inside, like the starting population, and launch
+        /// when their first rest ends. Returns how many joined; ships in use (population plus civilians flying home
+        /// as crew) never pass the configured maximum.</summary>
         public int AddCivilians(int count)
         {
             var added = 0;
             while (added < count && CanAddCivilians)
             {
                 var ship = NewCivilian();
-                var angle = _random.Range(0f, 2f * MathF.PI);
-                var height = _random.Range(-0.5f, 0.5f) * _config.HeightBand;
-                Positions[ship] = PreviousPositions[ship] = Polar.ToWorld(new Vector3(angle, _config.ArrivalRadius, height));
-                _state[ship] = CivilianState.Flying;
-                GoLand(ship);
+                _state[ship] = CivilianState.Docked;
+                _timer[ship] = _random.Range(0f, _config.RestMaxSeconds);
                 added++;
             }
 
+            _needsRebalance |= added > 0;
             return added;
         }
 

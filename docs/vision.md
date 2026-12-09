@@ -82,7 +82,8 @@ Simple placeholder visuals; no detailed 3D ship design yet. It doubles as a ship
 - Parts provide **facilities**: docks, drop-offs, refuel points, maintenance docks.
 - **Autonomous ships** (civilian, maintenance, construction drones) use installed facilities automatically.
 - The civilian population is **fixed**: civilians do not multiply. It grows only when newcomers join the colony,
-  through game events in a later skirmish or campaign, and with an "add people" button in the sandbox.
+  through game events in a later skirmish or campaign, and with an "add people" button in the sandbox. Newcomers
+  start docked inside the mothership, like the starting population (Las, 2026-12-10).
   About 2,000 civilian ships is the load target.
 - Civilians live **docked inside** the mothership and launch and land through **launch bays**, as after a
   Homeworld hyperspace jump. Each civilian is Small, Medium or Large; a bay slot takes ships up to its size, and

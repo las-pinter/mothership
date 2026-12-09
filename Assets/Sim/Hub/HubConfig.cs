@@ -21,9 +21,6 @@ namespace Mothership.Sim
         public float RestMinSeconds = 30f;
         public float RestMaxSeconds = 120f;
 
-        /// <summary>Newcomers arrive from this distance.</summary>
-        public float ArrivalRadius = 6000f;
-
         public float HeightBand = 500f;
 
         public int AsteroidFields = 4;

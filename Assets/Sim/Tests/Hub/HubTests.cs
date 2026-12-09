@@ -156,25 +156,25 @@ namespace Mothership.Sim.Tests.Hub
         }
 
         [Test]
-        public void AddCivilians_StopsAtTheCap_AndNewcomersFlyInAndDock()
+        public void AddCivilians_StopsAtTheCap_AndNewcomersStartDockedInside()
         {
             var (_, hub) = Setup(Config(start: 0, max: 15));
             Assert.That(hub.AddCivilians(10), Is.EqualTo(10));
             Assert.That(hub.AddCivilians(100), Is.EqualTo(5));
             Assert.That(hub.Count, Is.EqualTo(15));
-            Assert.That(Ships(hub, hub.IsVisible).Length, Is.EqualTo(15));
-            Assert.That(hub.Positions.Take(15).Select(p => p.Length()), Has.All.EqualTo(6000f).Within(300f));
+            Assert.That(Enumerable.Range(0, 15).Select(hub.StateOf), Has.All.EqualTo(CivilianState.Docked));
+            Assert.That(Ships(hub, hub.IsVisible), Is.Empty);
 
-            var docked = new bool[15];
+            var launched = new bool[15];
             Run(hub, 240f, h =>
             {
                 for (var ship = 0; ship < 15; ship++)
                 {
-                    docked[ship] |= h.StateOf(ship) == CivilianState.Docked;
+                    launched[ship] |= h.IsVisible(ship);
                 }
             });
 
-            Assert.That(docked, Has.All.True);
+            Assert.That(launched, Has.All.True, "every newcomer launches from a bay on an outing");
         }
 
         [Test]
@@ -300,7 +300,7 @@ namespace Mothership.Sim.Tests.Hub
         [Test]
         public void TwoThousandCivilians_StepUnderFiveMilliseconds()
         {
-            // The worst case: 1,900 newcomers fly in at once and crowd the landing lines.
+            // The worst case: 1,900 newcomers join at once and crowd the launch and landing lines.
             var (_, hub) = Setup(Config(start: 100), (Starboard, DropOff(20)), (Port, Dock(12)), (Top, LaunchBay()), (PortEnd, Depot()));
             hub.AddCivilians(1900);
             Run(hub, 120f); // warm-up: jobs assigned, ships arrive and line up
